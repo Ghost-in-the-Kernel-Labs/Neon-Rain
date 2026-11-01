@@ -703,3 +703,48 @@ it is `in force`.
 - **Status:** in force
 - **See also:** R-002, R-032, R-035
 - **subject:** harness
+
+### R-037: The network's shape is the multilayer perceptron (R-009's decision, phase 4)
+- **Decision:** The phase-4 network is ROADMAP §3.4's candidate (a): a multilayer perceptron over the per-day
+  cross-sectionally normalized feature row (the feature table's sixteen features), with four heads, pooled across
+  tickers. Direction is a per-horizon classification loss, rank a pairwise ranking loss, and early stopping uses
+  the walk-forward validation fold only. (b), a temporal convolution or GRU over a 60-day window, is not built now.
+  (c), cross-sectional attention, stays refused until (a) has beaten the tree (R-009).
+- **Why:** The simplest shape, and the one that tied trees in the literature (F-03). It reads the feature table as it
+  is, one row per cell, so it needs no windowed layout (60 times the input) on a 4-core, 15 GB box with no GPU. The
+  bar is the tree (NR-F-11, J-082), whose IC is positive at every horizon in both periods.
+- **Held by:** TODO phase 4 (4.1, 4.2); `neonrain/models/` when built.
+- **Source:** Ghost, 2026-11-01, choosing "(a) MLP" over (b) and over handing the choice to Claude Fable.
+- **Status:** in force
+- **See also:** R-009, R-025, R-034, R-036
+- **subject:** network
+
+### R-038: Dependency updates are read before they come in (Suite Builder's posture, 2026-11-01)
+- **Decision:** The posture Ghost distributed from Suite Builder on 2026-11-01 governs every dependency change here,
+  in its PyPI form. The layers, in order:
+  1. a 7-day cooldown, with a security fix the only exception, and that only when the review says SAFE;
+  2. lockfile-only, wheels-only installs, so no install scripts run;
+  3. an advisory check (OSV.dev);
+  4. provenance and publisher compared with the version before (PyPI attestations);
+  5. a rule-based scan of the diff since the last reviewed version, the whole range, with Python's doors added:
+     `.pth` files, `sitecustomize`, build hooks;
+  6. a read-only reviewer, whose tools are pinned to reading files;
+  7. a reputation check by a small model with web search only;
+  8. the decision.
+  A routine update (a patch or a minor version of a package already locked, every layer passing) comes in without
+  asking Ghost. Ghost is asked only the rare question, with a paragraph of why: UNSAFE or UNSURE, a CONCERN, a new
+  dependency, a major version, a changed publisher or provenance, an install script. UNSAFE stops the update. Every
+  update leaves a record, and the last reviewed version of each package is kept, so the next review reads the
+  whole range. This replaces "the maintainer approves every update". It applies to Neon Rain;
+  `neon-rain-data` has no packages; Ghost-Core is a read-only template and is only reported to.
+- **Why:** Ghost, 2026-11-01: "an improved security posture was found by suite builder. disributing to all agents
+  across all projects for application to their own projects." The old method trusted age, the lockfile and an
+  approval, and none of them reads what changed. A worm publishes patches, and a patient attacker drips a payload
+  over many small releases.
+- **Held by:** docs/rules/dependencies.md; docs/SUPPLY-CHAIN.md; the scan and the reviewer (TODO 4.0's sibling item,
+  J-086); test/test_supply_chain.py.
+- **Source:** Ghost, 2026-11-01 (the posture approved in Suite Builder: "I approve this as a decision"; "Yes to all
+  of the above changes").
+- **Status:** in force
+- **See also:** R-013, R-016, R-029
+- **subject:** supply chain

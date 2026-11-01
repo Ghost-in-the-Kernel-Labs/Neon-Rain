@@ -40,3 +40,5 @@ Written by `python3 -I scripts/decisions_index.py` from `theGhost.md`; do not ed
 | R-034 | The tree baseline's hyperparameters, fixed and chosen blind | in force | baselines |
 | R-035 | A speed change to the frozen harness: `portfolio.daily` partitions its scores by date once | in force | harness |
 | R-036 | A baseline's golden is its trials lines, held by hash, never recomputed | in force | harness |
+| R-037 | The network's shape is the multilayer perceptron (R-009's decision, phase 4) | in force | network |
+| R-038 | Dependency updates are read before they come in (Suite Builder's posture, 2026-11-01) | in force | supply chain |
