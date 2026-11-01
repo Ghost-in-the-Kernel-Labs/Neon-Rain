@@ -1,5 +1,6 @@
 """docs/SUPPLY-CHAIN.md's rules a file can show (test/test_supply_chain.py): no workflow, no hook, no worm,
 and every outside import under neonrain/ is in requirements.lock or the standard library."""
+import hashlib
 import json
 import os
 import re
@@ -7,9 +8,16 @@ import sys
 from importlib.metadata import packages_distributions
 from pathlib import Path
 
-from scripts.checks import imports, modules
+from scripts.checks import imports, modules, tables
 
 WORM_FILES: frozenset[str] = frozenset({"setup_bun.js", "bun_environment.js", "Math_Symbol.js", "gh-token-monitor"})
+# R-038 layer 6: the reviewer's file is pinned. Its `tools:` line is its privileges; a change to either needs Ghost, so
+# this hash is never updated to make a check pass (docs/rules/dependencies.md).
+PINNED_AGENTS: dict[str, str] = {
+    ".claude/agents/patch-reviewer.md": "5e7ac68b489bf75ee16e13a5899c451140187e77cc84ccec2b6e5c152a961c81",
+}
+REVIEWER_TOOLS = "tools: Read, Grep, Glob"
+RECORD = "docs/REVIEWED-VERSIONS.md"
 SKIPPED_DIRS: frozenset[str] = frozenset({".git", ".venv", "mutants", "__pycache__", ".pytest_cache", ".ruff_cache"})
 
 
@@ -59,6 +67,14 @@ def locked(lock: str) -> set[str]:
     return {re.sub(r"[-_.]+", "-", m).lower() for m in re.findall(r"^([A-Za-z0-9_.-]+)==", lock, re.MULTILINE)}
 
 
+def lock_entries(lock: str) -> dict[str, tuple[str, set[str]]]:
+    """Each distribution a lock pins, normalised, with its version and the hashes it allows."""
+    found = {}
+    for m in re.finditer(r"^([A-Za-z0-9_.-]+)==(\S+)((?: \\\n\s+(?:--hash=sha256:[0-9a-f]+|# via.*))*)", lock, re.MULTILINE):
+        found[re.sub(r"[-_.]+", "-", m[1]).lower()] = (m[2], set(re.findall(r"sha256:([0-9a-f]{64})", m[3])))
+    return found
+
+
 def unlocked(name: str, pinned: set[str], providers: dict[str, list[str]]) -> bool:
     """Whether an imported top-level name is neither standard library nor provided by a pinned distribution."""
     if name in sys.stdlib_module_names:
@@ -81,6 +97,42 @@ def import_problems(root: Path) -> list[str]:
     return found
 
 
+# Decision: R-038
+def agent_problems(root: Path) -> list[str]:
+    """R-038 layer 6: every agent file under .claude/agents is pinned by hash and has exactly the read-only tool line."""
+    found = []
+    for path in sorted((root / ".claude" / "agents").glob("*")):
+        name = path.relative_to(root).as_posix()
+        data = path.read_bytes()
+        if name not in PINNED_AGENTS:
+            found.append(f"{name} is an agent file nobody pinned: stop and ask Ghost")
+        elif hashlib.sha256(data).hexdigest() != PINNED_AGENTS[name]:
+            found.append(f"{name} differs from its pinned hash: a change to a pinned file needs Ghost")
+        if REVIEWER_TOOLS not in data.decode(errors="replace").splitlines():
+            found.append(f"{name} lacks the line '{REVIEWER_TOOLS}'")
+    return found
+
+
+def record_rows(text: str) -> list[list[str]]:
+    """The rows of the reviewed-versions table, each as its cells: [package, version, how, date, decision, publisher]."""
+    rows = [tables.cells(line) for block in tables.TABLE.findall(text) for line in block.splitlines()]
+    return [row for row in rows[2:] if len(row) > 1]
+
+
+# Decision: R-038
+def record_problems(root: Path) -> list[str]:
+    """R-038's record: every locked package has a row, and its last row is the locked version."""
+    rows = record_rows((root / RECORD).read_text())
+    last = {re.sub(r"[-_.]+", "-", row[0]).lower(): row for row in rows}
+    found = [f"{RECORD}: the row {row[0]} {row[1]} has {len(row)} cells, not 6" for row in rows if len(row) != 6]
+    for name, (version, _hashes) in sorted(lock_entries((root / "requirements.lock").read_text()).items()):
+        if name not in last:
+            found.append(f"{RECORD} has no row for {name}, which requirements.lock pins")
+        elif last[name][1] != version:
+            found.append(f"{RECORD}: the last row of {name} is {last[name][1]}, the lock pins {version}")
+    return found
+
+
 def problems(root: Path) -> list[str]:
     """Everything docs/SUPPLY-CHAIN.md forbids that a file under root shows."""
-    return worm_problems(root) + hook_problems(root) + import_problems(root)
+    return worm_problems(root) + hook_problems(root) + import_problems(root) + agent_problems(root) + record_problems(root)

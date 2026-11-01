@@ -1,6 +1,9 @@
 """No workflow, hook or worm artefact, and no import the lock lacks; each, planted, is caught (TODO 0.5)."""
+import hashlib
 import shutil
 from pathlib import Path
+
+import pytest
 
 from scripts.checks import supply_chain
 
@@ -8,6 +11,8 @@ from scripts.checks import supply_chain
 def plant(tmp_path: Path, root: Path, files: dict[str, str]) -> Path:
     """A root with the real requirements.lock and the given files, e.g. {".github/workflows/ci.yml": ""}."""
     shutil.copy(root / "requirements.lock", tmp_path / "requirements.lock")
+    (tmp_path / "docs").mkdir(exist_ok=True)
+    shutil.copy(root / "docs" / "REVIEWED-VERSIONS.md", tmp_path / "docs" / "REVIEWED-VERSIONS.md")
     for name, text in files.items():
         path = tmp_path / name
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -132,3 +137,112 @@ def test_distribution_names_are_normalised_before_matching() -> None:
     assert not supply_chain.unlocked("zope", {"zope-interface"}, {"zope": ["zope.interface"]})
     assert supply_chain.unlocked("yaml", {"numpy"}, {"yaml": ["PyYAML"]})
     assert not supply_chain.unlocked("json", set(), {})
+
+
+READ_ONLY = "---\nname: x\ntools: Read, Grep, Glob\n---\nbody\n"
+
+
+def pin(monkeypatch: pytest.MonkeyPatch, name: str, text: str) -> None:
+    monkeypatch.setitem(supply_chain.PINNED_AGENTS, name, hashlib.sha256(text.encode()).hexdigest())
+
+
+def test_the_reviewer_is_there_pinned_and_read_only(root: Path) -> None:
+    path = root / ".claude" / "agents" / "patch-reviewer.md"
+    assert list(supply_chain.PINNED_AGENTS) == [".claude/agents/patch-reviewer.md"]
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == supply_chain.PINNED_AGENTS[".claude/agents/patch-reviewer.md"]
+    lines = path.read_text().splitlines()
+    assert [line for line in lines if line.startswith("tools:")] == ["tools: Read, Grep, Glob"]
+    assert supply_chain.REVIEWER_TOOLS == "tools: Read, Grep, Glob"
+    assert lines[:2] == ["---", "name: patch-reviewer"]
+
+
+def test_a_pinned_read_only_agent_holds(tmp_path: Path, root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    pin(monkeypatch, ".claude/agents/x.md", READ_ONLY)
+    assert supply_chain.problems(plant(tmp_path, root, {".claude/agents/x.md": READ_ONLY})) == []
+
+
+def test_an_unpinned_agent_is_caught(tmp_path: Path, root: Path) -> None:
+    found = supply_chain.problems(plant(tmp_path, root, {".claude/agents/y.md": READ_ONLY}))
+    assert found == [".claude/agents/y.md is an agent file nobody pinned: stop and ask Ghost"]
+
+
+def test_a_changed_pinned_agent_is_caught(tmp_path: Path, root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    pin(monkeypatch, ".claude/agents/x.md", READ_ONLY)
+    found = supply_chain.problems(plant(tmp_path, root, {".claude/agents/x.md": READ_ONLY + "more\n"}))
+    assert found == [".claude/agents/x.md differs from its pinned hash: a change to a pinned file needs Ghost"]
+
+
+def test_an_agent_with_a_shell_is_caught_even_when_its_hash_was_updated(tmp_path: Path, root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    text = READ_ONLY.replace("Glob", "Glob, Bash")
+    pin(monkeypatch, ".claude/agents/x.md", text)
+    found = supply_chain.problems(plant(tmp_path, root, {".claude/agents/x.md": text}))
+    assert found == [".claude/agents/x.md lacks the line 'tools: Read, Grep, Glob'"]
+
+
+def test_the_lock_is_read_as_versions_and_hashes() -> None:
+    lock = "# c\nTyping_Extensions==4.1 \\\n    --hash=sha256:" + "a" * 64 + " \\\n    --hash=sha256:" + "b" * 64 + "\n    # via x\nnumpy==2.0 \\\n    --hash=sha256:" + "c" * 64 + "\n"
+    assert supply_chain.lock_entries(lock) == {"typing-extensions": ("4.1", {"a" * 64, "b" * 64}), "numpy": ("2.0", {"c" * 64})}
+
+
+def test_the_real_lock_is_read_whole(root: Path) -> None:
+    entries = supply_chain.lock_entries((root / "requirements.lock").read_text())
+    assert entries["coverage"][0] == "7.16.2" and len(entries["coverage"][1]) == 121
+    assert set(entries) == supply_chain.locked((root / "requirements.lock").read_text())
+
+
+def record(tmp_path: Path, root: Path, rows: str) -> Path:
+    head = "# r\n\n| package | version | how reviewed | date | decision | publisher |\n| --- | --- | --- | --- | --- | --- |\n"
+    plant(tmp_path, root, {})
+    (tmp_path / "docs" / "REVIEWED-VERSIONS.md").write_text(head + rows)
+    return tmp_path
+
+
+def seed_rows(root: Path, skip: str = "") -> str:
+    versions = supply_chain.lock_entries((root / "requirements.lock").read_text())
+    return "".join(f"| {n} | {v} | seed | 2026-11-01 | grandfathered | none |\n" for n, (v, _) in versions.items() if n != skip)
+
+
+def test_every_locked_package_has_a_row_at_its_locked_version(root: Path) -> None:
+    assert supply_chain.record_problems(root) == []
+    rows = supply_chain.record_rows((root / "docs" / "REVIEWED-VERSIONS.md").read_text())
+    assert len(rows) == len(supply_chain.lock_entries((root / "requirements.lock").read_text()))
+    assert {row[2] for row in rows} == {"locked before R-038; not diff-reviewed"}
+
+
+def test_a_locked_package_without_a_row_is_caught(tmp_path: Path, root: Path) -> None:
+    found = supply_chain.record_problems(record(tmp_path, root, seed_rows(root, skip="numpy")))
+    assert found == ["docs/REVIEWED-VERSIONS.md has no row for numpy, which requirements.lock pins"]
+
+
+def test_a_row_at_another_version_is_caught_and_a_later_row_mends_it(tmp_path: Path, root: Path) -> None:
+    rows = seed_rows(root).replace("| click | 8.5.0 |", "| click | 8.4.2 |")
+    found = supply_chain.record_problems(record(tmp_path, root, rows))
+    assert found == ["docs/REVIEWED-VERSIONS.md: the last row of click is 8.4.2, the lock pins 8.5.0"]
+    later = rows + "| Click | 8.5.0 | scanned, SAFE | 2026-11-09 | automatic | none |\n"
+    assert supply_chain.record_problems(record(tmp_path, root, later)) == []
+
+
+def test_a_row_with_the_wrong_number_of_cells_is_caught(tmp_path: Path, root: Path) -> None:
+    found = supply_chain.record_problems(record(tmp_path, root, seed_rows(root) + "| click | 8.5.0 | x |\n"))
+    assert "docs/REVIEWED-VERSIONS.md: the row click 8.5.0 has 3 cells, not 6" in found
+
+
+def test_a_row_names_a_package_as_the_lock_does_and_a_short_row_is_not_a_row(tmp_path: Path, root: Path) -> None:
+    rows = seed_rows(root).replace("| typing-extensions |", "| Typing_Extensions |") + "| x |\n"
+    assert supply_chain.record_problems(record(tmp_path, root, rows)) == []
+    found = supply_chain.record_problems(record(tmp_path, root, seed_rows(root) + "| click | 8.5.0 |\n"))
+    assert found == ["docs/REVIEWED-VERSIONS.md: the row click 8.5.0 has 2 cells, not 6"]
+
+
+def test_an_agent_file_is_read_whatever_bytes_it_holds(tmp_path: Path, root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    data = b"---\ntools: Read, Grep, Glob\n---\n\xff\xfe\n"
+    plant(tmp_path, root, {})
+    (tmp_path / ".claude" / "agents").mkdir(parents=True)
+    (tmp_path / ".claude" / "agents" / "z.md").write_bytes(data)
+    monkeypatch.setitem(supply_chain.PINNED_AGENTS, ".claude/agents/z.md", hashlib.sha256(data).hexdigest())
+    assert supply_chain.problems(tmp_path) == []
+
+
+def test_a_package_no_longer_locked_may_keep_its_rows(tmp_path: Path, root: Path) -> None:
+    extra = seed_rows(root) + "| gone | 1.0 | seed | 2026-11-01 | removed | none |\n"
+    assert supply_chain.record_problems(record(tmp_path, root, extra)) == []

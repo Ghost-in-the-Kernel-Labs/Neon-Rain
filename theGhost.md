@@ -741,8 +741,10 @@ it is `in force`.
   across all projects for application to their own projects." The old method trusted age, the lockfile and an
   approval, and none of them reads what changed. A worm publishes patches, and a patient attacker drips a payload
   over many small releases.
-- **Held by:** docs/rules/dependencies.md; docs/SUPPLY-CHAIN.md; the scan and the reviewer (TODO 4.0's sibling item,
-  J-086); test/test_supply_chain.py.
+- **Held by:** docs/rules/dependencies.md; docs/SUPPLY-CHAIN.md; `scripts/checks/wheel_scan.py` (the scan) and
+  `scripts/checks/pypi_facts.py` with `scripts/fetch_wheel.py` (cooldown, advisories, provenance); `.claude/agents/patch-reviewer.md`
+  (the reviewer, `tools: Read, Grep, Glob`, its hash pinned in `scripts/checks/supply_chain.py`); docs/REVIEWED-VERSIONS.md
+  (the record); test/test_supply_chain.py, test/test_wheel_scan.py, test/test_pypi_facts.py (J-087).
 - **Source:** Ghost, 2026-11-01 (the posture approved in Suite Builder: "I approve this as a decision"; "Yes to all
   of the above changes").
 - **Status:** in force

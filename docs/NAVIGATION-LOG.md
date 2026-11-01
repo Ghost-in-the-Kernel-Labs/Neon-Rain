@@ -14,3 +14,9 @@ instance. Record the review in the journal, then set the line below to the revie
 Last review: d1d4d63 (2026-10-30, tithe pass 3, J-084: twelve debriefs and phase 3's routing, entries wiped)
 
 ## Entries
+
+### 2026-11-01 R-038 adopted in its PyPI form (Claude Sonnet)
+- **Task:** adopt R-038 (the dependency posture): rules in docs/rules/dependencies.md, reasons in docs/SUPPLY-CHAIN.md, the wheel scan and a fetch helper as code, the pinned read-only reviewer, the reviewed-versions record, what the box can reach
+- **Opened:** CLAUDE.md, docs/rules/dependencies.md, docs/rules/done.md, docs/SUPPLY-CHAIN.md, theGhost.md (R-038), the posture file in the scratchpad, scripts/checks/supply_chain.py, test/test_supply_chain.py, scripts/checks/tables.py, scripts/checks/readability.py, scripts/precommit.sh, pyproject.toml, requirements.lock, requirements.in
+- **Complaints:** the "supply chain" row names no check file; `scripts/checks/supply_chain.py` was found by grepping the test's import. Nothing says a new `scripts/*.py` CLI that no test runs needs no `also_copy` entry in pyproject.toml, nor that a new check module under scripts/checks is mutated at once (so every string in a rule table needs its own test). `docs/MUTATION.md` is long for the one question "how do I keep a rule table's strings from surviving". The lock holds sdist hashes beside wheel hashes, which the old SUPPLY-CHAIN.md did not say. The box's network allow-list is documented only through `read_documentation`; nothing in the repository says OSV is blocked.
+- **Suggestions:** add `scripts/checks/supply_chain.py` and `docs/REVIEWED-VERSIONS.md` to the supply-chain row (CLAUDE.md is at its word limit, so Ghost or Opus decides which words go); a line in done.md that a table of regex strings is tested with one hit and one miss per alternative; a line in dependencies.md on which hosts the environment allows (written in SUPPLY-CHAIN.md now).
