@@ -750,3 +750,29 @@ it is `in force`.
 - **Status:** in force
 - **See also:** R-013, R-016, R-029
 - **subject:** supply chain
+
+### R-039: Token posture: the cheapest tier the gate can check, and a coordinator that stays small (Suite Builder, 2026-11-01)
+- **Decision:** Neon Rain adopts Suite Builder's token posture, distributed by Ghost on 2026-11-01:
+  1. **Score each roadmap item by script** from facts before any model reads it: its routing rows' working set in
+     tokens, the layers it changes, a contract or pinned file touched, a mechanical pass line. A choice only Ghost can
+     make goes to the strong tier, never scored down.
+  2. **Give each worker the cheapest tier its score allows:** small, mid or strong.
+  3. **Countable stop limits:** one attempt at a hard fix; a file outside its working set; tool calls, small 40 and
+     mid 120; a gate message it cannot explain; a choice not in its brief.
+  4. **Escalate with a one-page summary, never the transcript.**
+  5. **The coordinator stays small:** sessions end at a natural point with a written handoff (docs/HANDOFF.md); it
+     waits in silence on a background wait; no turn without a decision; mechanical gate loops go to the mid tier;
+     reading goes to workers.
+  6. **Measure it:** each worker's tokens and tool calls are kept with its item's score.
+  The tiers are named in the project's files, and models only in one map. This changes how R-030's ladder is
+  staffed, not its order.
+- **Why:** Ghost, in Suite Builder, 2026-11-01: "This creates a need for a token maximization posture ... cut token
+  usage, especially by integrating more haiku usage if possible"; and, distributing it here: "See if you can
+  implement it in this project." This project's own coordinator ran one session from phase 0 to phase 4, the case
+  the posture names first.
+- **Held by:** docs/HANDOFF.md (the first session under it adopts the rest: the scoring script, the tier map, the brief
+  template, the coordinator's rules in the agents' instructions).
+- **Source:** Ghost, 2026-11-01.
+- **Status:** in force
+- **See also:** R-022, R-027, R-030, R-033
+- **subject:** agent environment

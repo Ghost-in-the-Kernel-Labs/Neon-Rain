@@ -3,21 +3,33 @@
 Read `CLAUDE.md` first, then this. `TODO.md` is the chain in order; `docs/DONE.md` is what is
 finished. This file says what the next session should actually do, and what it must not assume.
 
-## Where the project stands (2026-10-27)
+## Where the project stands (2026-11-01)
 
-Phases 0, 1 and 2 are done (`docs/DONE.md`). Phase 1 built and froze the harness (J-013 to J-033);
-phase 2 brought in real data: Quandl's WIKI prices, 1998-01-02 to 2017-11-07, hash-checked from
-`neon-rain-data` (J-042, J-053), the NYSE calendar by rule (J-039), a point-in-time universe of
-1,000 names (J-043), four feature families of 16 features (J-056 to J-063), a centred rank within
-each day's universe (J-064), and the feature table, byte for byte, in `neon-rain-artifacts` (J-068).
-WIKI is survivor-only before 2014-04-01 (NR-F-03): every result is reported for both periods (R-026),
-and NR-F-09 measures how much the first flatters. **Next is phase 3, the baselines**, run by the
-roadmap under R-030 (one Sonnet agent an item; questions to Fable, then Ghost). The slow tests
-(`pytest -m slow`) run in `precommit.sh`. No model and no reported result yet.
+Phases 0 to 3 are done (`docs/DONE.md`). Phase 3 ran the four baselines on WIKI, both periods apart (R-026):
+zero, momentum, reversal and the LightGBM tree (J-071 to J-083). Their goldens are held by hash (R-036), and
+`docs/RESULTS.md` has the first table. **The tree is the bar:** IC +0.014 to +0.032, positive at every horizon in both
+periods. No baseline has a DSR above 0.12 (NR-F-11). Tithe pass 3 closed the phase (J-084, J-085).
 
-No decision is `proposed`. **R-011** is in force: the repository is private, all rights reserved.
-R-001 (Python), R-002 (harness first) and R-016 (data and artifacts through two private
-GitHub repositories, approved 2026-10-23) are in force; R-010 is superseded by R-016.
+Phase 4 is open: the network is the multilayer perceptron (R-037), and Ghost approved the CPU-only PyTorch wheel.
+Two postures from Suite Builder are in force: dependencies are read before they come in (R-038, adopted, J-087), and
+tokens are spent at the cheapest tier the gate can check (R-039, not yet built).
+
+## The next session, in order (R-039: a fresh coordinator starts here, not from the last conversation)
+
+1. **Check the network** (`curl` to `https://download.pytorch.org/whl/cpu/torch/` and `https://api.osv.dev/v1/query`).
+   Ghost is allowing both hosts in the environment's settings (2026-11-01); the session that asked could not see the
+   change. If either is still refused, tell Ghost which, and go on with step 2.
+2. **Build R-039, the token posture** (one mid-tier worker): a script that scores each TODO item (working set in
+   tokens per routing row, layers, contracts, a mechanical pass line); the tier map in one file, and tiers rather
+   than model names in the project's instructions (`docs/rules/escalation.md`, R-022 and R-030 name models today);
+   a worker-brief template with the countable stop limits and the one-page report; the coordinator's rules where
+   agents read them (CLAUDE.md is at 1,390 of 1,400 words: a pointer only).
+3. **TODO 4.0** (no new dependency): `model=` first in each trials note, and the feature table fetched in one command.
+4. **PyTorch through R-038**, once both hosts answer: the CPU wheel from `download.pytorch.org` (scoped to torch alone),
+   reviewed the large-bundle way. That index has no PEP 740 attestations, so say so in the record. The reputation
+   searcher's agent file (web search only, pinned) is written then. Ghost has approved the new dependency; the review's
+   findings go to Ghost before the lock changes.
+5. **Phase 4's TODO items** 4.1 to 4.5 from ROADMAP §6 (4.1 is R-037, done), then the network.
 
 ## Starting a session cold
 
@@ -64,6 +76,11 @@ J-018). Nothing under `neonrain/models/` or `neonrain/baselines/` exists yet; 1.
 
 ## For Ghost: waiting on you
 
+0. **The environment's network:** allow `download.pytorch.org` and `api.osv.dev` (the cloud environment menu,
+   Edit, Network access, Allowed domains, "Allow package managers" left ticked). OSV is the advisory layer of
+   R-038: until it answers, every dependency update goes to you. The stop hook
+   `~/.claude/stop-hook-git-check.sh` fires at every turn's end while reviewed work is still uncommitted on purpose;
+   each firing costs a full turn (R-039 §5). It is yours to teach, since agents never edit a hook.
 1. **Delete the `probe-plain` branch** on GitHub.
 2. **Approve `pip install` if the classifier blocks it**, or say how you would rather it be done.
 3. **Phase 5's news feed is blocked on you** (NR-F-01): a dataset with publish timestamps, obtained
@@ -76,8 +93,8 @@ J-018). Nothing under `neonrain/models/` or `neonrain/baselines/` exists yet; 1.
 
 ## Waiting on a run
 
-Nothing yet. The zero-edge noise band is measured (`docs/DONE.md`, 1.4). The measurements that change
-the plan now are 3.1's baseline edge at each horizon and 3.2's tree.
+Nothing. The baselines' runs are done and committed, and the tree run is resumable by horizon (J-081). The
+measurement that changes the plan next is the network's run against the tree (4.3).
 
 ## Trials: questions to be settled by running something, not by arguing
 
