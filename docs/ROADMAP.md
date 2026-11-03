@@ -425,35 +425,65 @@ Ghost's call when phase 4 ends. The phases below are named O1 to O4, so that no 
 keeps the project's discipline: a harness frozen before its first model (R-002), every run a trial (HAR-09),
 the expectation written before the run, and a miss reported as a finding.
 
-O1 **The probe** (about two weeks): one chain (Ethereum), a point-in-time universe of tokens above a liquidity
-    floor (dead tokens kept: NR-F-03's lesson), aggregate features only. These are the share of supply in profit,
-    the price's distance from where holders bought, holder-count growth as the rate of new money, and realized
-    price. They run through a crypto harness: a copy of the equity harness's rules, adapted to a 24/7
-    calendar, with costs that include gas, DEX fees and slippage by liquidity, frozen before the first run. The
-    equity harness is not touched. Before the data enters: its source's licence checked for commercial use
-    (`neon-rain-data`'s D-001; BigQuery's public crypto datasets or an archive node of our own), and whether
-    this lives in this repository or a sibling one, decided.
+**The target (amended 2026-11-03):** small tokens in their discovery phase, under 5,000 holders, traded on DEXes
+and not yet on large exchanges. There the whole market is on-chain, and the price is the pool's curve applied to
+the holders' trades. Meme-coin traders are serial, so their history across past launches is deep. **The first
+product is protection:** an automated audit for manipulation, and a rug-risk score, that let anyone filter scams
+out. The holder-psychology price forecast is built on it.
+
+O1 **The probe** (about two weeks): the chain where these tokens trade (likely Solana or Base; chosen here, with
+    its data access and its licence for commercial use checked first: `neon-rain-data`'s D-001). The universe is
+    every launch, the dead included (NR-F-03's lesson, much worse here). Horizons run from hours to days: an
+    exception to §3.5's "no intraday data" for this direction only. Aggregate features (holder concentration,
+    supply in profit, the distance from price to where holders bought, holder growth as the rate of new money)
+    run through a crypto harness: a copy of the equity harness's rules, frozen first, with costs that include
+    fees, slippage and sandwich bots by pool size. The equity harness is not touched. Also decided here: this
+    repository or a sibling.
     *Check:* the features' IC with both dispersions against a crypto momentum baseline, each a trial; the
     expectation written first; a null result a finding, and the direction reconsidered.
-O2 **Addresses into holders**: exchange and contract labels, deposit-address and other clustering heuristics,
-    each holder's cost basis carried across transfers between their own addresses.
-    *Check:* against a hand-checked sample of holders, its error measured and stated.
-O3 **The behaviour model**: cohorts first (by size, age, past behaviour at a profit and at a loss), then single
-    holders where their history is deep enough; the predicted actions summed over holdings, plus the new-money
-    model, give predicted net flow and a score.
-    *Check:* through the crypto harness against O1's aggregate features and the baselines, at every horizon.
-O4 **The product question**, Ghost's decision: the data's terms for commercial use; a lawyer on selling signals
-    (rules on investment advice differ by country, and a general publication differs from personalised advice);
-    privacy (profiles of single wallets against cohort aggregates); and a forward test like phase 7, before
-    anything is sold.
+O2 **Addresses into actors:** clusters by funding source (where each wallet's first funds came from, hop by hop,
+    each hop weighted), exchange, bridge and contract labels, and each actor's cost basis carried across its
+    own addresses. **Wallet reputation across launches:** an actor's record on every past token, its rugs
+    included. Lineage fades through exchanges, bridges and mixers, and a wallet a scammer paid may be a victim, so
+    every link carries its weight and its evidence.
+    *Check:* against a hand-checked sample of clusters, its error measured and stated.
+O3a **The manipulation audit and the rug-risk score**, the first product. Its signals:
+    - a deployer, or a deployer's funding lineage, tied to a past rug;
+    - contract features matched to past rugs by what the code does (a hidden mint, a blacklist, sell taxes the
+      owner can change, honeypot logic), never by a shared template, since launchpads create every token from
+      the same program;
+    - bundled holders (fresh wallets funded from one source in the same blocks);
+    - snipers in the first blocks;
+    - insider concentration, and unlocked liquidity.
+    *Check:* against a clean label (liquidity pulled, or the price down 90%, within N hours of launch), precision
+    and recall with dispersion, every version a trial.
+O3b **The holder-psychology forecast:** the behaviour model, by cohort, then by actor where history is deep. The
+    predicted actions are summed over holdings and passed through the pool's curve, with the new-money model,
+    to give a predicted price path.
+    *Check:* through the crypto harness against O1's features, O3a's score and the baselines, at every horizon.
+O4 **The product**, Ghost's decisions:
+    - **The position:** analysis and protection, never help for founders to run holders.
+    - **Flags show their evidence** ("these 40 wallets were funded from one source in the same block"), never a
+      verdict, with measured error rates and a way to dispute a flag.
+    - **Independence:** no project ever pays for its rating.
+    - **Distribution:** a public tool, and a risk API for wallets, DEX aggregators and launchpads, where buyers
+      decide.
+    - **Revenue:** ads that never promote a token (Google ads with crypto and finance categories blocked;
+      curated cyberpunk gear; Ghost's own novels, Psiberline and Spellfire, marked as his, with affiliate links
+      disclosed); the API.
+    - **Legal:** a lawyer on rules for investment advice and on naming actors; privacy (an actor's profile
+      against cohort aggregates); the service's own security, since the most used scam radar will be gamed,
+      impersonated and attacked.
+    - **A forward test** like phase 7, before anything is claimed.
 
 What can sink it, each to be measured rather than argued:
-- An address is not a person. Exchanges and custodians pool users, and one person spreads over many addresses.
-- Much of the price is set off-chain, on centralized exchanges and in derivatives (funding, liquidations).
-- Single wallets have thin histories, so cohorts may beat individuals.
-- Wash trading, airdrop farmers and Sybil wallets distort the behaviour learned.
-- Costs on small tokens are far above 10 bps.
-- The data is public: an edge it shows can be seen, and traded away, by others.
+- Manipulators adapt to any visible detector (Goodhart), so the audit is an arms race, measured again on every
+  version.
+- Demand does not vanish: many buyers know the odds and gamble anyway. The aim is scams made costlier and fewer
+  victims, not an end to the trade.
+- Snipers act in seconds, before most buyers would look.
+- Users acting on the same signal in a 2,000-holder token move it, so the tool changes what it measures.
+- On thin pools, costs eat a trading edge, and capacity is small.
 
 ---
 

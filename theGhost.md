@@ -796,6 +796,18 @@ it is `in force`.
   3. "This is the kind of thing a company can be built from."
   4. "This is totally warhammer 40k psionic level psychic hilarity."
   Equities hide holders and their cost basis; a chain shows both.
+- **Amended, 2026-11-03 (the same day, Ghost):**
+  - **The target:** discovery-phase tokens under 5,000 holders, traded on DEXes, with short horizons.
+  - **The first product is protection:** an automated manipulation audit and rug-risk score (O3a), its signals
+    being a deployer's and a funder's lineage to past rugs, contract features matched to past rugs, bundled
+    holders, snipers and concentration, built on wallet reputation across launches (O2). The
+    holder-psychology forecast follows (O3b).
+  - **O4:** analysis and protection only; flags with evidence, never verdicts; no paid ratings; ads that never
+    promote a token (Google ads with crypto blocked, curated cyberpunk gear, Ghost's novels Psiberline and
+    Spellfire, disclosed).
+  Ghost: "Combine a cold read of holder psychology along with an automated token audit for manipulation signs by
+  devs and core holders ... allowing the masses to dismiss and filter scams outright"; "If a token rugs, and the
+  same wallet creates a second token, thats almost certainly a scam."
 - **Held by:** docs/ROADMAP.md (§3.5, §6's on-chain phases).
 - **Source:** Ghost, 2026-11-03.
 - **Status:** in force
