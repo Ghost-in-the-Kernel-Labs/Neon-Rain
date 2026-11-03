@@ -92,3 +92,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-086 | Phase 4 opened: the MLP chosen, PyTorch approved, and Suite Builder's dependency posture adopted | direction | `J-081-090.md:112` |
 | J-087 | The dependency posture adopted in its PyPI form (R-038); OSV.dev blocked from this box | decision | `J-081-090.md:127` |
 | J-088 | The token posture recorded (R-039); the session ends with a handoff | direction | `J-081-090.md:160` |
+| J-089 | The on-chain direction written into the roadmap (R-040) | direction | `J-081-090.md:176` |

@@ -30,6 +30,9 @@ tokens are spent at the cheapest tier the gate can check (R-039, not yet built).
    searcher's agent file (web search only, pinned) is written then. Ghost has approved the new dependency; the review's
    findings go to Ghost before the lock changes.
 5. **Phase 4's TODO items** 4.1 to 4.5 from ROADMAP §6 (4.1 is R-037, done), then the network.
+6. **Then the on-chain direction** (R-040, ROADMAP §6 "After phase 4"): phase O1, the probe, comes after phase 4's
+   result. Phases 5 to 7 wait behind it, their order Ghost's call then. Its first acts are a licence check of the chain
+   data for commercial use (`neon-rain-data`, D-001), and the decision of this repository or a sibling.
 
 ## Starting a session cold
 

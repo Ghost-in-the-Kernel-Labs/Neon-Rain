@@ -776,3 +776,28 @@ it is `in force`.
 - **Status:** in force
 - **See also:** R-022, R-027, R-030, R-033
 - **subject:** agent environment
+
+### R-040: The project's main direction after phase 4: holder behaviour on public blockchain data
+- **Decision:** Once phase 4 has its result, the project turns to predicting tokens' prices from their holders'
+  behaviour, read from public blockchain data (ROADMAP §6, "After phase 4: the on-chain direction", phases O1 to
+  O4). The steps:
+  - O1, a probe of aggregate cost-basis features through a crypto harness of its own, frozen first;
+  - O2, addresses resolved into holders;
+  - O3, a behaviour model by cohort, then by holder, with a model of new money;
+  - O4, the product question.
+  Phases 5 to 7 wait behind it, their order Ghost's call when phase 4 ends. ROADMAP §3.5's "no crypto" now reads
+  "crypto only as this direction". The equity harness stays frozen and untouched. The discipline carries over:
+  a frozen harness, every run a trial, expectations written before runs, misses as findings. Nothing is claimed
+  before a forward test.
+- **Why:** Ghost, 2026-11-03: "lets write it into the roadmap, not only as a candidate, but as a main direction to
+  take the project after this." His reasons:
+  1. The data is public: "if we wanted to go commercial with blockchain data we could".
+  2. "Traders would pay serious money for this. This is opposition research at the trader level."
+  3. "This is the kind of thing a company can be built from."
+  4. "This is totally warhammer 40k psionic level psychic hilarity."
+  Equities hide holders and their cost basis; a chain shows both.
+- **Held by:** docs/ROADMAP.md (§3.5, §6's on-chain phases).
+- **Source:** Ghost, 2026-11-03.
+- **Status:** in force
+- **See also:** R-002, R-004, R-011, R-013, R-037
+- **subject:** direction

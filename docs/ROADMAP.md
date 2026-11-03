@@ -177,7 +177,8 @@ across tickers; the loss is per-horizon classification for direction and pairwis
 
 ### 3.5 What is deliberately not built
 
-No price-level or raw-return prediction (R-004). No intraday data. No options, futures or crypto.
+No price-level or raw-return prediction (R-004). No intraday data. No options or futures. Crypto only as the
+on-chain direction after phase 4 (R-040, the on-chain phases below).
 No live trading (R-013). No architecture search before a win (R-009). No notebook as a source of
 truth (R-001). No CI (R-003).
 
@@ -407,6 +408,52 @@ Decisions recorded: the cost default; the embargo length; the group count *k*; H
     finding the project can produce.
 7.3 **The decision** (a new R-nnn, Ghost's): what the forward test showed and what, if anything,
     happens next. Trading real money is a separate decision with its own why (R-013).
+
+### After phase 4: the on-chain direction (R-040, Ghost, 2026-11-03)
+
+The project's main direction once phase 4 has its result: **predicting a token's price from the psychology of
+its holders, read from public blockchain data.** Equities hide who holds a stock and at what price they bought;
+a blockchain shows every holder, what each paid, their profit or loss now, and how they behaved at a profit or
+a loss on other tokens before. A model of the holders (will this one sell into strength, add on the way up,
+panic at a dip?), summed over what each holds, plus a model of new money arriving each day, gives a forecast of
+net buying and selling from behaviour rather than from a fit over price history alone. The finance behind it is
+established: the disposition effect (Shefrin and Statman), prospect theory, cost-basis measures of on-chain
+supply. The step past them is estimating each holder's or cohort's own behaviour from its history.
+
+Phases 5 to 7 (news, the news-augmented model, the forward test) wait behind this direction; their place is
+Ghost's call when phase 4 ends. The phases below are named O1 to O4, so that no earlier number moves. Each
+keeps the project's discipline: a harness frozen before its first model (R-002), every run a trial (HAR-09),
+the expectation written before the run, and a miss reported as a finding.
+
+O1 **The probe** (about two weeks): one chain (Ethereum), a point-in-time universe of tokens above a liquidity
+    floor (dead tokens kept: NR-F-03's lesson), aggregate features only. These are the share of supply in profit,
+    the price's distance from where holders bought, holder-count growth as the rate of new money, and realized
+    price. They run through a crypto harness: a copy of the equity harness's rules, adapted to a 24/7
+    calendar, with costs that include gas, DEX fees and slippage by liquidity, frozen before the first run. The
+    equity harness is not touched. Before the data enters: its source's licence checked for commercial use
+    (`neon-rain-data`'s D-001; BigQuery's public crypto datasets or an archive node of our own), and whether
+    this lives in this repository or a sibling one, decided.
+    *Check:* the features' IC with both dispersions against a crypto momentum baseline, each a trial; the
+    expectation written first; a null result a finding, and the direction reconsidered.
+O2 **Addresses into holders**: exchange and contract labels, deposit-address and other clustering heuristics,
+    each holder's cost basis carried across transfers between their own addresses.
+    *Check:* against a hand-checked sample of holders, its error measured and stated.
+O3 **The behaviour model**: cohorts first (by size, age, past behaviour at a profit and at a loss), then single
+    holders where their history is deep enough; the predicted actions summed over holdings, plus the new-money
+    model, give predicted net flow and a score.
+    *Check:* through the crypto harness against O1's aggregate features and the baselines, at every horizon.
+O4 **The product question**, Ghost's decision: the data's terms for commercial use; a lawyer on selling signals
+    (rules on investment advice differ by country, and a general publication differs from personalised advice);
+    privacy (profiles of single wallets against cohort aggregates); and a forward test like phase 7, before
+    anything is sold.
+
+What can sink it, each to be measured rather than argued:
+- An address is not a person. Exchanges and custodians pool users, and one person spreads over many addresses.
+- Much of the price is set off-chain, on centralized exchanges and in derivatives (funding, liquidations).
+- Single wallets have thin histories, so cohorts may beat individuals.
+- Wash trading, airdrop farmers and Sybil wallets distort the behaviour learned.
+- Costs on small tokens are far above 10 bps.
+- The data is public: an edge it shows can be seen, and traded away, by others.
 
 ---
 
