@@ -94,3 +94,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-088 | The token posture recorded (R-039); the session ends with a handoff | direction | `J-081-090.md:160` |
 | J-089 | The on-chain direction written into the roadmap (R-040) | direction | `J-081-090.md:176` |
 | J-090 | The on-chain direction amended: discovery-phase tokens, a scam audit first (R-040 amended) | direction | `J-081-090.md:194` |
+| J-091 | The token posture built (R-039), and amended by Ghost: the strong-tier coordinator, the gate before the commit | decision | `J-091-100.md:3` |

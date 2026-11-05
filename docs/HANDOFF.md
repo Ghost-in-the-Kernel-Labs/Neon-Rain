@@ -12,20 +12,17 @@ periods. No baseline has a DSR above 0.12 (NR-F-11). Tithe pass 3 closed the pha
 
 Phase 4 is open: the network is the multilayer perceptron (R-037), and Ghost approved the CPU-only PyTorch wheel.
 Two postures from Suite Builder are in force: dependencies are read before they come in (R-038, adopted, J-087), and
-tokens are spent at the cheapest tier the gate can check (R-039, not yet built).
+tokens are spent at the cheapest tier the gate can check (R-039, built 2026-11-05, J-091: `scripts/token_score.py`,
+`docs/rules/tiers.md`, `docs/rules/brief.md`, `docs/rules/coordinator.md`).
 
 ## The next session, in order (R-039: a fresh coordinator starts here, not from the last conversation)
 
-1. **Check the network** (`curl` to `https://download.pytorch.org/whl/cpu/torch/` and `https://api.osv.dev/v1/query`).
-   Ghost is allowing both hosts in the environment's settings (2026-11-01); the session that asked could not see the
-   change. If either is still refused, tell Ghost which, and go on with step 2.
-2. **Build R-039, the token posture** (one mid-tier worker): a script that scores each TODO item (working set in
-   tokens per routing row, layers, contracts, a mechanical pass line); the tier map in one file, and tiers rather
-   than model names in the project's instructions (`docs/rules/escalation.md`, R-022 and R-030 name models today);
-   a worker-brief template with the countable stop limits and the one-page report; the coordinator's rules where
-   agents read them (CLAUDE.md is at 1,390 of 1,400 words: a pointer only).
+1. **Done (2026-11-05, J-091):** both `download.pytorch.org` and `api.osv.dev` answer (200).
+2. **Done (2026-11-05, J-091):** R-039 built, and amended by Ghost (the coordinator is the strong tier; the gate runs
+   before a commit; parallel workers are gated together). Score an item with `.venv/bin/python scripts/token_score.py`
+   before starting its worker (`docs/rules/coordinator.md`).
 3. **TODO 4.0** (no new dependency): `model=` first in each trials note, and the feature table fetched in one command.
-4. **PyTorch through R-038**, once both hosts answer: the CPU wheel from `download.pytorch.org` (scoped to torch alone),
+4. **PyTorch through R-038** (both hosts answer, step 1): the CPU wheel from `download.pytorch.org` (scoped to torch alone),
    reviewed the large-bundle way. That index has no PEP 740 attestations, so say so in the record. The reputation
    searcher's agent file (web search only, pinned) is written then. Ghost has approved the new dependency; the review's
    findings go to Ghost before the lock changes.
@@ -79,9 +76,7 @@ J-018). Nothing under `neonrain/models/` or `neonrain/baselines/` exists yet; 1.
 
 ## For Ghost: waiting on you
 
-0. **The environment's network:** allow `download.pytorch.org` and `api.osv.dev` (the cloud environment menu,
-   Edit, Network access, Allowed domains, "Allow package managers" left ticked). OSV is the advisory layer of
-   R-038: until it answers, every dependency update goes to you. The stop hook
+0. **The stop hook** (the network is done: both hosts answer, 2026-11-05, J-091). The stop hook
    `~/.claude/stop-hook-git-check.sh` fires at every turn's end while reviewed work is still uncommitted on purpose;
    each firing costs a full turn (R-039 §5). It is yours to teach, since agents never edit a hook.
 1. **Delete the `probe-plain` branch** on GitHub.
@@ -93,6 +88,9 @@ J-018). Nothing under `neonrain/models/` or `neonrain/baselines/` exists yet; 1.
 4. **The calibration set, phase 5.3**: 200 news stories hand-labelled by you (bullish / bearish /
    neutral, and which ticker), which is what the scorer's own accuracy is measured against. You are
    the first reviewer here as you are on Katana.
+5. **R-022 and R-030 still name models in their Decision text** (R-039 wants tiers there): rewording a Decision is
+   yours or needs your word in the session (theGhost.md's header), so J-091 added only a See-also to R-039 on each.
+   Say "reword them by tier" and an agent does it, mapping each model to its tier by `docs/rules/tiers.md`.
 
 ## Waiting on a run
 

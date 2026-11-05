@@ -424,7 +424,7 @@ it is `in force`.
 - **Held by:** CLAUDE.md (the entrance path, its own section); the journal (each escalation named).
 - **Source:** Ghost, 2026-10-23: "we add an escalation rule ... in the entrance path for agents".
 - **Status:** in force
-- **See also:** R-012, R-015, R-020
+- **See also:** R-012, R-015, R-020, R-039 (its models read by tier: docs/rules/tiers.md)
 - **subject:** agent environment
 
 ### R-023: A tithe pass scores the phase's debriefs; the fresh-agent trial is retired
@@ -595,7 +595,7 @@ it is `in force`.
 - **Held by:** TODO.md (moved items marked); the journal (each item and each escalation); docs/ESCALATIONS.md.
 - **Source:** Ghost, 2026-10-27.
 - **Status:** in force
-- **See also:** R-022, R-023, R-027, R-028
+- **See also:** R-022, R-023, R-027, R-028, R-039 (its models read by tier: docs/rules/tiers.md)
 - **subject:** agent environment
 
 ### R-031: The fast loop's target re-based to 40 s
@@ -770,9 +770,19 @@ it is `in force`.
   usage, especially by integrating more haiku usage if possible"; and, distributing it here: "See if you can
   implement it in this project." This project's own coordinator ran one session from phase 0 to phase 4, the case
   the posture names first.
-- **Held by:** docs/HANDOFF.md (the first session under it adopts the rest: the scoring script, the tier map, the brief
-  template, the coordinator's rules in the agents' instructions).
-- **Source:** Ghost, 2026-11-01.
+- **Amended, 2026-11-05 (Ghost):**
+  - **The coordinator is the strong tier** (Claude Opus today), not the mid or small: its judgement is worth the
+    higher price per token, and that price is held down by minimizing what it re-reads: it delegates file reading and
+    long output to workers and receives only one-page reports.
+  - **The gate runs before a commit, never after.** In other projects a hook re-prompted the coordinator whenever a
+    commit was made and the gate then ran on it, a failure mode that leaks tokens over time. So `scripts/precommit.sh`
+    runs on the working tree, then the commit is made.
+  - **Parallel workers are gated together.** Several workers on different areas at once keep their work uncommitted on
+    their own branches or worktrees until one gate run on the combined code passes; only then is it committed and pushed.
+- **Held by:** `scripts/checks/token_score.py` with `scripts/token_score.py` (the scoring, and the check that only the
+  map names a model; test/test_token_score.py); docs/rules/tiers.md (the tier map); docs/rules/brief.md (the worker's
+  brief); docs/rules/coordinator.md (the coordinator's rules, CLAUDE.md's pointer); docs/HANDOFF.md (J-091).
+- **Source:** Ghost, 2026-11-01; the amendment, Ghost, 2026-11-05.
 - **Status:** in force
 - **See also:** R-022, R-027, R-030, R-033
 - **subject:** agent environment
