@@ -39,7 +39,7 @@ Measured facts, not contract items; a tithe pass re-measures them.
 
 | Metric | Phase 0 target | Measured | Why it matters to the agent |
 | --- | --- | --- | --- |
-| Mandatory context (words) | < 1,400 | 1387 | every task pays it |
+| Mandatory context (words) | < 1,400 | 1396 | every task pays it |
 | Fast loop (s) | < 40 | 31.96 | run after every edit |
 | Full check, `precommit.sh` (min) | < 10 | 8.25 | paid before every push while there is no CI |
 | Largest source file (lines) | < 400 | 383 | fits a read without paging |

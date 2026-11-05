@@ -10,7 +10,7 @@ names a model (`test/test_token_score.py`). The news scorer's pinned model is th
 | --- | --- | --- | --- | --- |
 | Small | Claude Haiku | 3 | 40 | Mechanical work with a mechanical pass line inside one routing row's working set: a test for a named mutant, a document regenerated, a rename, a lint fix, the reputation search of `docs/rules/dependencies.md`. |
 | Mid | Claude Sonnet | 7 | 120 | A feature across a few files and one or two layers; the small tier's escalations (`docs/rules/escalation.md`); the gate's mechanical loops; scoring an item the script leaves unplaced. |
-| Strong | Claude Opus | - | - | The coordinator; design, Ghost's questions, security posture, a failure whose cause is unknown, the mid tier's escalations. |
+| Strong | Claude Opus | - | - | The coordinator (`docs/rules/coordinator.md`); design, Ghost's questions, security posture, a failure whose cause is unknown, the mid tier's escalations. |
 
 **The ruling tier: Claude Fable.** R-030's ladder sends a question no worker and no coordinator can settle here first;
 it rules, and passes to Ghost only a question that is genuinely uncertain. It is not given items.

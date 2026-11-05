@@ -37,8 +37,8 @@ tokens are spent at the cheapest tier the gate can check (R-039, not yet built).
 ## Starting a session cold
 
 **Who does a task (J-027, R-039):** each new task is scored (`scripts/token_score.py`) and goes to a fresh
-worker at the cheapest tier its score allows (`docs/rules/tiers.md`), briefed with the task and "follow CLAUDE.md";
-the coordinator (the strong tier) reviews the diff, runs the gate, writes the journal entry and pushes. The agent debriefs in `docs/NAVIGATION-LOG.md`; about every ten commits
+worker at the cheapest tier its score allows, briefed from `docs/rules/brief.md`; the coordinator (the strong tier,
+`docs/rules/coordinator.md`) reviews the diff, runs the gate before the commit, writes the journal entry and pushes. The agent debriefs in `docs/NAVIGATION-LOG.md`; about every ten commits
 its entries are reviewed, as its header says.
 
 Clone, then `CLAUDE.md`'s commands (the venv) and its two rules (commits authored as Ghost). Ghost
