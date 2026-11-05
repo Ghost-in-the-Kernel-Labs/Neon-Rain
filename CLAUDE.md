@@ -62,7 +62,7 @@ Data and artifacts are fetched, never committed (R-006).
 
 Each line is the situation, then the file to read then and not before.
 
-- You are a Claude Sonnet model and a check is still red after your first attempt at a change:
+- You are a worker below the strong tier, still red after one attempt at a change:
   `docs/rules/escalation.md` (R-022).
 - Another agent's work breaks yours, contradicts your task, or keeps changing what you just changed:
   stop, and read `docs/rules/conflict.md`. Whatever happens, never stop a process or rewrite a

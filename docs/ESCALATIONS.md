@@ -1,4 +1,4 @@
-# Escalations: each hand-off from a Claude Sonnet agent, by kind
+# Escalations: each hand-off from a worker that stayed red, by kind
 
 One row per escalation under `docs/rules/escalation.md` (R-022), written by the agent that handed back or
 the reviewer who took it. A row cites the journal entry that names it (the reviewer writes that entry),
@@ -12,7 +12,7 @@ R-028 (3)); `scripts/checks/escalations.py` holds this file (`test/test_escalati
 - `wrong-row`: the row pointed at the wrong files or the wrong contract. Fix: correct the row.
 - `stale-pointer`: a file or name a row or document points at was moved or deleted. Fix: the pointer.
 - `hard`: the right route was followed and the change was still hard. Fix, if any: a smaller task or a refactor first.
-- `no-advisor`: the agent had to escalate and could not invoke Claude Opus (a spawned agent has no Agent tool), so its hand-back was the escalation. Fix: a brief that names the limit, or a task sized to it.
+- `no-advisor`: the agent had to escalate and could not invoke the next tier (a spawned agent has no Agent tool), so its hand-back was the escalation. Fix: a brief that names the limit, or a task sized to it.
 
 `conflict` is not a kind. A conflict is not a red check but a clash of objectives between agents; it
 has no retry and no count and goes to Ghost at once, in the journal and HANDOFF's "For Ghost"

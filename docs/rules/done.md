@@ -7,7 +7,7 @@ The fast loop always; `scripts/precommit.sh` before a push. A refactor changes n
 number without a trials line and a dispersion does not exist (P-07). A bias or a leak is a finding
 before it is a footnote (P-03). A function that holds a decision cites it, `# Decision: R-005`. Every
 eighth commit is a tithe (R-012). A finished step is merged to `main` at once. A new task goes to a
-fresh Claude Sonnet agent, reviewed before it is pushed (J-027).
+fresh worker at the tier its score allows (`docs/rules/tiers.md`), reviewed before it is pushed (J-027, R-039).
 
 Four rules an agent meets only by running the loops (J-057), so they are here, where the loop is
 run: (a) no function takes `*args` or `**kwargs` (`scripts/checks/readability.py`); (b) no string in

@@ -43,7 +43,7 @@ installed from inside it; Python that reads it runs with `-I`.
    the scan's hits. It can only read. Its verdict is the first line: SAFE, UNSAFE or UNSURE.
    A wheel with large compiled files (numpy, scipy, pyarrow, polars-runtime-32, lightgbm, ruff) cannot be read whole: the scan over
    its text, every hit explained, publisher unchanged, the non-compiled files read, and the record says "large binary".
-8. **Reputation.** OSV above, then a small model (Haiku) with web search and nothing else (no shell, no files, no
+8. **Reputation.** OSV above, then a small-tier model (`docs/rules/tiers.md`) with web search and nothing else (no shell, no files, no
    repository) searches the package and version with "compromised", "malware", "hijacked", "supply chain attack",
    "account takeover", "do not install", and its issue tracker. Its answer is CLEAN or CONCERN with links.
 9. **Decide.** Automatic, Ghost not asked, only when all of these hold: a patch or minor version of a package already
