@@ -17,6 +17,22 @@ tokens are spent at the cheapest tier the gate can check (R-039, built 2026-11-0
 
 ## The next session, in order (R-039: a fresh coordinator starts here, not from the last conversation)
 
+0. **PRIORITY 0 — evaluate and build `vision.md` into the project plan, before the existing TODO chain.**
+   Read the root `vision.md` alongside R-040 and ROADMAP §6's on-chain O1–O4 plan. Treat the vision as the
+   detailed intended meaning of O3b: wallet-specific sell points and loss breakpoints inferred from
+   comparable-token histories, projected from each holder's target-token cost basis, and aggregated by
+   the holder's share of supply into upside/downside price-pressure bars.
+   
+   Critically evaluate the definitions and unresolved questions in `vision.md`; do not silently invent
+   answers for similarity, cost basis, breakpoint aggregation, supply denominator, cumulative bar
+   semantics, or probability calibration. Bring decisions that belong to Ghost to Ghost. Then reconcile
+   the vision with R-040 and ROADMAP §6, update the roadmap/glossary/decision record as warranted, and
+   create the concrete, checked TODO item(s) needed to design and build the approved O3b work. This is
+   the next planning/build task and takes priority over resuming the existing numbered TODO items below.
+   Explicitly record whether the existing phase-4 and O1/O2 dependencies remain in force; do not assume
+   this document alone authorizes skipping them.
+
+
 1. **Done (2026-11-05, J-091):** both `download.pytorch.org` and `api.osv.dev` answer (200).
 2. **Done (2026-11-05, J-091):** R-039 built, and amended by Ghost (the coordinator is the strong tier; the gate runs
    before a commit; parallel workers are gated together). Score an item with `.venv/bin/python scripts/token_score.py`
