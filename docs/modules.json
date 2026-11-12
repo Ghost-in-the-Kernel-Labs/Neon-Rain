@@ -231,7 +231,19 @@
     "neonrain.tokenharness.synthetic.placed",
     "neonrain.tokenharness.synthetic.launch_rows",
     "neonrain.tokenharness.synthetic.quote_rows",
-    "neonrain.tokenharness.synthetic.build"
+    "neonrain.tokenharness.synthetic.build",
+    "neonrain.tokenharness.goldens.GoldenChange",
+    "neonrain.tokenharness.goldens.hand_rule",
+    "neonrain.tokenharness.goldens.model",
+    "neonrain.tokenharness.goldens.label_summary",
+    "neonrain.tokenharness.goldens.spread",
+    "neonrain.tokenharness.goldens.compute",
+    "neonrain.tokenharness.goldens.entries",
+    "neonrain.tokenharness.goldens.index_text",
+    "neonrain.tokenharness.goldens.recorded",
+    "neonrain.tokenharness.goldens.write",
+    "neonrain.tokenharness.goldens.file_problems",
+    "neonrain.tokenharness.goldens.check"
    ]
   },
   "ledger": {
