@@ -517,3 +517,6 @@ Each settles a reading the text above left open; each binds the code and the mir
 8. **TKH-15:** `fit_from` before `a − L` is refused with `StampRefused`; `None` means the fit read no position.
 9. **TKH-17, TKH-21:** an empty training span raises `ValueError`; a score over no rows is undefined;
    `min_launches` applies to each frame's own rows (the holder frame's launches are counted apart).
+10. **Summation (TKH-17 to TKH-21):** every sum over rows or bins in a score is exactly rounded (`math.fsum`, or an
+    equivalent), so the code and the mirror agree within a relative 1e−12 on a skill: a plain float loop over about
+    10⁵ squared terms of an RPS missed it by 1.2e−12 (J-099).
