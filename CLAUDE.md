@@ -48,7 +48,7 @@ at the plan.
 
 `python3.12 -m venv .venv && .venv/bin/pip install --only-binary :all: --require-hashes -r
 requirements.lock` once per session (lockfile only, wheels only, pip as the venv ships it).
-`.venv/bin/pytest` is the fast loop: doc tests and unit tests, no data, no model, no network; run `.venv/bin/ruff check .` beside it.
+`scripts/fast_loop.sh` is the fast loop (no data, no model, no network); `.venv/bin/pytest <file>` runs one file; run `.venv/bin/ruff check .` beside it.
 Commits are made with `scripts/commit.sh` (same arguments as `git commit`): a `tithe:` commit always passes, any other is refused while a tithe is due, seven commits after the last (R-012); `scripts/commit.sh --check` says where the count stands. `scripts/precommit.sh` is the check before a push: the fast loop, ruff, the mutation score (R-015),
 the metrics line; quote its last line in the commit. After changing CLAUDE.md or a file a row names, run
 `.venv/bin/python scripts/metrics.py --write`. Long output (`precommit.sh`, mutmut) goes to a
