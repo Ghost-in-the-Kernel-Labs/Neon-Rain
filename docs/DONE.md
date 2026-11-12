@@ -358,3 +358,17 @@ against climatology at most two standard errors above 0 (BSS top -0.031, bot -0.
 top -0.672, bot -0.205), and against the wrong reference above it. One strict xfail, by design: TKH-26 item 7b,
 `test/test_tkh_traits.py::test_an_actors_own_exits_beat_the_pooled_hazard_only_when_the_trait_is_stable[True-0.5]`
 (own trade prices alone do not recover the sell point, NR-F-13). ✓
+
+### 9.7 Freeze — done 2026-11-12
+
+`neonrain/tokenharness/goldens.py` (TKH-28), `scripts/goldens.py` (checks both directories; `--write --token` is the
+freeze), `harness/token_goldens/` (`token_labels`, `token_splits`, `token_cells`, `token_dispersion`,
+`token_config_hash`, `index.json`), `test/test_tkh_goldens.py`. The harness's version is 1 from here (TKH-22). The
+market is the default `TokenMarketConfig` at `GOLDENS_SEED`, the grid 2 folds by 5 groups with group seed 5, the model
+the TKH-17 climatology plus a fixed hand rule for `p_top_now`. One design choice, recorded in
+`token_config_hash.json`: `min_launches` is 3, not the default 10, because the market has 40 launches and 8 to a
+held-out group, which at 10 would leave every metric undefined and every golden null. Check: after the write,
+`scripts/goldens.py` printed `goldens: 5 equity and 5 token identical`; the goldens were generated twice by
+`compute` with identical text (`test_two_generations_are_identical`), and `test_the_goldens_of_the_repository_are_the_harnesss_output`
+holds the files to the harness. A broken score, a changed hand rule, group seed or label rule each make `check` name
+the golden (the four slow tests of `test/test_tkh_goldens.py`). ✓

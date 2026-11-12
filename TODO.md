@@ -46,10 +46,6 @@ Check: as the rules say.
 Nothing that fits anything to data, baseline or model begins until 9.6 passes (R-002). Phase 9 reads no real data,
 so it proceeds while 8.2 and 8.3 wait (R-042); phase 10 waits for phase 8's Check.
 
-### 9.7 Freeze
-
-Plan: roadmap 9.7. Check: goldens from the synthetic market; `scripts/goldens.py` shows every golden identical.
-
 ### 9.8 Tithe pass 9
 
 Plan: `docs/rules/tithe.md`. Check: as the rules say.
