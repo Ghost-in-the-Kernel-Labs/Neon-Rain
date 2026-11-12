@@ -46,21 +46,6 @@ Check: as the rules say.
 Nothing that fits anything to data, baseline or model begins until 9.6 passes (R-002). Phase 9 reads no real data,
 so it proceeds while 8.2 and 8.3 wait (R-042); phase 10 waits for phase 8's Check.
 
-### 9.4 Scoring rules
-
-Plan: roadmap 9.4. Check: each rule against a hand-computed case, and against a naive reimplementation (9.6).
-
-### 9.5 The trials file for tokens
-
-Plan: roadmap 9.5. Check: a run without its trials line is refused.
-
-### 9.6 The synthetic token market and the adversarial tests
-
-Plan: roadmap 9.6, with R-042's additions: at least two chain shapes (sub-second and multi-second cadence,
-same-second ties, a missing timestamp), a launch that migrates from its curve to a pool, and a test that relabels
-heights with the times fixed and requires every score identical.
-Check: every adversarial test red on its break and green on the honest input; T-06 inside its band.
-
 ### 9.7 Freeze
 
 Plan: roadmap 9.7. Check: goldens from the synthetic market; `scripts/goldens.py` shows every golden identical.

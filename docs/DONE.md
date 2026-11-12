@@ -319,3 +319,42 @@ hand-built launch of twenty swaps across a migration and a rug gives the hand-co
 `neonrain/tokenharness/split.py` (TKH-13 to TKH-15) by a strong-tier worker. Check: by brute force over integer
 times, independently of the split code, no training label's window overlaps a test time; the fit stamp and the
 lookback refused (`test/test_tkh_split.py`). ✓
+
+### 9.4 Scoring rules — done 2026-11-12
+
+`neonrain/tokenharness/scoring.py` (TKH-16 to TKH-21). Check: each rule against a hand-computed case and against a
+naive reimplementation. By hand: `test/test_tkh_scoring.py` (`test_brier_and_the_binary_log_score_by_hand`,
+`test_reliability_by_hand`, `test_level_log_score_and_rps_by_hand`, `test_climatology_from_training_by_hand`,
+`test_every_score_and_skill_on_the_hand_case`, and the refusals and undefined cases around them), 40 tests green.
+Against the blind mirror (`test/mirror_tkh.py`, `test/mirror_tkh_scores.py`, written by an agent that had not seen the
+scoring code), relative tolerance 1e-12, integers exactly: `test/test_tkh_mirror.py`
+(`test_every_score_agrees_on_every_grid_cell`, `test_the_price_paths_agree`, `test_the_grid_and_its_counts_agree`,
+`test_every_cell_label_agrees`, `test_every_holder_label_agrees`), 5 tests green. ✓
+
+### 9.5 The trials file for tokens — done 2026-11-12
+
+`neonrain/tokenharness/trials.py` (TKH-22, TKH-23). Check: a run without its trials line is refused. A run is written
+as one line per metric through the equity `append_trial`, whole or not at all: `test/test_tkh_trials.py`
+(`test_a_run_missing_a_metric_is_refused`, `test_an_undefined_metric_without_its_reason_is_refused`,
+`test_a_conflict_on_any_line_writes_nothing`, `test_a_conflict_names_each_metric_whose_number_differs`,
+`test_a_run_appends_one_line_per_metric_through_append_trial`, `test_an_input_named_twice_is_refused_in_the_documents_words`,
+`test_a_token_hash_never_equals_an_equity_hash_of_the_same_parts`), 12 tests green. The reporting path's own guard
+(`docs/RESULTS.md` holds no token number without its line, as `scripts/checks/results.py` does for the equity trials)
+has no token number to guard yet: it comes with the first token result. ✓
+
+### 9.6 The synthetic token market and the adversarial tests — done 2026-11-12
+
+`neonrain/tokenharness/synthetic.py` (TKH-25) and `test/test_tkh_adversarial.py` (TKH-26), run with the slow tests
+(`-m "slow or not slow"`): 9 tests green, each red on its break and green on the honest input (the break is in the
+test, as the T-06 reference of 0.5 and a uniform vector). They are today's valuation and a position before the lookback
+refused by the stamp, a universe without its dead and rugged launches (bottom rate 0.656 to 0.720), a label across the
+embargo, a launch memorizer against the pooled stand-in, T-06, the two chain shapes with a missing and a backward
+timestamp and same-second ties (`test_chain_shapes_are_ordered_by_key_and_a_falling_time_or_another_chains_second_is_refused`),
+a top on the curve and one in the pool after the migration (`test_a_top_on_the_curve_and_a_top_in_the_pool_give_the_hand_computed_top`),
+and heights relabelled by a strictly increasing map with every score identical
+(`test_heights_relabelled_by_a_strictly_increasing_map_change_nothing`). T-06 inside its band over 100 seeds
+(`test_a_no_skill_forecaster_shows_no_skill_against_climatology_and_skill_against_a_constant`): fold-axis mean skill
+against climatology at most two standard errors above 0 (BSS top -0.031, bot -0.034; LSS top -0.140, bot -0.083; RPSS
+top -0.672, bot -0.205), and against the wrong reference above it. One strict xfail, by design: TKH-26 item 7b,
+`test/test_tkh_traits.py::test_an_actors_own_exits_beat_the_pooled_hazard_only_when_the_trait_is_stable[True-0.5]`
+(own trade prices alone do not recover the sell point, NR-F-13). ✓
