@@ -310,7 +310,7 @@ def test_plan_keys_the_truth_by_chain_and_launch() -> None:
 # build
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture  # per test: a module fixture runs build in the first test only, and mutmut credits build to it alone
 def tiny() -> tuple[TokenMarketConfig, TokenMarket, Truth]:
     cfg = TokenMarketConfig(launches=len(LAUNCHES), actors=8, participants=(2, 4), age=900, span=1800)
     return cfg, *sy.build(cfg, 5)
