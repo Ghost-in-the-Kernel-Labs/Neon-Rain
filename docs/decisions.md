@@ -46,3 +46,4 @@ Written by `python3 -I scripts/decisions_index.py` from `theGhost.md`; do not ed
 | R-040 | The project's main direction after phase 4: holder behaviour on public blockchain data | superseded by R-041 | direction |
 | R-041 | The project is the holder-behaviour direction: the probability of a top or a bottom, read from holders' minds | in force | direction |
 | R-042 | The ruling tier's rulings for phase 8 and 9: this repository, waiting items, the token harness's time | in force | method |
+| R-043 | Free routes first, and six months of a holder's history | in force | data |

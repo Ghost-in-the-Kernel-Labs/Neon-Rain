@@ -36,19 +36,10 @@ The equity direction ended on 2026-11-12 (R-041): phase 4 closed unfinished and 
 (`docs/DONE.md`); phase numbers are never reused, so the on-chain phases are 8 to 17 (`docs/ROADMAP.md` §6, which
 maps them to R-040's O1 to O4). The chains: Solana first, then Ethereum and Avalanche through one EVM adapter.
 
-### 8.1 The chains and their access routes
-
-Plan: roadmap 8.1. The ledger needs no licence; each route's terms are read for commercial use, redistribution and
-derived products (a feed is one), quoted with their URL and date, and a route recommended for each chain family.
-Done but for acceptance: `docs/ACCESS-ROUTES.md` (Helius for Solana, BigQuery for Ethereum and Avalanche; Bitquery
-the fallback whose terms allow commercial use outright).
-Waits: Ghost, acceptance of `docs/ACCESS-ROUTES.md` and a plan's cost, asked 2026-11-12.
-Check: the record names the route, the terms' date and each clause relied on; Ghost has accepted it.
-
 ### 8.2 Reachability
 
 Plan: roadmap 8.2: the route's host on Ghost's allowed list; one launch's swaps fetched and counted.
-Waits: Ghost, the route's host on the environment's allowed list, asked once 8.1 has quoted the terms (2026-11-12).
+Both routes answer from a session (Solana's public RPC; Helius with its key, R-043), so nothing waits.
 Check: a finding in `docs/FINDINGS.md` beside NR-F-01, with the volume and the time one launch's history cost.
 
 ### 8.3 The storage decision
@@ -78,15 +69,6 @@ Check: as the rules say.
 
 Nothing that fits anything to data, baseline or model begins until 9.6 passes (R-002). Phase 9 reads no real data,
 so it proceeds while 8.2 and 8.3 wait (R-042); phase 10 waits for phase 8's Check.
-
-### 9.1 The contract: `docs/TOKENHARNESS.md`, TKH-01 onward
-
-Plan: roadmap 9.1, with R-042's rulings: time is integer UTC seconds of the block's timestamp; slots and heights
-only an opaque tie-break key (chain, height, index); a stamp is strictly earlier in (time, key); a `holder_id` that
-is a raw address in phase 9 and an actor from phase 12; a launch's price a sequence of venues (bonding curve, then
-pool) with a migration time; *H*, ε and the bin width parameters in the config hash. It names the equity harness
-functions imported unchanged and what is copied. Written from 8.1's field lists.
-Check: the document's doc test holds its invariant ids, unique and in order, each with a test named beside it.
 
 ### 9.2 Targets
 

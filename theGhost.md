@@ -896,3 +896,20 @@ it is `in force`.
 - **Status:** in force
 - **See also:** R-002, R-011, R-025, R-030, R-041
 - **subject:** method
+
+### R-043: Free routes first, and six months of a holder's history
+- **Decision:** (a) Data comes from free routes as much as possible: Solana's public RPC and Helius's free tier
+  (its key saved as a network secret for `mainnet.helius-rpc.com`, 2026-11-12), Google BigQuery's free tier for
+  Ethereum and Avalanche. This accepts roadmap 8.1's record, `docs/ACCESS-ROUTES.md`, for the research phases; a
+  commercial feed asks Helius in writing first (its terms are silent on it). (b) A holder's history is read back at
+  most six months: the **holder lookback** *L* is 183 days, a parameter in the token harness's config hash (TKH-15),
+  and the fetched sample spans about six months (TKH-13 sizes the folds for it).
+- **Why:** Ghost, 2026-11-12: "Lets go for the free stuff as much as possible. We also don't need to look back
+  deeply in time. I think 6 months is the most we need to look back to understand the psychology of a person in
+  their current state." Recent behaviour is the state the model reads; a short sample also keeps every route inside
+  its free tier.
+- **Held by:** docs/TOKENHARNESS.md (TKH-13, TKH-15, TKH-22); docs/ACCESS-ROUTES.md.
+- **Source:** Ghost, 2026-11-12, in session (J-095).
+- **Status:** in force
+- **See also:** R-006, R-041, R-042
+- **subject:** data

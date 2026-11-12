@@ -270,3 +270,18 @@ the news-augmented model, the equity forward test) were never opened and are clo
 The evaluation of `vision.md` with Ghost (`docs/VISION-EVALUATION.md`), his answers (§10), Claude Fable's roadmap
 reviewed and in force, R-041 superseding R-040, R-004, R-007 and R-008; amended the same day for the chains (Solana
 first, then Ethereum and Avalanche through one EVM adapter). Check: `test/test_ghost.py` green. ✓
+
+### 8.1 The chains and their access routes — done 2026-11-12 (J-094, J-095)
+
+`docs/ACCESS-ROUTES.md`: terms read and quoted with their dates; Helius's free tier and the public RPC for Solana,
+BigQuery's free tier for Ethereum and Avalanche, Bitquery the fallback whose terms allow commercial use outright.
+Accepted by Ghost as "the free stuff as much as possible" (R-043). Check: the record names the route, the terms'
+date and each clause relied on; Ghost has accepted it. ✓
+
+## Phase 9: the crypto harness
+
+### 9.1 The contract — done 2026-11-12 (J-095)
+
+`docs/TOKENHARNESS.md`, TKH-01 to TKH-29, drafted by a strong-tier worker, reviewed by the coordinator (early grid
+offsets added; the selling target's squared error confirmed). Check: `test/test_tokenharness_doc.py` holds the ids
+unique and in order, each with its test named. ✓

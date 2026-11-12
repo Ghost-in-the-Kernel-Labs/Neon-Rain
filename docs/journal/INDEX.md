@@ -98,3 +98,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-092 | The vision evaluated with Ghost; the stock direction ends in his word | direction | `J-091-100.md:36` |
 | J-093 | R-041: the roadmap rewritten to the holder-behaviour direction | decision | `J-091-100.md:46` |
 | J-094 | The chains, the ruling tier's rulings, and the chain of items restarted at phase 8 | decision | `J-091-100.md:56` |
+| J-095 | Free routes, six months of history, and the token harness's contract | decision | `J-091-100.md:66` |

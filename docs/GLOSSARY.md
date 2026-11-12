@@ -72,3 +72,8 @@ apart. Add a term before using a new word for a concept (Katana R-039's rule).
 | **top** | the highest price of a launch in (*t*, *t*+*H*]; "top now" is that it stays within *P_t* × (1 + ε); Ghost's sense: where the probability of holders' selling becomes overwhelming, its number fixed from data (roadmap 10.6) | peak, ATH (an all-time high is not over a horizon), resistance |
 | **bottom** | the lowest price of a launch in (*t*, *t*+*H*], mirrored from the top; a launch that dies in the window has its bottom where it died | floor, support, ATL |
 | **design slice** | the earliest months of the sample, used to choose definitions (ε, "overwhelming") and in no test fold | warm-up, burn-in, validation fold |
+| **holder lookback** | *L*, how far back an actor's history is read for a cell at *t*: positions resolved in [*t* − *L*, *t*), 183 days (R-043); not the equity **lookback**, a count of sessions | history window, memory |
+| **venue** | where a launch trades: its bonding curve (a launchpad's), then the pool it migrates to at its **migration time**; its price is the active venue's (TKH-06) | exchange (a custodian), market, DEX (a venue is one pool or curve) |
+| **grid cell** | one labelled time of one launch: 1, 5, 15 and 30 minutes after creation, then hourly while it lives (TKH-07) | sample, row (a row of a frame), tick |
+| **episode** | a launch's cells within one horizon block from creation; with launches, the effective sample (TKH-12) | window (looks back), session |
+| **place** | an event's (time, key): UTC seconds, then the chain's (height, index) to break ties within a second (TKH-01) | timestamp (time alone), slot, block number |
