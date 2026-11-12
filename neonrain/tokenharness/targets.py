@@ -238,5 +238,5 @@ def sample(cells: pl.DataFrame, holders: pl.DataFrame, horizon: int) -> dict[str
     """The counts every result reports beside its numbers: launches, episodes, cells and holders (holder cells)."""
     episode = (pl.col("t") - pl.col("created")) // horizon
     return {"launches": cells.select("chain", "launch_id").unique().height,
-            "episodes": cells.select("chain", "launch_id", episode.alias("episode")).unique().height,
+            "episodes": cells.select("chain", "launch_id", episode).unique().height,
             "cells": cells.height, "holders": holders.height}

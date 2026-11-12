@@ -1,12 +1,14 @@
 """TKH-07 to TKH-12: the grid, top and bottom now, the level bins, the selling target, the holder event, episodes and
 the dropped counts; and TKH-26 item 13, twenty swaps across a migration and a rug, labelled by hand."""
 import math
+import warnings
 
 import polars as pl
 import pytest
 
+from neonrain.tokenharness import price as px
 from neonrain.tokenharness import targets as tg
-from neonrain.tokenharness.market import TokenMarket, check_token_market
+from neonrain.tokenharness.market import Holdings, LayoutRefused, TokenMarket, check_token_market
 from tkh_frames import market, move, swap
 
 SMALL = tg.TargetConfig(H=600, epsilon=0.05, w=0.1, M=100.0, q_min=20.0, grid_early=(30, 60, 300), grid_step=900,
@@ -204,3 +206,155 @@ def test_an_unpriced_sale_of_nothing_still_held_is_not_counted_unpriced() -> Non
     again = [*sold, swap(50_150, 0, "A", "sell", 50.0, 30.0, "P")]  # c = 0 in every cell holding A's 100
     first = tg.labels(one_launch(sold, moves, usd=usd)).counts["sales_unpriced"]
     assert first > 0 and tg.labels(one_launch(again, moves, usd=usd)).counts["sales_unpriced"] == first
+
+
+def bare(end: int | None = None, kind: str = "alive", chain: str = "solana", launch_id: str = "L1") -> px.Launch:
+    """A launch with one venue and no swaps, for the functions that read only its row."""
+    return px.Launch(chain, launch_id, 0, end, kind, 10**6, [px.Venue(0, "C", "SOL")], [])
+
+
+def sale(holder: str, amount: float, price: float | None) -> px.Trade:
+    """A sell swap by place order of its own; its quote amount is not read by the target."""
+    return px.Trade(1, 1, 0, holder, "sell", amount, 0.0, "C", price, True)
+
+
+def test_the_grid_stops_at_observed_until_minus_h_when_the_launch_has_an_end_too_and_offset_zero_is_a_cell() -> None:
+    assert tg.grid(0, 10**9, 86_400 + 1800, tg.TargetConfig()) == [60, 300, 900, 1800]
+    assert tg.grid(5, None, 105, tg.TargetConfig(H=100, grid_early=(0, 60), grid_step=1000)) == [5]  # reach 0
+
+
+def test_the_death_price_is_in_the_extremes_only_when_t_is_before_the_end() -> None:
+    launch = bare(end=100, kind="rugged")
+    assert tg.extremes(launch, [], [], 100, 2.0, 50) == (2.0, 2.0)  # t = end: the launch is not alive at t
+    assert tg.extremes(launch, [], [], 99, 2.0, 50) == (2.0, 0.0)
+
+
+@pytest.mark.parametrize(("epsilon", "later", "y_top", "y_bot"), [
+    (0.5, 1.5, 1, 1), (0.5, 1.5000001, 0, 1), (1.0, 0.5, 1, 1), (1.0, 0.4, 1, 0)])
+def test_top_now_and_bottom_now_hold_at_their_exact_bounds(epsilon: float, later: float, y_top: int,
+                                                           y_bot: int) -> None:
+    """P_t = 1: the top's bound is 1 + ε and the bottom's 1 / (1 + ε), each exact in binary for these ε."""
+    cell = tg.price_labels(bare(), [0, 10], [1.0, later], 5, tg.TargetConfig(H=100, epsilon=epsilon))
+    assert (cell.y_top, cell.y_bot) == (y_top, y_bot)
+
+
+CONFIG_10 = tg.TargetConfig(w=0.1, M=100.0)  # u = ln 1.1, J = 49
+AT_ONE = tg.Cell(0, 1.0, 0, 0, 49, 49)
+
+
+def test_a_counted_sale_of_less_than_one_token_counts_and_the_totals_are_exact() -> None:
+    holding = Holdings({"A": 0.5, "B": 1.0}, 1.5, {})
+    found = tg.selling([sale("A", 0.5, None)], holding, AT_ONE, CONFIG_10)
+    assert found.sold == {"A": 0.5} and found.unpriced == 1
+    found = tg.selling([sale("A", 0.25, None), sale("B", 0.25, None)], holding, AT_ONE, CONFIG_10)
+    assert found.sold == {"A": 0.25, "B": 0.25} and found.unpriced == 2
+
+
+def test_a_sale_at_exactly_p_t_is_above_side_bin_zero_and_sales_in_one_bin_add() -> None:
+    holding = Holdings({"A": 1.0}, 1.0, {})
+    found = tg.selling([sale("A", 0.25, 1.0), sale("A", 0.5, 1.0)], holding, AT_ONE, CONFIG_10)
+    assert found.above[0] == 0.75 and found.below[0] == 0.0 and sum(found.above) + sum(found.below) == 0.75
+
+
+def test_a_holder_of_exactly_m_h_times_q_is_kept_and_a_sale_of_exactly_delta_of_the_balance_is_the_event() -> None:
+    config = tg.TargetConfig(m_h=0.25, delta=0.25)
+    holding = Holdings({"a": 1.0, "b": 3.0, "d": 0.1, "e": 0.1}, 4.0, {})
+    # a is exactly 0.25 Q and sold exactly 0.25 of its balance; b sold nothing; d and e are dust
+    assert tg.holder_events(holding, {"a": 0.25}, config) == ([("a", 1), ("b", 0)], 2)
+
+
+def kept(launch: px.Launch, cell: tg.Cell, holding: Holdings, config: tg.TargetConfig,
+         out: tg.LaunchLabels) -> tg.LaunchLabels:
+    """kept_cell on no sells, returning `out`."""
+    tg.kept_cell(launch, cell, holding, [], config, out)
+    return out
+
+
+def test_kept_cells_add_to_the_counts_and_a_cell_without_holders_has_no_selling_lists() -> None:
+    config = tg.TargetConfig(H=100, m_h=0.1)
+    out = tg.LaunchLabels([], [], dict.fromkeys(tg.COUNTS, 0))
+    for _ in range(2):
+        kept(bare(end=100, kind="rugged"), tg.Cell(50, 1.0, 0, 0, 0, 0), Holdings({}, 0.0, {}), config, out)
+    assert out.counts["died_in_window"] == 2 and out.counts["rugged_in_window"] == 2
+    assert out.counts["dropped_no_holders"] == 2 and len(out.cells) == 2
+    assert all(row[8] is None and row[9] is None for row in out.cells)
+    out = tg.LaunchLabels([], [], dict.fromkeys(tg.COUNTS, 0))
+    for _ in range(2):
+        kept(bare(), tg.Cell(50, 1.0, 0, 0, 0, 0), Holdings({"a": 1.0, "d": 0.1, "e": 0.1}, 1.2, {}), config, out)
+    assert out.counts["dropped_dust_holders"] == 4 and len(out.holders) == 2
+
+
+def test_a_cell_at_the_launchs_end_is_not_a_death_in_its_window() -> None:
+    out = kept(bare(end=100, kind="rugged"), tg.Cell(100, 1.0, 0, 0, 0, 0), Holdings({}, 0.0, {}),
+               tg.TargetConfig(H=100), tg.LaunchLabels([], [], dict.fromkeys(tg.COUNTS, 0)))
+    assert out.counts["died_in_window"] == 0 and out.counts["rugged_in_window"] == 0 and out.cells[0][10] is False
+
+
+def test_every_cell_without_a_price_or_a_quote_is_counted_not_only_the_first() -> None:
+    swaps = [swap(5000, 0, "A", "buy", 100.0, 1.0, "C")]
+    moves = [move(0, 0, None, "curve", 1000.0), move(5000, 0, "curve", "A", 100.0)]
+    assert tg.labels(one_launch(swaps, moves)).counts["dropped_no_price"] == 5  # 60, 300, 900, 1800, 3600
+    swaps = [swap(10, 0, "A", "buy", 100.0, 1.0, "C")]
+    moves = [move(0, 0, None, "curve", 1000.0), move(10, 0, "curve", "A", 100.0)]
+    usd = [("SOL", 0, 100.0), ("USDC", 57_000, 1.0)]
+    assert tg.labels(one_launch(swaps, moves, usd=usd)).counts["dropped_no_quote"] == 2  # 50,400 and 54,000
+
+
+def test_a_ledger_refusal_names_the_launch_and_the_cell() -> None:
+    venues = [("solana", "L1", "C", "curve", 0, 0, "SOL")]
+    made = market([("solana", "L1", 0, None, "alive", 200_000)], venues, [swap(10, 0, "A", "buy", 100.0, 1.0, "C")],
+                  [move(0, 0, "A", "B", 100.0)], [], [("SOL", 0, 100.0)])
+    with pytest.raises(LayoutRefused, match="solana:L1 at 60"):
+        tg.labels(made)
+
+
+def test_a_launch_without_transfers_is_labelled_with_no_holders() -> None:
+    venues = [("solana", "L1", "C", "curve", 0, 0, "SOL")]
+    made = market([("solana", "L1", 0, None, "alive", 90_000)], venues, [swap(10, 0, "A", "buy", 100.0, 1.0, "C")],
+                  None, None, [("SOL", 0, 100.0)])
+    found = tg.labels(made)
+    assert found.cells.height > 0 and found.counts["dropped_no_holders"] == found.cells.height
+    assert found.holders.height == 0
+
+
+def test_the_price_floor_is_the_configs() -> None:
+    swaps = [swap(10, 0, "A", "buy", 100.0, 1.0, "C")]  # 100 USD
+    moves = [move(0, 0, None, "curve", 1000.0), move(10, 0, "curve", "A", 100.0)]
+    found = tg.labels(one_launch(swaps, moves), tg.TargetConfig(q_min=200.0))
+    assert found.cells.height == 0 and found.counts["dropped_no_price"] > 0
+
+
+def test_two_launches_on_two_chains_give_every_row_and_the_sample_counts_them_apart() -> None:
+    config = tg.TargetConfig(H=100, grid_early=(60,), grid_step=1000, m_h=0.1)
+    venues, swaps, moves = [], [], []
+    for chain in ("solana", "ethereum"):
+        venues.append((chain, "L1", "C", "curve", 0, 0, "SOL"))
+        swaps.append(swap(10, 0, "A", "buy", 100.0, 1.0, "C", chain=chain))
+        moves += [move(0, 0, None, "curve", 1000.0, chain=chain), move(10, 0, "curve", "A", 100.0, chain=chain)]
+    launches = [("solana", "L1", 0, None, "alive", 1100), ("ethereum", "L1", 0, None, "alive", 1100)]
+    made = market(launches, venues, swaps, moves, [("solana", "curve", "pool")], [("SOL", 0, 100.0)])
+    check_token_market(made)
+    found = tg.labels(made, config)
+    assert found.cells.select("chain", "t").rows() == [("ethereum", 60), ("ethereum", 1000), ("solana", 60),
+                                                       ("solana", 1000)]
+    assert found.holders.select("chain", "holder_id").rows() == [("ethereum", "A"), ("ethereum", "curve")] * 2 + [
+        ("solana", "A")] * 2
+    assert tg.sample(found.cells, found.holders, 100) == {"launches": 2, "episodes": 4, "cells": 4, "holders": 6}
+
+
+def test_the_frames_are_built_with_the_row_orientation_named() -> None:
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")  # polars warns when it has to infer the orientation
+        tg.labels(twenty(), SMALL)
+
+
+def test_the_sample_counts_launches_and_episodes_by_chain_launch_and_block_of_h() -> None:
+    cells = pl.DataFrame({"chain": ["solana", "solana", "solana", "ethereum"], "launch_id": ["L1", "L1", "L2", "L1"],
+                          "t": [1060, 1160, 1060, 1060], "created": [1000] * 4})
+    holders = pl.DataFrame({"x": [1, 2]})
+    assert tg.sample(cells, holders, 100) == {"launches": 3, "episodes": 4, "cells": 4, "holders": 2}
+
+
+def test_an_episode_is_the_block_of_t_minus_created_not_of_their_sum() -> None:
+    cells = pl.DataFrame({"chain": ["s", "s"], "launch_id": ["L", "L"], "t": [60, 80], "created": [30, 30]})
+    assert tg.sample(cells, cells.clear(), 100)["episodes"] == 1
