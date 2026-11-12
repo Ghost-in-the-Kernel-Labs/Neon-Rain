@@ -36,18 +36,6 @@ The equity direction ended on 2026-11-12 (R-041): phase 4 closed unfinished and 
 (`docs/DONE.md`); phase numbers are never reused, so the on-chain phases are 8 to 17 (`docs/ROADMAP.md` §6, which
 maps them to R-040's O1 to O4). The chains: Solana first, then Ethereum and Avalanche through one EVM adapter.
 
-### 8.4 This repository or a sibling, and the module layout
-
-Plan: roadmap 8.4 and §3.6, as R-042 ruled: this repository; the token modules added to `docs/modules.json`
-(`chain`, `tokenharness`, `tokenbaselines`, and the others of §3.6 as their phases open); `scorer` removed;
-MOD-01 "no module imports a model client"; MOD-04 retired.
-Check: `docs/modules.json` holds the layout; `test/test_modules.py` green.
-
-### 8.5 Glossary
-
-Plan: roadmap 8.5; the terms of P-08 are in `docs/GLOSSARY.md` (2026-11-12), each to be checked against its
-first use in code. Check: `test/test_glossary.py`.
-
 ### 8.6 Tithe pass 8
 
 Plan: `docs/rules/tithe.md`; with `CLAUDE.md`'s rows, this file and `docs/HANDOFF.md` rewritten to the roadmap.
@@ -57,15 +45,6 @@ Check: as the rules say.
 
 Nothing that fits anything to data, baseline or model begins until 9.6 passes (R-002). Phase 9 reads no real data,
 so it proceeds while 8.2 and 8.3 wait (R-042); phase 10 waits for phase 8's Check.
-
-### 9.2 Targets
-
-Plan: roadmap 9.2. Check: a hand-built launch of twenty swaps gives the hand-computed labels.
-
-### 9.3 Splits
-
-Plan: roadmap 9.3. Check: by brute force, independently of the split code: no training label's window overlaps a
-test time; no fitted quantity for a test cell has a stamp at or after it.
 
 ### 9.4 Scoring rules
 

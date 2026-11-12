@@ -25,15 +25,30 @@ def test_allowed_imports_hold(tmp_path: Path, root: Path) -> None:
     files = {
         "features/a.py": "from neonrain.ledger import cut\nimport neonrain.universe\nfrom . import b\nimport numpy\n",
         "harness/split.py": "from neonrain import targets, features\nfrom ..features import a\n",
-        "scorer/score.py": "import anthropic\n",
+        "tokenharness/market.py": "from neonrain.harness.market import LayoutRefused\nfrom neonrain.chain import store\n",
         "targets.py": "from neonrain.universe import tickers\n",
     }
     assert modules.problems(plant(tmp_path, root, files)) == []
 
 
-def test_a_model_client_outside_scorer_is_caught(tmp_path: Path, root: Path) -> None:
+def test_a_model_client_in_any_module_is_caught(tmp_path: Path, root: Path) -> None:
     found = modules.problems(plant(tmp_path, root, {"features/news.py": "import anthropic\n"}))
-    assert found == ["neonrain/features/news.py imports anthropic: only scorer imports a model client (MOD-01)"]
+    assert found == ["neonrain/features/news.py imports anthropic: no module imports a model client (MOD-01)"]
+
+
+def test_a_model_client_in_the_ledger_is_caught_too(tmp_path: Path, root: Path) -> None:
+    found = modules.problems(plant(tmp_path, root, {"ledger/score.py": "import anthropic\n"}))
+    assert found == ["neonrain/ledger/score.py imports anthropic: no module imports a model client (MOD-01)"]
+
+
+def test_the_scorer_module_is_gone(tmp_path: Path, root: Path) -> None:
+    found = modules.problems(plant(tmp_path, root, {"scorer/score.py": "x = 1\n"}))
+    assert found == ["neonrain/scorer/score.py is in module 'scorer', which docs/modules.json does not name"]
+
+
+def test_the_token_harness_reading_a_player_is_caught(tmp_path: Path, root: Path) -> None:
+    found = modules.problems(plant(tmp_path, root, {"tokenharness/run.py": "from neonrain.models import net\n"}))
+    assert found == ["neonrain/tokenharness/run.py imports models: tokenharness may import only ['harness', 'chain']"]
 
 
 def test_the_harness_reading_a_player_is_caught(tmp_path: Path, root: Path) -> None:
@@ -47,13 +62,12 @@ def test_a_relative_import_of_a_player_is_caught(tmp_path: Path, root: Path) -> 
 
 
 def test_a_broker_anywhere_is_caught(tmp_path: Path, root: Path) -> None:
-    found = modules.problems(plant(tmp_path, root, {"scorer/x.py": "from alpaca_trade_api import REST\n"}))
-    assert found == ["neonrain/scorer/x.py imports alpaca_trade_api: no broker or order client, ever (MOD-03)"]
+    found = modules.problems(plant(tmp_path, root, {"chain/x.py": "from alpaca_trade_api import REST\n"}))
+    assert found == ["neonrain/chain/x.py imports alpaca_trade_api: no broker or order client, ever (MOD-03)"]
 
 
-def test_features_naming_the_ledger_files_is_caught(tmp_path: Path, root: Path) -> None:
-    found = modules.problems(plant(tmp_path, root, {"features/n.py": "PATH = 'ledger/news.parquet'\n"}))
-    assert found == ["neonrain/features/n.py:1 names the ledger's files; read it through ledger (MOD-04)"]
+def test_mod_04_is_retired_so_naming_the_ledger_is_no_problem(tmp_path: Path, root: Path) -> None:
+    assert modules.problems(plant(tmp_path, root, {"features/n.py": "PATH = 'ledger/news.parquet'\n"})) == []
 
 
 def test_reading_the_clock_is_caught(tmp_path: Path, root: Path) -> None:
@@ -75,7 +89,7 @@ def test_a_module_modules_json_does_not_name_is_caught(tmp_path: Path, root: Pat
 def test_the_package_init_is_held_too(tmp_path: Path, root: Path) -> None:
     found = modules.problems(plant(tmp_path, root, {"__init__.py": "import anthropic\nfrom neonrain import models\n"}))
     assert found == [
-        "neonrain/__init__.py imports anthropic: only scorer imports a model client (MOD-01)",
+        "neonrain/__init__.py imports anthropic: no module imports a model client (MOD-01)",
         "neonrain/__init__.py imports models: __init__ may import only []",
     ]
 
@@ -98,3 +112,14 @@ def test_the_network_reads_nothing_of_ours_and_only_training_reads_it(root: Path
 def test_the_network_importing_the_harness_is_caught(tmp_path: Path, root: Path) -> None:
     found = modules.problems(plant(tmp_path, root, {"models/net.py": "from neonrain.harness import split\n"}))
     assert found == ["neonrain/models/net.py imports harness: models may import only []"]
+
+
+def test_the_token_harness_rules_are_written(root: Path) -> None:
+    spec = modules.json.loads((root / "docs" / "modules.json").read_text())
+    assert spec["modules"]["tokenharness"]["mayImport"] == ["harness", "chain"]
+    assert spec["modules"]["chain"]["mayImport"] == []
+    assert "scorer" not in spec["modules"]
+    rules = {rule["id"]: rule["rule"] for rule in spec["rules"]}
+    assert rules["MOD-01"] == "No module imports a model client (anthropic or any other)."
+    assert "tokenharness never imports models, tokenbaselines, training, thresholds or audit" in rules["MOD-02"]
+    assert rules["MOD-04"].startswith("Retired (R-042)")

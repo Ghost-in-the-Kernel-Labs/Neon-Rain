@@ -289,6 +289,17 @@ R-044: the R2 bucket `neon-rain-chain` on Ghost's Cloudflare account (free tier)
 the Cloudflare API. Check: a decision in force; one object round-tripped by content hash (written, read back with
 the same SHA-256, deleted). ✓
 
+### 8.4 This repository, and the module layout — done 2026-11-12 (J-098)
+
+R-042: this repository. `docs/modules.json`: `chain` and `tokenharness` added (tokenharness may import `harness`
+and `chain`), `scorer` removed, MOD-01 "no module imports a model client", MOD-02 extended to tokenharness, MOD-04
+retired; `scripts/checks/modules.py` and its tests follow. Check: `test/test_modules.py` green. ✓
+
+### 8.5 Glossary — done 2026-11-12 (J-094, J-095)
+
+Twenty-two terms of the holder-behaviour direction in `docs/GLOSSARY.md`'s last section, before their first use in
+code; the builders used them as written. Check: `test/test_glossary.py` green. ✓
+
 ## Phase 9: the crypto harness
 
 ### 9.1 The contract — done 2026-11-12 (J-095)
@@ -296,3 +307,15 @@ the same SHA-256, deleted). ✓
 `docs/TOKENHARNESS.md`, TKH-01 to TKH-29, drafted by a strong-tier worker, reviewed by the coordinator (early grid
 offsets added; the selling target's squared error confirmed). Check: `test/test_tokenharness_doc.py` holds the ids
 unique and in order, each with its test named. ✓
+
+### 9.2 Targets — done 2026-11-12 (J-098)
+
+`neonrain/tokenharness/market.py`, `price.py`, `targets.py` (TKH-01 to TKH-12) by a strong-tier worker. Check: a
+hand-built launch of twenty swaps across a migration and a rug gives the hand-computed labels
+(`test/test_tkh_targets.py`, its table in the docstring); it matched on the first run. ✓
+
+### 9.3 Splits — done 2026-11-12 (J-098)
+
+`neonrain/tokenharness/split.py` (TKH-13 to TKH-15) by a strong-tier worker. Check: by brute force over integer
+times, independently of the split code, no training label's window overlaps a test time; the fit stamp and the
+lookback refused (`test/test_tkh_split.py`). ✓
