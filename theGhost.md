@@ -973,3 +973,16 @@ it is `in force`.
 - **Status:** in force
 - **See also:** R-012, R-039, R-041
 - **subject:** agent environment
+
+### R-047: T-08 tests the patience trait first, on the free routes; level traits wait for its answer
+- **Decision:** Phase 10's T-08 runs on R-045's free design and tests the time-expressed trait (patience: whether a
+  holder sells within *H*), which the synthetic rehearsal recovers from own-trade information (TKH-26 item 7). The
+  level traits (sell point, breakpoint), which need other launches' price paths (NR-F-13; item 7b fails without
+  them), are fetched only if T-08 shows something, and then by a paid month (about 4 to 5 million Helius credits)
+  or over several free months, Ghost's call then.
+- **Why:** Ghost, 2026-11-12: "lets go with 3": the cheapest test first, and money only after a signal.
+- **Held by:** docs/ROADMAP.md 10.4; docs/HANDOFF.md ("For Ghost" 4); test/test_tkh_traits.py (items 7, 7b).
+- **Source:** Ghost, 2026-11-12, in session (J-100).
+- **Status:** in force
+- **See also:** R-043, R-045, R-046
+- **subject:** data
