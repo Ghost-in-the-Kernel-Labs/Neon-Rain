@@ -300,6 +300,12 @@ retired; `scripts/checks/modules.py` and its tests follow. Check: `test/test_mod
 Twenty-two terms of the holder-behaviour direction in `docs/GLOSSARY.md`'s last section, before their first use in
 code; the builders used them as written. Check: `test/test_glossary.py` green. ✓
 
+### 8.6 Tithe pass 8 — done 2026-11-12 (J-101)
+
+Done with 9.8 as one pass (both phases' work on `main`): CLAUDE.md's rows for the token harness, its synthetic market and
+mirror, its goldens and phase 10; TODO.md and docs/HANDOFF.md rewritten to the roadmap; AGENT.md and tithe.md to R-048.
+By a fresh mid-tier agent under `docs/rules/tithe.md`, reviewed by the coordinator. Check: as the rules say (J-101).
+
 ## Phase 9: the crypto harness
 
 ### 9.1 The contract — done 2026-11-12 (J-095)
@@ -372,3 +378,8 @@ held-out group, which at 10 would leave every metric undefined and every golden 
 `compute` with identical text (`test_two_generations_are_identical`), and `test_the_goldens_of_the_repository_are_the_harnesss_output`
 holds the files to the harness. A broken score, a changed hand rule, group seed or label rule each make `check` name
 the golden (the four slow tests of `test/test_tkh_goldens.py`). ✓
+
+### 9.8 Tithe pass 9 — done 2026-11-12 (J-101)
+
+With 8.6, one pass: four debriefs given verdicts and the log wiped; metrics re-measured under R-048 (fast loop 18.68 s,
+the gate 1.72 min); every golden identical. Check: as the rules say (J-101).

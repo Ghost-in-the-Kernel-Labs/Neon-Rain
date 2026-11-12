@@ -104,3 +104,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-098 | The token harness's first code: market, price, targets, splits, scoring, trials, and the blind mirror | decision | `J-091-100.md:97` |
 | J-099 | The mutants killed, the synthetic market built, and T-08's rehearsal failing for a reason worth knowing | failure-caught | `J-091-100.md:107` |
 | J-100 | Session end: the harness on a session branch, the plan for the next session | deferred | `J-091-100.md:117` |
+| J-101 | Phase 9 shipped and closed: the survivors cleared, three test tiers, the token freeze, tithe passes 8 and 9 | decision | `J-101-110.md:3` |
