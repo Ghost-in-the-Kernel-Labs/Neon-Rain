@@ -957,3 +957,19 @@ it is `in force`.
 - **Status:** in force
 - **See also:** R-006, R-042, R-043, R-044
 - **subject:** data
+
+### R-046: Save freely on a session branch; only `main` is gated; the end-of-turn hook is answered by a push
+- **Decision:** Work is saved to a session branch with plain commits, pushed as often as wanted. The gate runs on the
+  session branch's committed tree; when it passes, `main` takes that tree by a squash commit through
+  `scripts/commit.sh` and is pushed in the same step, so `main` is never ahead of origin across a turn. When the
+  end-of-turn hook asks for a commit and a push, the agent does it. Workers use their own worktrees, their scratch
+  output outside the repository. Commits are authored by Ghost and committed by Claude (R-041).
+- **Why:** Ghost brought Suite Builder's advice packet of 2026-11-12: the hook fires on a dirty tree, an unpushed
+  branch or a `main` ahead of origin, and each firing costs a turn; holding work uncommitted while an eight-minute
+  gate ran made it fire on every turn of this session. This supersedes the 2026-11-05 rule "the gate runs before a
+  commit" only in where commits go: nothing reaches `main` ungated.
+- **Held by:** docs/rules/coordinator.md.
+- **Source:** Ghost, 2026-11-12, the advice packet pasted into the session (J-099).
+- **Status:** in force
+- **See also:** R-012, R-039, R-041
+- **subject:** agent environment
