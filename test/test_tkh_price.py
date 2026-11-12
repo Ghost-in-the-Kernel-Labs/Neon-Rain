@@ -73,3 +73,50 @@ def test_the_active_venue_and_its_quote_in_usd() -> None:
     assert px.active(found.venues, 999) is None and px.active(found.venues, 2000).venue_id == "P"
     assert px.active_usd(found, series, 1999) == 200.0
     assert px.active_usd(found, series, 2000) is None and px.active_usd(found, series, 2050) == 1.0
+
+
+def test_a_quote_asset_with_no_usd_rows_has_no_price() -> None:
+    series = px.usd_series(market([("solana", "L1", 1000, None, "alive", 9000)], VENUES, quote_usd=USD).quote_usd)
+    assert px.usd_at(series, "BONK", 5000) is None and px.usd_at(series, "SOL", 5000) == 200.0
+    own = [px.Venue(1000, "C", "BONK")]
+    found = px.trade(swap(1100, 0, "A", "buy", 10.0, 1.0, "C")[2:], own, series, px.Q_MIN)
+    assert found.price is None and not found.qualifies
+
+
+def test_the_usd_series_is_sorted_by_time_per_asset_whatever_the_frames_order() -> None:
+    rows = [("USDC", 30, 3.0), ("SOL", 20, 2.0), ("USDC", 10, 1.0), ("SOL", 40, 4.0), ("SOL", 10, 1.5)]
+    series = px.usd_series(market([("solana", "L1", 1000, None, "alive", 9000)], VENUES, quote_usd=rows).quote_usd)
+    assert series.times == {"SOL": [10, 20, 40], "USDC": [10, 30]}
+    assert series.usd == {"SOL": [1.5, 2.0, 4.0], "USDC": [1.0, 3.0]}
+
+
+def test_active_usd_before_the_first_venue_is_none() -> None:
+    series = px.usd_series(market([("solana", "L1", 1000, None, "alive", 9000)], VENUES, quote_usd=USD).quote_usd)
+    found = launch([swap(1100, 0, "A", "buy", 1000.0, 2.0, "C")])
+    assert px.active_usd(found, series, 999) is None and px.active_usd(found, series, 1000) == 100.0
+
+
+def test_a_swap_worth_exactly_q_min_qualifies() -> None:
+    found = launch([swap(1100, 0, "A", "buy", 10.0, 1.0, "C")], q_min=100.0)  # 1.0 × 100.0 USD
+    assert found.trades[0].qualifies
+    assert not launch([swap(1100, 0, "A", "buy", 10.0, 1.0, "C")], q_min=100.5).trades[0].qualifies
+
+
+def test_swaps_are_in_place_order_whatever_the_frames_order() -> None:
+    rows = [("solana", "L1", 1100, 50, 2, "A", "buy", 1000.0, 2.0, "C"),
+            ("solana", "L1", 1100, 50, 1, "B", "buy", 1000.0, 3.0, "C"),
+            ("solana", "L1", 1100, 40, 3, "C", "buy", 1000.0, 4.0, "C"),
+            ("solana", "L1", 1200, 60, 0, "D", "buy", 1000.0, 5.0, "C")]
+    found = launch(rows[::-1])
+    assert [trade.holder_id for trade in found.trades] == ["C", "B", "A", "D"]
+    assert [trade.holder_id for trade in launch(rows).trades] == ["C", "B", "A", "D"]
+
+
+def test_launches_come_sorted_by_chain_then_launch_id_and_one_without_swaps_has_none() -> None:
+    rows = [("solana", "B", 1000, None, "alive", 9000), ("evm", "C", 1000, None, "alive", 9000),
+            ("solana", "A", 1000, None, "alive", 9000), ("evm", "A", 1000, None, "alive", 9000)]
+    venues = [(chain, name, "C", "curve", 0, 1000, "SOL") for chain, name, *_ in rows]
+    found = px.launches(market(rows, venues, quote_usd=USD))
+    assert [(one.chain, one.launch_id) for one in found] == [("evm", "A"), ("evm", "C"), ("solana", "A"),
+                                                              ("solana", "B")]
+    assert all(one.trades == [] for one in found)

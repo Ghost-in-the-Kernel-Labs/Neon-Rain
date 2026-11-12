@@ -60,10 +60,10 @@ class UsdSeries(NamedTuple):
 
 
 def usd_series(quote_usd: pl.DataFrame) -> UsdSeries:
-    """The quote_usd frame by asset, each sorted by time."""
+    """The quote_usd frame by asset, each sorted by time (the frame is sorted by time alone: rows are filed by asset)."""
     times: dict[str, list[int]] = {}
     usd: dict[str, list[float]] = {}
-    for asset, time, value in quote_usd.sort("quote_asset", "time").iter_rows():
+    for asset, time, value in quote_usd.sort("time").iter_rows():
         times.setdefault(asset, []).append(time)
         usd.setdefault(asset, []).append(value)
     return UsdSeries(times, usd)
@@ -101,10 +101,11 @@ def trade(row: tuple, venues: list[Venue], series: UsdSeries, q_min: float) -> T
 
 
 def launch_of(row: dict, venues: pl.DataFrame, swaps: pl.DataFrame, series: UsdSeries, q_min: float) -> Launch:
-    """One launch from its launches row and its own venues and swaps."""
+    """One launch from its launches row and its own venues and swaps, in place order (height, index: a checked
+    market's time never decreases along it, TKH-03)."""
     own = [Venue(*v) for v in venues.sort("order").select("start", "venue_id", "quote_asset").iter_rows()]
     columns = ["time", "height", "index", "holder_id", "side", "token_amount", "quote_amount", "venue_id"]
-    ordered = swaps.sort("time", "height", "index").select(columns).iter_rows()
+    ordered = swaps.sort("height", "index").select(columns).iter_rows()
     trades = [trade(swap, own, series, q_min) for swap in ordered]
     return Launch(row["chain"], row["launch_id"], row["created"], row["end"], row["end_kind"], row["observed_until"],
                   own, trades)

@@ -129,3 +129,18 @@ def test_a_run_missing_a_metric_is_refused(tmp_path: Path) -> None:
         trials.write_run(tmp_path / "t.tsv", run="r", day=date(2026, 11, 12), horizon=86400,
                          found=dict.fromkeys(METRICS[:-1]), text="x")
     assert not (tmp_path / "t.tsv").exists()
+
+
+def test_an_input_named_twice_is_refused_in_the_documents_words() -> None:
+    with pytest.raises(ValueError, match=r"^an input is named twice \(TKH-22\)$"):
+        run_hash(["a", "b", "a"])
+
+
+def test_a_conflict_names_each_metric_whose_number_differs(tmp_path: Path) -> None:
+    path = tmp_path / "token_trials.tsv"
+    write(path, "0123456789abcdef", found_of())
+    clashing = [metric for metric in METRICS if metric not in ("SE_sell", "LS_holder_rugged")]
+    with pytest.raises(equity.TrialConflict) as caught:
+        write(path, "0123456789abcdef", found_of(0.25))
+    assert str(caught.value) == ("0123456789abcdef 86400: numbers differ from an earlier line with this config hash "
+                                 f"for {clashing}; nothing was written (TKH-23)")

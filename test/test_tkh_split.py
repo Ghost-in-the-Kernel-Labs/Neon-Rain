@@ -1,6 +1,7 @@
 """TKH-13 to TKH-15 by hand: folds in seconds after the design slice, the purge checked by brute force over integer
 times (independently of the split code), the 10 folds of a 183-day sample, launch groups, and the fit stamp."""
 import hashlib
+import re
 
 import polars as pl
 import pytest
@@ -167,3 +168,54 @@ def test_t0_is_the_earliest_created() -> None:
     assert split.first_created(pl.DataFrame({"created": [5, 3, 9]})) == 3
     with pytest.raises(ValueError, match="no launch"):
         split.first_created(pl.DataFrame({"created": []}, schema={"created": pl.Int64}))
+
+
+def refusal(text: str) -> str:
+    """A pattern that matches this exact message and nothing around it."""
+    return "^" + re.escape(text) + "$"
+
+
+def test_the_empty_universe_refusals_say_exactly_what_they_refuse() -> None:
+    empty = pl.DataFrame({"created": [], "observed_until": []}, schema={"created": pl.Int64, "observed_until": pl.Int64})
+    with pytest.raises(ValueError, match=refusal("the universe has no launch, so it has no T0 (TKH-13)")):
+        split.first_created(empty)
+    with pytest.raises(ValueError, match=refusal("the universe has no launch, so it has no observed_until (TKH-03)")):
+        split.last_observed(empty)
+
+
+def test_a_step_of_one_second_is_allowed_and_a_step_of_none_is_refused_with_its_value() -> None:
+    assert [f.test_end - f.test_start for f in split.folds(100, 160, 3, design=10, min_train=10, step=1)][:2] == [1, 1]
+    with pytest.raises(ValueError, match=refusal("step is 0: at least 1")):
+        split.folds(100, 160, 3, design=10, min_train=10, step=0)
+
+
+def test_a_window_too_short_names_the_least_it_may_be() -> None:
+    with pytest.raises(ValueError, match=refusal(f"window is {D + DAY - 1}: at least {D + DAY} to keep {D} after purging")):
+        split.folds(T0, T0 + 183 * DAY, DAY, window=D + DAY - 1)
+
+
+def test_the_default_launch_groups_are_five_with_seed_zero() -> None:
+    names = [f"L{n}" for n in range(40)]
+    found = split.launch_groups(pl.DataFrame({"chain": ["solana"] * 40, "launch_id": names}))
+    expected = {f"solana:{n}": int(hashlib.sha256(f"0:solana:{n}".encode()).hexdigest(), 16) % 5 for n in names}
+    assert found == expected and set(found.values()) == set(range(5))
+
+
+def test_unmapped_launches_are_named_five_at_most_sorted() -> None:
+    rows = cells(list("gfedcba"), range(100, 110))
+    with pytest.raises(ValueError, match=refusal("launches with no group: ['solana:a', 'solana:b', 'solana:c', "
+                                                 "'solana:d', 'solana:e']")):
+        split.cell(rows, Fold(0, 100, 120, 125, 140), 3, {}, 0)
+
+
+def test_training_on_exactly_two_launches_is_enough() -> None:
+    fold = Fold(0, 100, 120, 125, 140)
+    train, test = split.cell(cells(["a", "b", "c"], range(100, 140)), fold, 3, {"solana:a": 0, "solana:b": 0, "solana:c": 1}, 1)
+    assert sorted(set(train["launch_id"].to_list())) == ["a", "b"] and set(test["launch_id"].to_list()) == {"c"}
+
+
+def test_a_lookback_refusal_names_a_minus_l() -> None:
+    fold = Fold(3, 1_000_000, 2_000_000, 2_086_400, 3_000_000)
+    where = f"fold 3, group 2: fit_from {1_000_000 - split.LOOKBACK - 1} is before the lookback a − L = "
+    with pytest.raises(StampRefused, match=refusal(where + f"{1_000_000 - split.LOOKBACK} (TKH-15)")):
+        split.check_fit(1_999_999, 1_000_000 - split.LOOKBACK - 1, fold, 2)

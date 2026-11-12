@@ -57,12 +57,13 @@ def folds(first: int, observed_until: int, horizon: int, embargo: int | None = N
         raise ValueError(f"step is {step}: at least 1")
     if window is not None and window - horizon < min_train:
         raise ValueError(f"window is {window}: at least {min_train + horizon} to keep {min_train} after purging")
+    first_end = first + max(design, min_train)
+    count = max(0, (observed_until - horizon + 1 - first_end - embargo - step) // step + 1)  # c ≤ observed_until − H + 1
     found: list[Fold] = []
-    end = first + max(design, min_train)
-    while end + embargo + step <= observed_until - horizon + 1:
+    for number in range(count):
+        end = first_end + number * step
         start = first if window is None else end - window
-        found.append(Fold(len(found), start, end, end + embargo, end + embargo + step))
-        end += step
+        found.append(Fold(number, start, end, end + embargo, end + embargo + step))
     if not found:
         raise ValueError(f"the sample S = {observed_until - first} s holds no fold (TKH-13)")
     return found
