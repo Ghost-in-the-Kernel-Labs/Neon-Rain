@@ -26,17 +26,26 @@ def order_problems(todo: str) -> list[str]:
     return found
 
 
-def first_item_problems(todo: str) -> list[str]:
-    """The first open item's body (up to the next heading) has a line beginning `Check:`; mid-line it does not count (J-068)."""
-    match = ITEM.search(todo)
-    if match is None:
-        return []
-    rest = todo[match.end():]
+def body(text: str, match: re.Match[str]) -> str:
+    """An item's text, from its heading to the next heading or the end of the file."""
+    rest = text[match.end():]
     following = re.search(r"^#{2,3} ", rest, flags=re.MULTILINE)
-    body = rest[: following.start()] if following else rest
-    if re.search(r"^Check:", body, flags=re.MULTILINE):
-        return []
-    return [f"the first open item, {match.group(1)}.{match.group(2)}, has no line beginning `Check:`"]
+    return rest[: following.start()] if following else rest
+
+
+def first_item_problems(todo: str) -> list[str]:
+    """The first open item not waiting on Ghost has a line beginning `Check:`; mid-line it does not count (J-068).
+
+    An item with a line beginning `Waits:` waits on Ghost's approval alone, and the chain passes it (R-042).
+    """
+    for match in ITEM.finditer(todo):
+        text = body(todo, match)
+        if re.search(r"^Waits:", text, flags=re.MULTILINE):
+            continue
+        if re.search(r"^Check:", text, flags=re.MULTILINE):
+            return []
+        return [f"the first open item, {match.group(1)}.{match.group(2)}, has no line beginning `Check:`"]
+    return []
 
 
 def problems(todo: str, done: str) -> list[str]:

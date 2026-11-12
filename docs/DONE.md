@@ -253,3 +253,20 @@ glossary's universe, the feature table's manifest line, MUTATION.md, done.md's t
 check 8.25 min. By a fresh Claude Sonnet agent under `docs/rules/tithe.md`. Check: AGENT.md re-measured; every
 debrief given a verdict, the log wiped and "Last review" moved; open questions in the journal; Opus's
 phase-boundary report to Ghost. ✓ Phase 3 is done.
+
+## Phase 4: the network — closed unfinished 2026-11-12 (R-041, J-093)
+
+### 4.0 Before the network: each trials line names its model — closed, not built (R-041)
+
+Closed with phase 4 when Ghost ended the equity direction (R-041): "we would have been reinventing the wheel that
+EVERYONE is already trying to do." Not built; nothing to undo. What phase 4 had decided carries over: the network's
+shape (R-037), its home (R-025), the PyTorch CPU wheel's approval (its review is roadmap 15.1). Phases 5 to 7 (news,
+the news-augmented model, the equity forward test) were never opened and are closed with it; T-03 to T-05 unrun.
+
+## Phase 8: the ground
+
+### 8.0 R-041 — done 2026-11-12 (J-092, J-093)
+
+The evaluation of `vision.md` with Ghost (`docs/VISION-EVALUATION.md`), his answers (§10), Claude Fable's roadmap
+reviewed and in force, R-041 superseding R-040, R-004, R-007 and R-008; amended the same day for the chains (Solana
+first, then Ethereum and Avalanche through one EVM adapter). Check: `test/test_ghost.py` green. ✓

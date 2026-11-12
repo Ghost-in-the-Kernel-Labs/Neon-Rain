@@ -1,10 +1,10 @@
 # Neon Rain: for an agent working in this repository
 
-A Python 3.12 market-prediction research project: a non-LLM neural network predicting equity
-direction and cross-sectional rank at 3-day, 1-week, 1-month and 3-month horizons, held to a
-backtesting harness built and frozen before the first model (theGhost.md R-002). News is a feature
-written once by a pinned Claude Haiku scorer into an append-only ledger (R-008); the predictor never
-calls a model. Cloud sessions only, no CI, no local runs (R-003).
+A Python 3.12 research project (R-041): from public chain data (Solana first, then Ethereum and
+Avalanche), each token holder's sell point and breakpoint, learned from comparable tokens, weighted by
+supply, feed a non-LLM neural network giving the probability that the price is now the top or the
+bottom, and where they will come; held to a harness frozen before the first model (R-002). The equity
+work (phases 0 to 3) is the frozen record. Cloud sessions only, no CI, no local runs (R-003).
 
 ## Where to start: find the task's row
 
@@ -35,8 +35,7 @@ at the plan.
 | The goldens: the freeze, a harness change (`baseline_*.json` are held by hash, 3.3) | `neonrain/harness/goldens.py`, `scripts/goldens.py` | HAR-14, R-002 | `test/test_golden_files.py`, `test/test_the_freeze.py` |
 | A measurement through the frozen harness (a probe of the harness, not a trial, HAR-09) | `scripts/probe/survivorship.py` (the model; run with `PYTHONPATH=.`), `test/test_survivorship_probe.py` | NR-F-09, HAR-09 | its own test |
 | A baseline (a signal: momentum.py; a model's `runner.Fit`: tree.py; a score is P(up), median 0.5; a lookback gets uncut prices; the run: scripts/baseline_run.py) | `neonrain/baselines/momentum.py`, `neonrain/baselines/runner.py` | R-007 | `harness/goldens/` |
-| The network | `neonrain/models/` (phase 4) | R-009 | `docs/RESULTS.md` |
-| The scorer and the news ledger | `neonrain/scorer/`, `neonrain/ledger/` (phase 5) | `docs/LEDGER.md`, R-008 | `test/test_ledger.py` |
+| The network | `neonrain/models/` (phase 15) | R-009 | `docs/RESULTS.md` |
 | Reporting a number (a baseline's golden and table: `scripts/baseline_goldens.py`) | `docs/RESULTS.md`, `harness/trials.tsv`, `scripts/baseline_goldens.py` | P-07, R-014, HAR-13 | `test/test_results.py`, `test/test_baseline_results.py` |
 | A bias, a leak, a failed hypothesis | `docs/FINDINGS.md` | P-03 | |
 | The agent's environment: metrics | `docs/AGENT.md`, `scripts/metrics.py` | AGT-01 to AGT-08 (AGENT.md) | `test/test_metrics.py` |

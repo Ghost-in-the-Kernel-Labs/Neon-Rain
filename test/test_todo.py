@@ -61,3 +61,22 @@ def test_a_check_mid_line_does_not_count() -> None:
     assert todo.problems("## Phase 0\n\n### 0.2 a\n\nPlan: p. Check: x\n", "") == [
         "the first open item, 0.2, has no line beginning `Check:`"
     ]
+
+
+def test_an_item_waiting_on_ghost_is_passed() -> None:
+    waiting = "## Phase 0\n\n### 0.2 a\n\nWaits: Ghost, a host.\n\n### 0.5 b\n\nCheck: y\n"
+    assert todo.problems(waiting, "") == []
+
+
+def test_the_item_after_a_waiting_one_needs_its_check() -> None:
+    waiting = "## Phase 0\n\n### 0.2 a\n\nWaits: Ghost, a host.\n\n### 0.5 b\n\nNote.\n"
+    assert todo.problems(waiting, "") == ["the first open item, 0.5, has no line beginning `Check:`"]
+
+
+def test_waits_mid_line_does_not_pass_an_item() -> None:
+    waiting = "## Phase 0\n\n### 0.2 a\n\nNote. Waits: Ghost.\n\n### 0.5 b\n\nCheck: y\n"
+    assert todo.problems(waiting, "") == ["the first open item, 0.2, has no line beginning `Check:`"]
+
+
+def test_every_item_waiting_holds() -> None:
+    assert todo.problems("## Phase 0\n\n### 0.2 a\n\nWaits: Ghost, x.\n", "") == []

@@ -39,7 +39,7 @@ Measured facts, not contract items; a tithe pass re-measures them.
 
 | Metric | Phase 0 target | Measured | Why it matters to the agent |
 | --- | --- | --- | --- |
-| Mandatory context (words) | < 1,400 | 1398 | every task pays it |
+| Mandatory context (words) | < 1,400 | 1394 | every task pays it |
 | Fast loop (s) | < 40 | 31.96 | run after every edit |
 | Full check, `precommit.sh` (min) | < 10 | 8.25 | paid before every push while there is no CI |
 | Largest source file (lines) | < 400 | 383 | fits a read without paging |
@@ -48,7 +48,7 @@ Measured facts, not contract items; a tithe pass re-measures them.
 | Results without a trials line | 0 | 0 | P-07 |
 | Results without dispersion | 0 | 0 | R-014 |
 | Datasets without a manifest line | 0 | 0 | R-006 |
-| Docs lines per source line | < 1.5 | 1.16 | records left out; arms as phases 2 to 4 add source (R-024) |
+| Docs lines per source line | < 1.5 | 1.20 | records left out; arms as phases 2 to 4 add source (R-024) |
 
 ## Re-measuring (a tithe pass, R-012)
 

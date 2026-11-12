@@ -850,6 +850,12 @@ it is `in force`.
     anyone outside (roadmap phase 17).
   - **A hiring panel sees** a write-up of the method, its results and a real-world accuracy study (phase 16).
   - **Commits** are authored by Ghost and committed by Claude (`noreply@anthropic.com`).
+- **Amended, 2026-11-12 (the same day, Ghost):** the chains are Solana and EVM chains, Ethereum and Avalanche
+  supported. The data layer, the harness and the actor model are chain-neutral from the start (every record
+  carries its chain; nothing assumes one token standard); T-08 runs on Solana first; one EVM adapter (Ethereum
+  and Avalanche's C-Chain together) follows T-08's answer. Ghost: "Chains we want, solana, and evm chains. Eth and
+  avax should be supported", then "Ok" to that order. The session runs autonomously from here; questions go to
+  the ruling tier first (Ghost, 2026-11-12).
 - **Why:** Ghost, 2026-11-12: "We can scrap the old data agreements we were going after for the stock stuff.
   Those are just prices, and honestly, we would have been reinventing the wheel that EVERYONE is already trying
   to do. Everyone is looking at charts and trying to divine market intent. We are looking at minds." The design
@@ -860,3 +866,33 @@ it is `in force`.
 - **Status:** in force
 - **See also:** R-002, R-009, R-011, R-013, R-016, R-037, R-040
 - **subject:** direction
+
+### R-042: The ruling tier's rulings for phase 8 and 9: this repository, waiting items, the token harness's time
+- **Decision:**
+  - **This repository** holds the on-chain work (roadmap 8.4): the decision record, journal, tithes, mutation
+    checks and the reusable harness code are here, and a sibling would gain no privacy (both private, R-011). The
+    crypto baselines are `neonrain/tokenbaselines` (the equity `baselines` stays frozen); `models`, `training` and
+    `ledger` are redefined in place; `scorer` is removed; MOD-01 becomes "no module imports a model client";
+    MOD-04 is retired; `tokenharness` may import `chain` and the equity `harness`'s functions that fit unchanged.
+  - **An item that waits on Ghost:** a TODO item whose only remaining step is Ghost's approval carries a line
+    beginning `Waits: Ghost,` (what was asked, when); the chain passes it to the next item whose roadmap step does
+    not depend on it, and the first non-waiting item carries the check (`scripts/checks/todo.py`). "Hard" never
+    makes an item wait. Phase 9 (no real data, nothing fitted) proceeds while 8.2 and 8.3 wait; phase 10 waits
+    for phase 8's Check.
+  - **The token harness:** `docs/TOKENHARNESS.md`, invariants TKH-01 onward. Time is integer UTC seconds of the
+    block's timestamp; slots and heights never enter arithmetic, only an opaque tie-break key (chain, height,
+    index); a stamp is strictly earlier in (time, key); each adapter keeps time non-decreasing in height (a running
+    maximum, its count a finding). A `holder_id` is a raw address in phase 9 and an actor from phase 12. A launch's
+    price is a sequence of venues (a bonding curve, then a pool) with a migration time. *H*, ε and the bin width
+    are parameters in the config hash. The synthetic market plants at least two chain shapes, and one test relabels
+    heights with times fixed and requires every score identical. Equity harness functions that fit unchanged are
+    imported; anything needing an edit is copied; the equity harness is never edited.
+- **Why:** Ghost asked the session to run autonomously and to bring questions to the ruling tier (R-041, amended).
+  Its reasons: one record and one context; R-002 holds because phase 9 fits nothing; *H* of 24 hours and the
+  embargo must mean the same on every chain, which slots and blocks do not.
+- **Held by:** TODO.md (its header, 8.2, 8.3, phase 9); `scripts/checks/todo.py`, `test/test_todo.py`;
+  docs/ROADMAP.md (§3.6, 8.4, 9.1).
+- **Source:** Claude Fable (the ruling tier), 2026-11-12, under Ghost's delegation of that day (J-094).
+- **Status:** in force
+- **See also:** R-002, R-011, R-025, R-030, R-041
+- **subject:** method

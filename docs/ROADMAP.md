@@ -88,8 +88,10 @@ Each is a rule the project enforces by a test or a document, not advice. P-12 is
   as its own commit with every golden identical (R-002, HAR-14). The equity goldens stay held too.
 - **P-03 Findings before claims.** A bias, a leak, a baseline the model failed to beat: each is in
   `docs/FINDINGS.md` before any result that depends on it is reported.
-- **P-04 One shape until it is proven.** One network, one horizon, one chain, until the network beats the
-  baselines on held-out tokens (R-009, R-037).
+- **P-04 One shape until it is proven.** One network, one horizon, one chain family at a time, until the
+  network beats the baselines on held-out tokens (R-009, R-037). The chains are Solana and the EVM chains
+  Ethereum and Avalanche (R-041, amended): everything is chain-neutral from the start, T-08 runs on Solana
+  first, and one EVM adapter for Ethereum and Avalanche together follows T-08's answer.
 - **P-05 Decisions numbered, with supersession checked by a test.** `test/test_ghost.py`.
 - **P-06 Plans shrink into decisions.** A built phase becomes a header.
 - **P-07 Every number has a trials line and a dispersion.** No score is reported without the count of trials
@@ -224,8 +226,8 @@ else. A new module is a decision; the layout below is proposed, fixed in 8.4 wit
 | `neonrain/actors` | clusters, labels, positions and cost basis per actor | `chain` |
 | `neonrain/thresholds` | comparables, the survival fit, shrinkage, threshold mass | `chain`, `actors` |
 | `neonrain/audit` | the manipulation audit and the rug-risk score | `chain`, `actors` |
-| `neonrain/tokenharness` | targets (top, bottom, selling), splits, scoring rules, trials | `chain` |
-| `neonrain/baselines` | climatology, barrier, momentum, supply in profit | `tokenharness`, `chain` |
+| `neonrain/tokenharness` | targets (top, bottom, selling), splits, scoring rules, trials | `chain`, `harness` (functions that fit unchanged) |
+| `neonrain/tokenbaselines` | climatology, barrier, momentum, supply in profit (the equity `baselines` stays frozen) | `tokenharness`, `chain` |
 | `neonrain/models` | the one network, liftable one way (R-025) | nothing of ours |
 | `neonrain/training` | trains the network and runs it through the harness | `models`, `tokenharness`, `thresholds`, `audit` |
 | `neonrain/ledger` | the prediction ledger's writer, reader and scorer | nothing of ours |
@@ -240,8 +242,8 @@ module imports a broker, wallet-signing or order client (R-013). **MOD-06** stan
 
 No equity model, no news scorer, no equity data agreements (answer 15). No trading, no wallet that signs
 (R-013). No chart-pattern features beyond the baselines they are measured against. No architecture search
-before a win (R-009). No per-wallet output in the product (R-041, §3.4). No second chain before the
-first has a result (P-04). No notebook as a source of truth (R-001). No CI (R-003).
+before a win (R-009). No per-wallet output in the product (R-041, §3.4). No EVM adapter before T-08 has
+its answer on Solana (P-04). No notebook as a source of truth (R-001). No CI (R-003).
 
 ---
 
@@ -361,8 +363,8 @@ except the access-terms record of 8.1, which D-001 places in `neon-rain-data`.
 
 8.0 **R-041** (done 2026-11-12): records §10, supersedes R-040 and the equity decisions R-004, R-007 and
     R-008; R-016 stands for the archive, and chain data's store is 8.3's.
-8.1 **The chain and its access route.** One chain where discovery-phase tokens trade (Solana or Base are the
-    candidates of R-040), chosen with its route. The ledger needs no licence; the route's terms are read for
+8.1 **The chains and their access routes.** Solana first, then Ethereum and Avalanche's C-Chain through one
+    EVM adapter (R-041, amended); a route chosen for each family. The ledger needs no licence; the route's terms are read for
     commercial use, redistribution and derived products (a feed is one), and the reading is recorded in
     `neon-rain-data`'s theGhost.md (D-001's rule, reworded as VISION-EVALUATION §3 proposes).
     *Check:* the record names the route, the terms' date and each clause relied on; Ghost has accepted it.
@@ -374,7 +376,7 @@ except the access-terms record of 8.1, which D-001 places in `neon-rain-data`.
     hash and listed in `data/MANIFEST.md`; and where ingestion and the forward study run, since both need a
     schedule beyond a cloud session (R-003; F-08), decided once one launch's volume is measured (8.2). Nothing the chain can be read back from enters this repository.
     *Check:* a decision in force; one extract round-trips by content hash.
-8.4 **This repository or a sibling** (R-040, O1), and §3.6's module layout in `docs/modules.json`.
+8.4 **This repository** (R-042), and §3.6's module layout in `docs/modules.json`.
 8.5 **Glossary:** the terms of P-08, each before its first use. *Check:* `test/test_glossary.py`.
 8.6 **Tithe pass 8**, with `CLAUDE.md`, `TODO.md` and `docs/HANDOFF.md` rewritten to this roadmap.
 
@@ -385,7 +387,10 @@ Decisions recorded: R-041; the chain and route; storage; the repository question
 
 Nothing that fits anything to data, baseline or model, begins until 9.6 passes (R-002's rule).
 
-9.1 **The contract**, written first and made precise before the code (HANDOFF's phase-1 rule): what the
+9.1 **The contract**, `docs/TOKENHARNESS.md` with invariants TKH-01 onward (R-042), written first and made precise
+    before the code (HANDOFF's phase-1 rule). Time is integer UTC seconds; a slot or height is only a tie-break key;
+    a launch's price is a sequence of venues (bonding curve, then pool); *H*, ε and the bin width are parameters
+    in the config hash. It covers what the
     harness is given (launches, pools, swaps with wallets, holdings at a time, the input frame with stamps), in
     its own document with its own invariant series. It states which equity harness code is imported and which
     copied. The blind mirror is written from this document alone.

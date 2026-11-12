@@ -47,6 +47,28 @@ apart. Add a term before using a new word for a concept (Katana R-039's rule).
 | **cut** | the publish-time filter that hides ledger rows at or after the feature date | mask, as-of (as a verb) |
 | **golden** | a frozen harness result that a refactor must reproduce byte-identically (P-02) | snapshot, fixture |
 | **finding** | an entry in `docs/FINDINGS.md`: a bias, a leak, a failed hypothesis, said before the result it qualifies | caveat, limitation, known issue |
-| **fact** | an `F-nn` line in `docs/ROADMAP.md` §1 (F-01 to F-09): a published result or a measured limit the plan stands on, with its implication; not a finding (NR-F-nn, `docs/FINDINGS.md`, a bias this project measured) | finding (for an F-nn) |
-| **forward test** | phase 7: predictions appended to the prediction ledger before their outcome is known | paper trading (implies orders), live test |
+| **fact** | an `F-nn` line in `docs/ROADMAP.md` §1 (F-02, F-07, F-08, F-10 onward): a published result or a measured limit the plan stands on, with its implication; not a finding (NR-F-nn, `docs/FINDINGS.md`, a bias this project measured) | finding (for an F-nn) |
+| **forward test** | phase 16 (phase 7 for equities, closed): predictions appended to the prediction ledger before their outcome is known | paper trading (implies orders), live test |
 | **tithe** | a commit or pass that improves the agent's environment and changes no result (R-012) | cleanup, refactor (a refactor changes code shape; a tithe may not) |
+
+## The holder-behaviour direction (R-041; roadmap 2026-11-12)
+
+| Term | Means | Not |
+| --- | --- | --- |
+| **chain family** | chains read by one adapter: Solana; and the EVM chains (Ethereum, Avalanche's C-Chain), whose addresses are one key across them. Every record carries its chain | network (a network is the model), blockchain (one chain) |
+| **launch** | one token from its creation on a chain to its end (dead, rugged, or the sample's end), with its pool; the universe is every launch, the dead included | coin, project (a project may launch several), listing |
+| **actor** | one owner's set of addresses, as the clusters of roadmap phase 12 resolve them, each link with its weight and evidence; before phase 12, one raw address | wallet (one address), user, entity |
+| **position** | one actor's holding of one launch, from its first acquisition to its last exit or the present; held when not exited | trade (one swap), bag |
+| **cost basis** | the quantity-weighted average price an actor paid for the tokens of a position it still holds; a partial sell lowers the quantity and keeps the average; tokens received with no purchase have an unknown basis, counted apart, never priced | entry price (one buy), average price (of the market) |
+| **exit multiple** | a sale's price over the position's cost basis at the sale; above 1 profit-taking, below 1 loss-cutting | return (an equity feature, closed), gain, ROI |
+| **profit-taking** | a confirmed sell at an exit multiple above 1: the actor is in its selling range, observed, no longer projected | take-profit (an order type) |
+| **loss-cutting** | a confirmed sell at an exit multiple below 1: an observed breakpoint, unless the launch's liquidity was pulled (then it is kept apart: the actor could not sell freely) | capitulation (the median of these is the breakpoint), stop-loss (an order type) |
+| **swing trader** | an actor that buys and sells the same launch repeatedly; marked from observed sells and modelled apart from actors with one exit | day trader, flipper |
+| **sell point** | the distribution of an actor's exit multiples above 1 on comparable launches, fitted as survival records conditioned on the multiple each launch reached, shrunk to its cohort | target, take-profit, the top (a price outcome) |
+| **breakpoint** | the distribution of an actor's loss-cutting exit multiples on comparable launches, fitted and shrunk the same way; its median is the summary shown | stop, pain point, the bottom (a price outcome) |
+| **comparable** | a past launch weighted by its closeness to the launch scored, measured as of the past trade: age since launch first, pool liquidity second, market capitalization third | peer, similar coin |
+| **cohort** | the actors a thin history is shrunk toward, weighted *n* / (*n* + *k*) against the actor's own; a cohort model is the case where the own weight is zero | segment, bucket, tribe |
+| **threshold mass** | per price bin, the supply-weighted mass of holders' sell points (above the price) and breakpoints (below), with the share from own history beside it; weighted exposure, not a probability until calibrated | pressure (unqualified), liquidity wall, resistance |
+| **top** | the highest price of a launch in (*t*, *t*+*H*]; "top now" is that it stays within *P_t* × (1 + ε); Ghost's sense: where the probability of holders' selling becomes overwhelming, its number fixed from data (roadmap 10.6) | peak, ATH (an all-time high is not over a horizon), resistance |
+| **bottom** | the lowest price of a launch in (*t*, *t*+*H*], mirrored from the top; a launch that dies in the window has its bottom where it died | floor, support, ATL |
+| **design slice** | the earliest months of the sample, used to choose definitions (ε, "overwhelming") and in no test fold | warm-up, burn-in, validation fold |
