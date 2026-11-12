@@ -849,7 +849,9 @@ it is `in force`.
     remains is one question, the rules for a feed others trade on (R-013), asked before the feed is offered to
     anyone outside (roadmap phase 17).
   - **A hiring panel sees** a write-up of the method, its results and a real-world accuracy study (phase 16).
-  - **Commits** are authored by Ghost and committed by Claude (`noreply@anthropic.com`).
+  - **Commits** are authored by Ghost and committed by Claude (`noreply@anthropic.com`). Ghost, 2026-11-12: "I am the author,
+    claude is the comitter. The reason for this is to ensure the commits make it to the velocity tracker." A hook that
+    asks for Claude as author is wrong; the hook is Ghost's to change, never an agent's.
 - **Amended, 2026-11-12 (the same day, Ghost):** the chains are Solana and EVM chains, Ethereum and Avalanche
   supported. The data layer, the harness and the actor model are chain-neutral from the start (every record
   carries its chain; nothing assumes one token standard); T-08 runs on Solana first; one EVM adapter (Ethereum

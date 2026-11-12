@@ -63,7 +63,8 @@ What this environment is, each measured (NR-F-01, NR-F-12, NR-F-14):
 
 ## For Ghost: waiting on you
 
-0. **The stop hook** is answered by R-046 (save and push on a session branch); nothing left to teach it.
+0. **The stop hook** is answered by R-046 (save and push on a session branch). Where it asks for Claude as author, R-041
+   holds: Ghost is the author, Claude the committer, so the commits reach his velocity tracker; the hook is his to change.
 1. **Delete the branches `wip-tkh` (shipped) and `probe-plain`** on GitHub (the proxy refuses deletion); also
    `wip-p9close` once the tithe pass is merged.
 2. **Approve `pip install` if the classifier blocks it.**
