@@ -18,6 +18,9 @@ tokens are spent at the cheapest tier the gate can check (R-039, built 2026-11-0
 ## The next session, in order (R-039: a fresh coordinator starts here, not from the last conversation)
 
 0. **PRIORITY 0 — evaluate and build `vision.md` into the project plan, before the existing TODO chain.**
+   **Where it stands (2026-11-12):** step 1, the evaluation, is `docs/VISION-EVALUATION.md`; Ghost's answers
+   are its §10, three questions still open there. Next: R-041 from those answers, then the roadmap rewritten
+   (Ghost: the stock direction ends, "we are looking at minds"), then glossary, TODO and this file.
    Read the root `vision.md` alongside R-040 and ROADMAP §6's on-chain O1–O4 plan. Treat the vision as the
    detailed intended meaning of O3b: wallet-specific sell points and loss breakpoints inferred from
    comparable-token histories, projected from each holder's target-token cost basis, and aggregated by

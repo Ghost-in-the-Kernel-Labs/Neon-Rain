@@ -213,3 +213,42 @@ Its five questions for Ghost, kept as asked:
 3. Who is the user, a protected buyer or a trader hunting holders? Is per-wallet output ever shown?
 4. Is the showcase the method or the profit? What can a panel see if the repository stays private?
 5. Does the access check (D-001) stand, and does phase 4 finish first?
+
+## 10. Ghost's answers, 2026-11-12
+
+Given in the session after this file was first committed, to §4's ten questions and §9's five (numbered on from
+§4's as 11 to 15). Recorded here so that no session has to recover them from a conversation; they become a
+decision (R-041) in step 3, and until then they are Ghost's word, not yet a decision in force.
+
+1. **Comparable projects:** age since launch weighted most, liquidity second, market capitalization third.
+2. **A weighted set.**
+3. **Keep the range** (the distribution, not one number).
+4. **The breakpoint:** as recommended (the median loss exit; exits from rugged tokens kept apart).
+5. **Cost basis:** the average cost. "The moment that a wallet sells some of the tokens it holds, we flash that as in
+   profit taking territory. Its no longer hypothetical, its confirmed. If it starts buying and selling, its a swing
+   trader." (Proposed with it: a sell below average cost is loss-cutting, an observed breakpoint, not profit-taking.)
+6. **Both** (per bin and cumulative).
+7. **Log-price bins, a fraction of the price:** "ok for now".
+8. **The exclusions:** as recommended.
+9. **As recommended:** probabilities once calibrated on held-out tokens.
+10. **As recommended:** shrinkage to the cohort.
+11. **If a wallet's own history adds nothing, O3b is kept as a cohort model.**
+12. **A top** "is a probability range where the probability of a sale by token holders reach an overwhelming
+    amount. This is going to need real world data analysis." The model gives, at each point in time, the probable
+    tops in the future and an instantaneous chance of the current top, and both are tracked over time, "because
+    through them, the models representation of the world can be created." A non-LLM neural network does the top
+    and bottom evaluation. (Proposed with it: each prediction is scored against both the realized selling and
+    whether the price topped.)
+13. **Two users:** a human trader, and an LLM-powered program that takes the output as inputs to its decisions.
+14. **A hiring panel sees** a write-up of the method, its results, and a real-world study of its accuracy.
+15. **The stock direction ends:** "We can scrap the old data agreements we were going after for the stock stuff.
+    Those are just prices, and honestly, we would have been reinventing the wheel that EVERYONE is already trying
+    to do. Everyone is looking at charts and trying to divine market intent. We are looking at minds."
+
+Also decided: commits are authored by Ghost and committed by Claude (`noreply@anthropic.com`); CLAUDE.md's "Two
+rules" still says to set `user.name Ghost`, and changes in step 3.
+
+**Open, asked and not yet answered:** whether phase 4 (the network against the tree on WIKI) closes unfinished
+(recommended) or finishes as the equity record; whether the output is cohort totals only by default, per-wallet
+thresholds internal to the model (recommended, §9 (5)); whether `neon-rain-data` and `neon-rain-artifacts` are kept
+as a frozen archive (recommended).
