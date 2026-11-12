@@ -1,8 +1,8 @@
 # Mutation: the surviving mutants, and why each is harmless
 
-`scripts/precommit.sh` runs `mutmut` over `neonrain/` and `scripts/checks/` (`pyproject.toml`, R-015a). A mutant that survives — the code
+`scripts/mutation_sweep.sh`, the nightly sweep (R-048; no longer the gate), runs `mutmut` over `neonrain/` and `scripts/checks/` (`pyproject.toml`, R-015a). A mutant that survives — the code
 was changed and every test still passed — means the tests do not hold that line. Each survivor gets
-either a test that kills it, or one line here saying why it is harmless, and the push is refused
+either a test that kills it, or one line here saying why it is harmless, and the sweep is refused
 until it has one. Suite Builder does the same with Stryker.
 
 mutmut runs only the tests that reached the mutated function (its stats run), cheapest first
@@ -10,13 +10,24 @@ mutmut runs only the tests that reached the mutated function (its stats run), ch
 when only the tests change. A slow check is a dear test reached by many mutants, not selection.
 
 What the full check costs, and the knobs (R-024 c): a mutant is one `pytest.main` in a fork of a warmed process,
-so a per-run cost is paid 3,896 times. `test/conftest.py` freezes the warmed heap (`gc.freeze()`) at the start of a
+so a per-run cost is paid 11,591 times. `test/conftest.py` freezes the warmed heap (`gc.freeze()`) at the start of a
 run under mutmut, because pytest's unraisable-exception plugin calls `gc.collect()` twice per run and each call walked
 that heap for about 85 ms. `mutmut run "<module>.*"` runs one module's mutants in seconds, and
 `mutmut results | grep <module>` lists its survivors. Two more costs taken out of the run (J-053): `test/conftest.py` asks
 `importlib.metadata` for the installed packages once, at import, so the warm-up pays the 0.2 s walk and no forked mutant does
 (it was the cost of every `supply_chain` mutant); and `pytest_add_cli_args = ["-p", "no:cacheprovider"]` leaves the cache
 plugin off, since it wrote `.pytest_cache` in every failing run.
+
+Plugins tried and left on (TODO 9): one `pytest.main` of a one-test file, 100 rounds interleaved in a warmed, frozen
+process, median 37.7 ms with only the cache plugin off; each of doctest, pastebin, junitxml, stepwise, setuponly and
+setupplan, logging, faulthandler, legacypath, warnings, threadexception took off it 0.1 to 1.5 ms (unraisableexception
+2.2 ms, but it is the plugin that catches a mutant's leaked exception), all the safe ones together 1.5 ms: 17 s over 11,591
+mutants and four workers, about 4 s of wall clock, inside the run-to-run noise. No `-p no:` beyond the cache plugin is in
+`pytest_add_cli_args`; `-p no:terminal` breaks the stats run. The tokenharness mutants, profiled once with the hook above
+on `neonrain.tokenharness.synthetic.*` (968 mutants, 225 s of tests, 97 % of it in eight tests that each build or label a
+market the mutant changed: the biased-universe test 3.3 s a run, two mirror price paths 4 s, the layout checks of three
+seeds 0.4 to 0.9 s, one seed's byte-identity 0.9 s), paid no fixture needlessly: each of those builds is the object the
+assertion reads, and a cache shared across test files would credit `build` to one test only (4039c4a).
 
 Three more costs taken out (R-024 c): (1) mutmut times a test's call only, so a test whose cost was a module fixture
 (a market, three whole evaluations) looked free, ran first and paid that fixture in every mutant that reached it, about half of
@@ -33,7 +44,7 @@ A mutant reported in a file nobody touched, which the next run kills with nothin
 (J-055). The four workers kept their `tmp_path` folders under one `/tmp/pytest-of-<user>`; pytest's end-of-session cleanup
 of it raised `FileNotFoundError` out of `pytest.main` when another worker, starting, had just replaced its `pytest-current`
 link. mutmut records an exception out of a mutant's run as exit 255, which it calls a timeout whatever the tests said, and
-the gate refuses a timeout like a survivor, and prints it as "unexplained timeout" (each mutant with its own status). `test/conftest.py` now gives each mutant's run a temporary root of its own
+the sweep refuses a timeout like a survivor, and prints it as "unexplained timeout" (each mutant with its own status). `test/conftest.py` now gives each mutant's run a temporary root of its own
 (`PYTEST_DEBUG_TEMPROOT`, removed when the run ends). A "timeout" on a mutant whose tests take milliseconds is not a hang:
 rerun it by name (`mutmut run "<name>"`); a hang stays a timeout.
 
@@ -42,7 +53,7 @@ under `source_paths`, or a mutant of it would be answered from the cache. To sho
 the function's stated domain and quote the range checked in its row. A new top-level folder the tests import (as
 `scripts/probe/` and `scripts/fetch/`) must be added to `also_copy` in `pyproject.toml`.
 
-A survivor in a file you did not touch is still yours: `scripts/precommit.sh` refuses the push for it all
+A survivor in a file you did not touch is still yours: `scripts/mutation_sweep.sh` refuses it all
 the same, so kill it with a test or explain it here.
 
 This file is the audit trail for a maintainer who does not read Python by eye: a short file means
@@ -52,7 +63,6 @@ the tests hold the code, and a long one means they do not.
 | --- | --- | --- | --- | --- |
 | `scripts.checks.results.x_cell__mutmut_2` | scripts/checks/results.py : `cell` | joins matching cells with "XX XX" instead of " " | Equivalent under every reachable input: the patterns read from the joined text (a ± with [min, max], an NR-F-nn, a config hash) never span two cells, and no separator text can form one. | 2026-10-22 |
 | `scripts.checks.glossary.x_uses__mutmut_6` | scripts/checks/glossary.py : `uses` | blanks a code span with "XX XX" instead of " " | Equivalent under every reachable input: the filler only has to keep the words on either side of a span apart, and "XX" is no enforced alias, so no filler text can form one. Revisit if an alias containing XX is ever enforced. | 2026-10-22 |
-| `scripts.checks.supply_chain.x_import_problems__mutmut_37` | scripts/checks/supply_chain.py : `import_problems` | passes None instead of False as `is_scorer` | Equivalent under every reachable input: the flag is only read as `not is_scorer`, and `not None` is `not False`; the type hint says bool. | 2026-10-22 |
 | `neonrain.harness.trials.x_config_hash__mutmut_30` | neonrain/harness/trials.py : `config_hash` | passes allow_nan=None instead of False to json.dumps | Equivalent under every reachable input: json.dumps reads the flag only as `not allow_nan`, and `not None` is `not False`, so NaN and infinity are still refused (tested). | 2026-10-23 |
 | `neonrain.harness.goldens.x_dumped__mutmut_5` | neonrain/harness/goldens.py : `dumped` | passes allow_nan=None instead of False to json.dumps | Equivalent under every reachable input: json.dumps reads the flag only as `not allow_nan`, and `not None` is `not False`; the same mutant of `trials.config_hash` is explained above. | 2026-10-23 |
 | `neonrain.harness.goldens.x_metric_values__mutmut_12` | neonrain/harness/goldens.py : `metric_values` | spells the excluded column "ic" as "XXicXX" in the name filter | Equivalent under every reachable input: a cell's `ic` is then listed among the scalar names, but the next line assigns `found["ic"]` again from the IC's mean, so the entry that stood there is replaced before anyone reads it. | 2026-10-23 |
@@ -118,3 +128,20 @@ mutated: `pyproject.toml` copies them for the tests only.
 | `neonrain.baselines.checkpoint.x_decode_cell__mutmut_5` | neonrain/baselines/checkpoint.py : `decode_cell` | leaves allow_pickle out of np.load | Equivalent under every reachable input: the default is False (a pickled member is refused, tested). | 2026-10-29 |
 | `neonrain.baselines.checkpoint.x_encode__mutmut_30` | neonrain/baselines/checkpoint.py : `encode` | leaves the compression out of zipfile.ZipFile | Equivalent under every reachable input: the default, ZIP_STORED, is the value given. | 2026-10-29 |
 | `scripts.checks.baseline_results.x_dumped__mutmut_5` | scripts/checks/baseline_results.py : `dumped` | passes allow_nan=None instead of False to json.dumps | Equivalent under every reachable input: json.dumps reads the flag only as a truth value, and `not None` is `not False` (a NaN is refused either way, tested). | 2026-10-30 |
+| `neonrain.tokenharness.market.x_check_swaps__mutmut_31` | neonrain/tokenharness/market.py : `check_swaps` | marks a swap's known venue with `pl.lit(False)` instead of `pl.lit(True)` in the `venue_known` column | Equivalent under every reachable input: the column is read only as `pl.col("venue_known").is_null()`, true exactly for a swap the left join found no venue for; a literal is never null, whether True or False, so the rule fires on the same rows. | 2026-11-12 |
+| `neonrain.tokenharness.market.xǁLedgerǁ__init____mutmut_2` | neonrain/tokenharness/market.py : `Ledger.__init__` | starts `self.next` at None instead of 0 | Equivalent under every reachable input: `next` is read only as the slice start in `self.rows[self.next:end]` (and assigned `end` right after), and `rows[None:end]` is `rows[0:end]`; no other line reads it. | 2026-11-12 |
+| `neonrain.tokenharness.scoring.x_cell_rules__mutmut_15` | neonrain/tokenharness/scoring.py : `cell_rules` | passes `None` instead of `False` as `strict` of `good_scalar("p_bot_now", ...)` | Equivalent under every reachable input: `strict` is read only as the condition of `if strict else`, and `None` and `False` are both falsy, so the closed interval [0, 1] is chosen either way. | 2026-11-12 |
+| `neonrain.tokenharness.scoring.x_cell_rules__mutmut_51` | neonrain/tokenharness/scoring.py : `cell_rules` | passes `None` instead of `False` as `distribution` of `good_vector("sell_top", ...)` | Equivalent under every reachable input: `distribution` is read only in two conditions (`if distribution else` and `if distribution:`), and `None` and `False` are both falsy, so the selling-vector range [0, 1] is chosen and the sum test skipped either way. | 2026-11-12 |
+| `neonrain.tokenharness.scoring.x_cell_rules__mutmut_64` | neonrain/tokenharness/scoring.py : `cell_rules` | passes `None` instead of `False` as `distribution` of `good_vector("sell_bot", ...)` | Equivalent under every reachable input: `distribution` is read only in two conditions (`if distribution else` and `if distribution:`), and `None` and `False` are both falsy, so the selling-vector range [0, 1] is chosen and the sum test skipped either way. | 2026-11-12 |
+| `neonrain.tokenharness.scoring.x_cell_rules__mutmut_6` | neonrain/tokenharness/scoring.py : `cell_rules` | passes `None` instead of `False` as `strict` of `good_scalar("p_top_now", ...)` | Equivalent under every reachable input: `strict` is read only as the condition of `if strict else`, and `None` and `False` are both falsy, so the closed interval [0, 1] is chosen either way. | 2026-11-12 |
+| `neonrain.tokenharness.scoring.x_good_vector__mutmut_26` | neonrain/tokenharness/scoring.py : `good_vector` | tests the distribution's sum with `< SUM_TOLERANCE` instead of `<= SUM_TOLERANCE` | Equivalent under every reachable input: the test is on `abs(sum - 1)`, a difference of two doubles with the sum near 1, so a multiple of 2^-53 (the sum's own spacing is at most 2^-52); the double nearest 1e-9 is not a multiple of 2^-53 (1e-9 × 2^53 = 9007199.254740993, not an integer), so the difference never equals `SUM_TOLERANCE` and `<` and `<=` agree on every value. | 2026-11-12 |
+| `neonrain.tokenharness.synthetic.x_build__mutmut_102` | neonrain/tokenharness/synthetic.py : `build` | builds the quote frame with `orient=None` instead of `orient="row"` | Equivalent under every reachable input: polars 2.0.0 infers a list of tuples as row-oriented when the schema has as many columns as a tuple has elements and the schema's length differs from the number of rows (`_sequence_of_tuple_to_pydf`); the quote schema has 3 columns and `quote_rows` gives at least 61 rows a chain (from `start - 3600` to the latest observation end, every 60 s, and every launch is observed for at least `age` after `start`), so the rows never number 3 and the inference is always "row". | 2026-11-12 |
+| `neonrain.tokenharness.synthetic.x_build__mutmut_105` | neonrain/tokenharness/synthetic.py : `build` | builds the quote frame without the `orient` argument | Equivalent under every reachable input: the argument's default is `None`, the same as `x_build__mutmut_102`, whose argument holds for the same reason (the row count is never the schema's 3, so polars infers "row"). | 2026-11-12 |
+| `neonrain.tokenharness.synthetic.x_participants__mutmut_4` | neonrain/tokenharness/synthetic.py : `participants` | passes `replace=None` to `rng.choice` instead of `replace=False` | Equivalent under every reachable input: numpy's `Generator.choice` takes `replace` as a C `bint`, so `None` is `False`; it draws the same indices, leaves the generator in the same state, and raises the same ValueError when `size` exceeds the population (checked for sizes 0 to 29 on one seed, and for size 9 of 5). | 2026-11-12 |
+| `neonrain.tokenharness.synthetic.x_simulate__mutmut_108` | neonrain/tokenharness/synthetic.py : `simulate` | `if kind == "timeout"` instead of `!= "timeout"`, so a non-timeout clock never advances | Not a survivor but a real hang: `simulate` loops forever. `test/test_tkh_synthetic_sim.py`'s bounded run (a Run that raises past 100 events) kills it in milliseconds when mutmut reaches it first; when a dearer test that builds a whole market runs first, that test hangs and mutmut records a timeout (seen in one sweep of two, under load). Killed either way. | 2026-11-12 |
+| `neonrain.tokenharness.synthetic.x_simulate__mutmut_38` | neonrain/tokenharness/synthetic.py : `simulate` | gives the snipe `step` call `None` for its `chunk` argument instead of 0.0 | Equivalent under every reachable input: the call's kind is "buy", and `step`'s buy branch never reads `chunk` (only the deployer branch, kind "dev", does), so any value of it gives the same events and draws. | 2026-11-12 |
+| `neonrain.tokenharness.synthetic.x_simulate__mutmut_52` | neonrain/tokenharness/synthetic.py : `simulate` | gives the snipe `step` call 1.0 for its `chunk` argument instead of 0.0 | Equivalent under every reachable input: the call's kind is "buy", and `step`'s buy branch never reads `chunk` (only the deployer branch, kind "dev", does), so any value of it gives the same events and draws. | 2026-11-12 |
+| `neonrain.tokenharness.synthetic.x_stamped__mutmut_67` | neonrain/tokenharness/synthetic.py : `stamped` | starts `index` at 1 instead of 0 in `places, index = [], 0` | Equivalent under every reachable input: `index` is read only in `index = index + 1 if n and heights[n - 1] == height else 0`, and on the loop's first pass n is 0, so the condition is false and the else branch gives 0 without reading the initial value; every later pass reads a value that loop wrote. | 2026-11-12 |
+| `neonrain.tokenharness.trials.x_config_hash__mutmut_30` | neonrain/tokenharness/trials.py : `config_hash` | passes allow_nan=None instead of False to json.dumps | Equivalent under every reachable input: json.dumps reads the flag only as a truth value, and `not None` is `not False`, so NaN and infinity are still refused (tested; checked with a NaN under allow_nan=None: ValueError); the same mutant of `neonrain.harness.trials.config_hash` is explained above. | 2026-11-12 |
+| `neonrain.tokenharness.trials.x_write_run__mutmut_12` | neonrain/tokenharness/trials.py : `write_run` | names the scratch copy "XXtrials.tsvXX" instead of "trials.tsv" | Equivalent under every reachable input: the copy lives in a temporary folder of its own, and `append_trial` only reads and appends to the path it is given (no suffix or name is read, no message names it), so any file name behaves the same; the copy is deleted with the folder. | 2026-11-12 |
+| `neonrain.tokenharness.trials.x_write_run__mutmut_13` | neonrain/tokenharness/trials.py : `write_run` | names the scratch copy "TRIALS.TSV" instead of "trials.tsv" | Equivalent under every reachable input, for the reason of the mutant above: the scratch file's name is never read. | 2026-11-12 |

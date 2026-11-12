@@ -126,7 +126,7 @@ def test_every_hook_and_every_unpinned_import_is_reported(tmp_path: Path, root: 
         ".git/config sets core.hooksPath",
         "neonrain/models/a.py imports torch, which requirements.lock does not pin",
         "neonrain/scorer/b.py imports anthropic, which requirements.lock does not pin",
-        "scripts/s.py imports anthropic: only scorer imports a model client (MOD-01)",
+        "scripts/s.py imports anthropic: no module imports a model client (MOD-01)",
         "test/t.py imports ccxt: no broker or order client, ever (MOD-03)",
     ]
 

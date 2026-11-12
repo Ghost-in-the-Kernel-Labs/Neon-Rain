@@ -986,3 +986,24 @@ it is `in force`.
 - **Status:** in force
 - **See also:** R-043, R-045, R-046
 - **subject:** data
+
+### R-048: Three test tiers: the gate in minutes, a medium set at each tithe, mutation as a nightly sweep
+- **Decision:** (a) The gate, `scripts/precommit.sh`, run before every merge to `main` (R-046), is the fast loop, the
+  slow tests, ruff and the metrics, in about three to five minutes; its "full check" metric times this gate. (b) A
+  medium set, run at each tithe pass (R-012), takes tests too slow for the gate (ten to twenty minutes in all); it is
+  empty until a test is moved into it, and moving one is recorded in the tithe's journal entry. (c) Mutation testing
+  leaves the gate: `scripts/mutation_sweep.sh` runs the whole mutation stage (every survivor killed or explained in
+  `docs/MUTATION.md`, R-015 (a) unchanged in substance) as a nightly sweep session started by a scheduled task Ghost
+  approves; the session fixes what it finds there and then, and ships its fixes through the gate. A survivor found by
+  the sweep is ordinary work, not a failure of the change that let it in. (d) A worker proves its change with its own
+  focused tests and the gate; it never runs the sweep to prove a change.
+- **Why:** Ghost, 2026-11-12: "split, mutation at night", after Suite Builder's move to slow, medium and fast tiers
+  (its G-371: mutation as a nightly job was found an advancement). Phase 9 took the mutants from about 7,900 to
+  11,591 and the full check from 8.25 to 14.73 minutes, every mutant killed or explained; the ruling tier found no
+  sanctioned cut that brings mutation under 10 minutes, and the 10 minutes priced a check paid on every push.
+- **Held by:** `scripts/precommit.sh`, `scripts/mutation_sweep.sh`; docs/AGENT.md (the full-check row); docs/MUTATION.md;
+  CLAUDE.md's Commands; `test/test_metrics.py`.
+- **Source:** Ghost, 2026-11-12, in session; the split shaped by the coordinator on Suite Builder's G-371.
+- **Status:** in force
+- **See also:** R-015, R-024 (its (c) is replaced by this), R-046, R-012
+- **subject:** agent environment

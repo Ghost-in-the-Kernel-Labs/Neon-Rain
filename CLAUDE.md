@@ -40,7 +40,7 @@ at the plan.
 | A bias, a leak, a failed hypothesis | `docs/FINDINGS.md` | P-03 | |
 | The agent's environment: metrics | `docs/AGENT.md`, `scripts/metrics.py` | AGT-01 to AGT-08 (AGENT.md) | `test/test_metrics.py` |
 | A document's test: what it holds | `scripts/checks/<check>.py`, `test/test_<check>.py` | the check's docstring | that test |
-| A surviving mutant (a `timeout` is often a crash), the fast loop or full check slower | `docs/MUTATION.md` (its knobs), `pyproject.toml` (`[tool.mutmut]`) | R-015, R-024 | `scripts/precommit.sh` (a run outlasts a foreground tool: background it) |
+| A surviving mutant (a `timeout` is often a crash), the fast loop or full check slower | `docs/MUTATION.md` (its knobs), `pyproject.toml` (`[tool.mutmut]`) | R-015, R-048 | `scripts/mutation_sweep.sh` (a run outlasts a foreground tool: background it) |
 | A script that is not a document check; a loader of a dataset | logic in scripts/checks (mutated; `scripts/checks/tables.py` is the model) with a thin CLI in scripts (add it to `pyproject.toml`'s `also_copy`); a loader: `neonrain/universe/verified.py`, `prices.py` | `docs/modules.json` | `test/test_<name>.py` |
 | The supply chain: a dependency, a config | `requirements.lock`, `docs/SUPPLY-CHAIN.md` | `docs/rules/dependencies.md`, the Always section | `test/test_supply_chain.py` |
 
@@ -48,10 +48,10 @@ at the plan.
 
 `python3.12 -m venv .venv && .venv/bin/pip install --only-binary :all: --require-hashes -r
 requirements.lock` once per session (lockfile only, wheels only, pip as the venv ships it).
-`.venv/bin/pytest` is the fast loop: doc tests and unit tests, no data, no model, no network; run `.venv/bin/ruff check .` beside it.
-Commits are made with `scripts/commit.sh` (same arguments as `git commit`): a `tithe:` commit always passes, any other is refused while a tithe is due, seven commits after the last (R-012); `scripts/commit.sh --check` says where the count stands. `scripts/precommit.sh` is the check before a push: the fast loop, ruff, the mutation score (R-015),
-the metrics line; quote its last line in the commit. After changing CLAUDE.md or a file a row names, run
-`.venv/bin/python scripts/metrics.py --write`. Long output (`precommit.sh`, mutmut) goes to a
+`scripts/fast_loop.sh` is the fast loop (no data, no model, no network); `.venv/bin/pytest <file>` runs one file; run `.venv/bin/ruff check .` beside it.
+Commits are made with `scripts/commit.sh` (same arguments as `git commit`): a `tithe:` commit always passes, any other is refused while a tithe is due, seven commits after the last (R-012); `scripts/commit.sh --check` says where the count stands. `scripts/precommit.sh` is the gate before `main`: fast and slow tests, ruff,
+the metrics (mutation is `scripts/mutation_sweep.sh`, nightly, R-048); quote its last line in the commit. After changing CLAUDE.md or a file a row names, run
+`.venv/bin/python scripts/metrics.py --write`. Long output (`precommit.sh`, the sweep) goes to a
 file, grepped for failures (`FAILED`, `Error`, `refused`, `unexplained`); read the file only if
 there are some.
 Data and artifacts are fetched, never committed (R-006).
