@@ -1,0 +1,60 @@
+{
+ "folds": [
+  {
+   "number": 0,
+   "test_end": 1771128516,
+   "test_start": 1769918916,
+   "train_end": 1769832516,
+   "train_start": 1767240516
+  },
+  {
+   "number": 1,
+   "test_end": 1772338116,
+   "test_start": 1771128516,
+   "train_end": 1771042116,
+   "train_start": 1767240516
+  }
+ ],
+ "groups": {
+  "fast:T002": 2,
+  "fast:T004": 4,
+  "fast:T005": 1,
+  "fast:T007": 1,
+  "fast:T008": 2,
+  "fast:T014": 1,
+  "fast:T017": 0,
+  "fast:T025": 4,
+  "fast:T027": 3,
+  "fast:T030": 4,
+  "fast:T031": 0,
+  "fast:T033": 0,
+  "fast:T035": 0,
+  "fast:T037": 4,
+  "fast:T039": 3,
+  "slow:T000": 3,
+  "slow:T001": 0,
+  "slow:T003": 0,
+  "slow:T006": 1,
+  "slow:T009": 4,
+  "slow:T010": 3,
+  "slow:T011": 1,
+  "slow:T012": 1,
+  "slow:T013": 3,
+  "slow:T015": 2,
+  "slow:T016": 2,
+  "slow:T018": 1,
+  "slow:T019": 1,
+  "slow:T020": 2,
+  "slow:T021": 3,
+  "slow:T022": 4,
+  "slow:T023": 2,
+  "slow:T024": 1,
+  "slow:T026": 4,
+  "slow:T028": 0,
+  "slow:T029": 4,
+  "slow:T032": 4,
+  "slow:T034": 4,
+  "slow:T036": 2,
+  "slow:T038": 4
+ }
+}

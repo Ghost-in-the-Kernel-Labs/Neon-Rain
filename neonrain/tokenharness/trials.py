@@ -13,7 +13,7 @@ from neonrain.tokenharness.scoring import METRICS
 from neonrain.tokenharness.split import FEW_FOLDS
 
 HARNESS = "token"
-HARNESS_VERSION = "0"  # "0" while phase 9 builds the harness; "1" from the freeze at TODO 9.7 (TKH-22)
+HARNESS_VERSION = "1"  # "0" while phase 9 built the harness; step 9.7 (the freeze) set it to "1" (TKH-22)
 HASH_DIGITS = 16
 TOKEN_TRIALS = Path("harness/token_trials.tsv")
 COUNTS = ("launches", "episodes", "cells", "holders", "dropped_no_price", "dropped_no_quote", "dropped_no_holders",

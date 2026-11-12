@@ -16,7 +16,7 @@ TARGET = {"H": 86400, "epsilon": 0.05, "w": 0.01, "M": 100.0, "q_min": 20.0, "gr
 SPLIT = {"E": 86400, "D": 2592000, "min_train": 2592000, "step": 1209600, "window": None, "k": 5, "seed": 0,
          "min_launches": 10, "L": 15811200}
 CANONICAL = (
-    '{"data_manifest":{"swaps":"abc"},"harness":"token","harness_version":"0","inputs":["a","b"],'
+    '{"data_manifest":{"swaps":"abc"},"harness":"token","harness_version":"1","inputs":["a","b"],'
     '"model":{"hyperparameters":{"depth":3},"name":"clim"},'
     '"split":{"D":2592000,"E":86400,"L":15811200,"k":5,"min_launches":10,"min_train":2592000,"seed":0,'
     '"step":1209600,"window":null},'
@@ -49,7 +49,7 @@ def test_an_int_and_a_float_are_distinct_and_nan_is_refused() -> None:
 def test_a_token_hash_never_equals_an_equity_hash_of_the_same_parts() -> None:
     found = equity.config_hash(feature_columns=["a"], target=TARGET, split=SPLIT, cost={}, model_name="clim",
                                hyperparameters={"depth": 3}, data_manifest={"swaps": "abc"})
-    assert found != run_hash(["a"]) and trials.HARNESS_VERSION == "0"
+    assert found != run_hash(["a"]) and trials.HARNESS_VERSION == "1"
 
 
 def test_the_metric_names_are_the_documents() -> None:

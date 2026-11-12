@@ -20,10 +20,10 @@ a question for step 5. You write no feature, test or module: a tithe that builds
 1. **Note every miss as it happens:** what you looked for, where you looked first, where it was.
    The notes are the pass's product; steps 3 and 5 are made of them.
 2. **Re-measure** (pass only). `scripts/precommit.sh > <file>`; grep the file for `FAILED`,
-   `Error`, `refused`, `unexplained`; its last line gives the fast loop's seconds and the full
-   check's minutes, and that run's numbers are the ones recorded:
+   `Error`, `refused`, `unexplained`; its last line gives the fast loop's seconds and the gate's
+   minutes (R-048; the flag keeps its name `--full-check`), and that run's numbers are the ones recorded:
    `.venv/bin/python scripts/metrics.py --fast-loop <s> --full-check <min> --write`. It refuses
-   while an armed metric has regressed: a question for step 5, never a number or a target to edit.
+   while an armed metric has regressed: a question for step 5, never a number or a target to edit. Then the medium set (R-048 (b)): empty until a test is moved into it.
 3. **Fix what the notes found:** a routing row, a stale sentence, a pointer. Each fix is one small
    diff. `CLAUDE.md` stays under 1,400 words; run `scripts/metrics.py --write` after changing it,
    and the fast loop after every fix.

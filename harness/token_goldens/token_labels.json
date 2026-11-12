@@ -1,0 +1,29 @@
+{
+ "counts": {
+  "died_in_window": 327,
+  "dropped_dust_holders": 0,
+  "dropped_no_holders": 36,
+  "dropped_no_price": 0,
+  "dropped_no_quote": 0,
+  "rugged_in_window": 169,
+  "sales_unpriced": 0
+ },
+ "launches_by_end_kind": {
+  "alive": 19,
+  "dead": 11,
+  "rugged": 10
+ },
+ "mean_j_star": 6.2929603443,
+ "mean_k_star": 35.0848447587,
+ "mean_y_bot": 0.656009837073,
+ "mean_y_h": 0.91341991342,
+ "mean_y_top": 0.724254534276,
+ "rugged_cells": 169,
+ "rugged_holder_cells": 985,
+ "sample": {
+  "cells": 3253,
+  "episodes": 162,
+  "holders": 9240,
+  "launches": 40
+ }
+}

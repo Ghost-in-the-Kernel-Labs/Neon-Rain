@@ -1,0 +1,25 @@
+{
+ "files": {
+  "token_cells.json": {
+   "changed_by": "9.7",
+   "sha256": "e7143dd3df18af195385b8ae383f06bffffc99dcf4314a23840eb16408482431"
+  },
+  "token_config_hash.json": {
+   "changed_by": "9.7",
+   "sha256": "463c28b025a3f2dc0799ba3bedbbd5c670eceb8a97daff2567e8e3523af56e3d"
+  },
+  "token_dispersion.json": {
+   "changed_by": "9.7",
+   "sha256": "54834c4d9f9676730bce00154647e165f2412252d5ceb30898e9026fc2f0ff34"
+  },
+  "token_labels.json": {
+   "changed_by": "9.7",
+   "sha256": "05a90759a4d78f4d2d288e0941a4d16e9bf90c5f6c610d3a495fd84f5744a7a2"
+  },
+  "token_splits.json": {
+   "changed_by": "9.7",
+   "sha256": "666aeb41e33734df8684aa227281485ecbd4d8bc4190c0a8da1dbb4a20ea1361"
+  }
+ },
+ "harness_version": "1"
+}

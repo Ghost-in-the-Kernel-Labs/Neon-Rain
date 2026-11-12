@@ -12,38 +12,33 @@ and Avalanche through one EVM adapter), each holder's sell point, breakpoint and
 launches, feed a non-LLM network giving the probability that the price is now the top or the bottom, and where they
 will come (`vision.md`, `docs/VISION-EVALUATION.md` §10 for Ghost's answers, R-041 to R-047).
 
-- **Phase 8 is done but its tithe pass (8.6):** free routes (R-043), the measurement of one launch (NR-F-12: about
-  45,000 pump.fun launches a day), storage in the R2 bucket `neon-rain-chain` (R-044), the sampled universe
-  (R-045: daily creation windows, about 6,000 launches; a hashed subsample of holders; a fixed age of 7 days).
-- **Phase 9 is built and not yet shipped.** `docs/TOKENHARNESS.md` (TKH-01 to TKH-29 and its Precisions) and
-  `neonrain/tokenharness/` (market, price, targets, split, scoring, trials, synthetic) with 13 test files and the
-  blind mirror (`test/mirror_tkh.py`, `mirror_tkh_scores.py`, written blind, never edited) are on the session branch
-  **`wip-tkh`**, pushed. The mirror agrees with the harness within 1e-12 on two synthetic markets. `main` stops at
-  `4a85ce5`: nothing of the harness's code is on it.
-- **Why it is not on `main`:** the last gate on `wip-tkh` (2026-11-12) left about 123 unexplained mutants: about
-  117 in `synthetic.py` (new), 5 in `scoring.py` (the exact-sum reshape), and one segfault
-  (`synthetic.x_stamped__mutmut_5`). Earlier runs of the full check took 11.5 and 12.9 minutes against its target of
-  10, each beside a worker's tests on four cores; a quiet run has not finished the metric stage yet.
+- **Phase 8 is done:** free routes (R-043), the measurement of one launch (NR-F-12: about 45,000 pump.fun launches a
+  day), storage in the R2 bucket `neon-rain-chain` (R-044), the sampled universe (R-045: daily creation windows,
+  about 6,000 launches; a hashed subsample of holders; a fixed age of 7 days).
+- **Phase 9 is done and on `main`** (`ab28865`): `docs/TOKENHARNESS.md` (TKH-01 to TKH-29 and its Precisions),
+  `neonrain/tokenharness/`, its tests, the blind mirror (`test/mirror_tkh.py`, `mirror_tkh_scores.py`, never edited),
+  and the freeze: `harness/token_goldens/`, `harness_version` "1" (TKH-28). From here a harness change needs every
+  golden identical or a decision (R-002). One strict xfail stays by design: TKH-26 item 7b (NR-F-13).
+- **The tests are three tiers (R-048).** The gate, `scripts/precommit.sh`, is the fast loop (`scripts/fast_loop.sh`),
+  the slow tests, ruff and the metrics, in about two minutes; the medium set at each tithe is empty. Mutation is
+  `scripts/mutation_sweep.sh`, a nightly sweep started by a scheduled task at 08:31 UTC: a survivor it finds is
+  ordinary work, fixed there and shipped through the gate; a worker never runs the sweep to prove a change.
+- **Tithe passes 8 and 9** were done as one pass (`docs/rules/tithe.md`); the coordinator reviews it.
 
 ## The next session, in order
 
-1. **Set up the clone for the session branch.** A fresh clone fetches only `main`. Run
-   `git config --add remote.origin.fetch '+refs/heads/wip-*:refs/remotes/origin/wip-*' && git fetch origin &&
-   git switch wip-tkh`. Then CLAUDE.md's venv. Commit identity: `git config user.name Claude`, `user.email
-   noreply@anthropic.com`, every commit with `--author="Ghost <118085043+ghost-in-the-kernel@users.noreply.github.com>"`.
-2. **Ship phase 9's code** (R-046: save freely on `wip-tkh`, gate only `main`). Run `scripts/precommit.sh` in the
-   background into a scratch file. Hand the survivors to mid-tier workers by module, each in its own worktree
-   branched from `wip-tkh` (the brief of `docs/rules/brief.md`; explanations written to the scratchpad and merged into
-   `docs/MUTATION.md` by the coordinator; four workers cleared 190 survivors this way in J-099). Then gate again with
-   nothing else running. If the full check is still over 10 minutes on a quiet machine, a mid-tier worker speeds it
-   (`docs/MUTATION.md`'s knobs; note that `mutmut run "<module>.*"` was not honoured in a worktree, J-099); the
-   target moves only by Ghost's word. When the gate passes: `git checkout main && git merge --squash wip-tkh &&
-   scripts/commit.sh ...` quoting the `precommit:` line, push at once, and start the next session branch from `main`.
-3. **Close phase 9:** 9.4 and 9.5 (their checks are met by the mirror comparison and the trials code: move them to
-   DONE with the evidence), 9.6 (met but 7b, a strict xfail by design, NR-F-13), 9.7 the freeze (goldens from the
-   synthetic market, `harness/token_goldens/`), 9.8 the tithe pass, and 8.6's.
-4. **Then phase 10** (the universe, the falsifying test T-08, the aggregate probe), on Solana, by R-045's design and
-   R-047: patience first.
+1. **Cold start:** `git fetch origin && git status -sb`, then `CLAUDE.md`'s venv, then branch from `main`
+   (R-046: save freely on a `wip-` branch, gate only `main`). A fresh clone fetches only `main`: add
+   `remote.origin.fetch '+refs/heads/wip-*:refs/remotes/origin/wip-*'` for a session branch. Commit identity: `git
+   config user.name Claude`, `user.email noreply@anthropic.com`, every commit with
+   `--author="Ghost <118085043+ghost-in-the-kernel@users.noreply.github.com>"`.
+2. **Read what the last nightly sweep left** (R-048 (c)) before starting new work; fix its survivors first.
+3. **Phase 10** (`docs/ROADMAP.md` §6; TODO 10.1 on), on Solana, by R-045's design and R-047: **patience first.**
+   10.1 the universe (dead and rugged included; counts by month in `docs/FINDINGS.md`), 10.2 swaps and holdings
+   (`scripts/probe/` grows from the NR-F-12 probe; extracts to the R2 bucket, never to git), 10.3 cost basis, then
+   **10.4, T-08:** write its kill criterion before the run, with the expectation in `docs/RESULTS.md`; NR-F-13 says
+   a null closes time-expressed traits only, and a level trait needs past launches' price paths (a fetch-budget
+   question for Ghost, below). Then 10.5 to 10.7 (aggregate features, T-07; what a top looked like; the tithe pass).
 
 ## Starting a session cold
 
@@ -63,13 +58,14 @@ What this environment is, each measured (NR-F-01, NR-F-12, NR-F-14):
    (history needs BigQuery or a token, NR-F-14); the Cloudflare API, its token injected (R2). `GCP_SA_KEY_JSON` was
    added as an environment variable on 2026-11-12, after this session began: test it with a free BigQuery dry run.
 3. **`pip install` may be refused by the session's policy classifier** (J-004): say so and ask Ghost.
-4. **Four cores.** A gate and a worker's tests at once slow both; the full-check metric is measured on a quiet
+4. **Four cores.** A gate and a worker's tests at once slow both; the gate's minutes are measured on a quiet
    machine.
 
 ## For Ghost: waiting on you
 
 0. **The stop hook** is answered by R-046 (save and push on a session branch); nothing left to teach it.
-1. **Delete the branches `probe-plain` and, once shipped, `wip-tkh`** on GitHub (the proxy refuses deletion).
+1. **Delete the branches `wip-tkh` (shipped) and `probe-plain`** on GitHub (the proxy refuses deletion); also
+   `wip-p9close` once the tithe pass is merged.
 2. **Approve `pip install` if the classifier blocks it.**
 3. **R-022 and R-030 still name models in their Decision text** (R-039 wants tiers): say "reword them by tier".
 4. **After T-08 (not before):** whether to pay for other launches' price paths, about 4 to 5 million Helius credits

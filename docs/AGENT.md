@@ -9,7 +9,7 @@ until a metric is first measured within its target it is "not armed" and not com
 
 - **AGT-01 A clean clone installs from the lockfile and runs the fast loop with no data, no model
   and no network** beyond `pip`. Nothing a test needs is fetched.
-- **AGT-02 The fast loop runs under 40 s** (R-031). Doc tests and unit tests only; the harness on the
+- **AGT-02 The fast loop (`scripts/fast_loop.sh`) runs under 40 s** (R-031). Doc tests and unit tests only; the harness on the
   synthetic market is its own target with its own budget.
 - **AGT-03 Mandatory context stays under 1,400 words** (R-027). `CLAUDE.md` plus whatever an agent must read
   before a task.
@@ -22,7 +22,7 @@ until a metric is first measured within its target it is "not armed" and not com
 - **AGT-06 Every number carries its trials line and its dispersion** (P-07). An agent never reports a
   metric from a run that wrote no line.
 - **AGT-07 The session is the machine.** There is no CI and no local run (R-003);
-  `scripts/precommit.sh` is the gate and the agent runs it, every push, and quotes it. What the machine is: below.
+  `scripts/precommit.sh` is the gate (fast loop, slow tests, ruff, metrics; mutation is the nightly `scripts/mutation_sweep.sh`, R-048) and the agent runs it, every push, and quotes it. What the machine is: below.
 - **AGT-08 Data and artifacts are fetched by hash**, never assumed present and never committed.
 
 ## The machine
@@ -39,16 +39,16 @@ Measured facts, not contract items; a tithe pass re-measures them.
 
 | Metric | Phase 0 target | Measured | Why it matters to the agent |
 | --- | --- | --- | --- |
-| Mandatory context (words) | < 1,400 | 1395 | every task pays it |
-| Fast loop (s) | < 40 | 31.96 | run after every edit |
-| Full check, `precommit.sh` (min) | < 10 | 8.25 | paid before every push while there is no CI |
+| Mandatory context (words) | < 1,400 | 1398 | every task pays it |
+| Fast loop (s) | < 40 | 18.68 | run after every edit |
+| Full check, `precommit.sh` (min) | < 10 | 1.72 | paid before every push while there is no CI |
 | Largest source file (lines) | < 400 | 398 | fits a read without paging |
 | Files a routing row opens | ≤ 5 | 5 | first five reads decide the task |
 | Decisions without `See also` | 0 | 0 | links find what grep misses |
 | Results without a trials line | 0 | 0 | P-07 |
 | Results without dispersion | 0 | 0 | R-014 |
 | Datasets without a manifest line | 0 | 0 | R-006 |
-| Docs lines per source line | < 1.5 | 0.90 | records left out; arms as phases 2 to 4 add source (R-024) |
+| Docs lines per source line | < 1.5 | 0.88 | records left out; arms as phases 2 to 4 add source (R-024) |
 
 ## Re-measuring (a tithe pass, R-012)
 

@@ -36,35 +36,53 @@ The equity direction ended on 2026-11-12 (R-041): phase 4 closed unfinished and 
 (`docs/DONE.md`); phase numbers are never reused, so the on-chain phases are 8 to 17 (`docs/ROADMAP.md` §6, which
 maps them to R-040's O1 to O4). The chains: Solana first, then Ethereum and Avalanche through one EVM adapter.
 
-### 8.6 Tithe pass 8
-
-Plan: `docs/rules/tithe.md`; with `CLAUDE.md`'s rows, this file and `docs/HANDOFF.md` rewritten to the roadmap.
-Check: as the rules say.
 
 ## Phase 9: the crypto harness, adversarially tested and frozen
 
-Nothing that fits anything to data, baseline or model begins until 9.6 passes (R-002). Phase 9 reads no real data,
-so it proceeds while 8.2 and 8.3 wait (R-042); phase 10 waits for phase 8's Check.
+Nothing that fits anything to data, baseline or model begins until 9.6 passes (R-002). Phase 9 read no real data,
+so it ran while 8.2 and 8.3 waited (R-042); phase 8's Check is met, and phase 10 follows 9.8.
 
-### 9.4 Scoring rules
 
-Plan: roadmap 9.4. Check: each rule against a hand-computed case, and against a naive reimplementation (9.6).
+## Phase 10: the universe, the falsifying test and the aggregate probe
 
-### 9.5 The trials file for tokens
+Solana, by R-045's design and R-047: patience first. Nothing here changes the frozen token harness (R-002); each
+trial's expectation is written in `docs/RESULTS.md` before its run.
 
-Plan: roadmap 9.5. Check: a run without its trials line is refused.
+### 10.1 The universe
 
-### 9.6 The synthetic token market and the adversarial tests
+Plan: `docs/ROADMAP.md` §6, 10.1.
+Check: counts by month in `docs/FINDINGS.md`: launched, dead, rugged, alive; the
+share of launches the route could not return is stated (F-17).
 
-Plan: roadmap 9.6, with R-042's additions: at least two chain shapes (sub-second and multi-second cadence,
-same-second ties, a missing timestamp), a launch that migrates from its curve to a pool, and a test that relabels
-heights with the times fixed and requires every score identical.
-Check: every adversarial test red on its break and green on the honest input; T-06 inside its band.
+### 10.2 Swaps and holdings, by raw address
 
-### 9.7 Freeze
+Plan: `docs/ROADMAP.md` §6, 10.2.
+Check: swaps and transfers manifested and stored per 8.3, holdings at any time
+read back by hash.
 
-Plan: roadmap 9.7. Check: goldens from the synthetic market; `scripts/goldens.py` shows every golden identical.
+### 10.3 Cost basis by raw address
 
-### 9.8 Tithe pass 9
+Plan: `docs/ROADMAP.md` §6, 10.3.
+Check: unit tests against hand-built wallets; on real data the supply with
+unknown basis is measured and stated.
 
-Plan: `docs/rules/tithe.md`. Check: as the rules say.
+### 10.4 Does a wallet's own history predict its selling? (T-08)
+
+Plan: `docs/ROADMAP.md` §6, 10.4; R-047, NR-F-13.
+Check: the kill criterion written before the run; the run, its
+trials lines and the expectation set against it. If (b) adds nothing, per-wallet psychology is closed as a finding.
+
+### 10.5 Aggregate features (T-07)
+
+Plan: `docs/ROADMAP.md` §6, 10.5.
+Check: each feature stamped and a glossary term; T-07's expectation written first.
+
+### 10.6 What a top looked like
+
+Plan: `docs/ROADMAP.md` §6, 10.6.
+Check: a measurement on the design slice only, written as a finding.
+
+### 10.7 Tithe pass 10
+
+Plan: `docs/rules/tithe.md`.
+Check: as the rules say.

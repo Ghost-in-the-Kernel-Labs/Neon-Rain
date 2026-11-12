@@ -26,6 +26,7 @@ WAITS = re.compile(r"\b(?:waits? on|asks?|goes to) Ghost\b|\bGhost(?:'s)? (?:cal
 RUNNABLE = re.compile(r"^(?:test|scripts/|\.venv/)")
 # Decision: R-002, R-036, R-038 (frozen or hash-held: a change to one is a contract change)
 PINNED: tuple[str, ...] = ("theGhost.md", "docs/HARNESS.md", "docs/ROADMAP.md", "neonrain/harness/", "harness/goldens/",
+                           "harness/token_goldens/",
                            "test/mirror_har07.py", "test/test_harness_adversarial.py", "requirements.lock", ".claude/")
 
 

@@ -159,7 +159,7 @@ def test_a_layer(path: str, found: str | None) -> None:
 
 
 @pytest.mark.parametrize("pin", ["theGhost.md", "docs/HARNESS.md", "docs/ROADMAP.md", "neonrain/harness/split.py",
-                                 "harness/goldens/a.json", "test/mirror_har07.py", "test/test_harness_adversarial.py",
+                                 "harness/goldens/a.json", "harness/token_goldens/a.json", "test/mirror_har07.py", "test/test_harness_adversarial.py",
                                  "requirements.lock", ".claude/agents/a.md"])
 def test_a_pinned_file(tmp_path: Path, pin: str) -> None:
     found = token_score.facts(f"`{pin}`", "", tmp_path)

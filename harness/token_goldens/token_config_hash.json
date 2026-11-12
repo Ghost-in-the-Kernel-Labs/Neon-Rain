@@ -1,0 +1,45 @@
+{
+ "config": {
+  "data_manifest": {
+   "synthetic": "seed-9006"
+  },
+  "inputs": [],
+  "model": {
+   "hyperparameters": {
+    "old_factor": 0.5,
+    "young_factor": 2.0,
+    "young_within": 86400
+   },
+   "name": "hand-rule"
+  },
+  "split": {
+   "D": 2592000,
+   "E": 86400,
+   "L": 15811200,
+   "k": 5,
+   "min_launches": 3,
+   "min_train": 2592000,
+   "seed": 5,
+   "step": 1209600,
+   "window": null
+  },
+  "target": {
+   "H": 86400,
+   "M": 100.0,
+   "delta": 0.01,
+   "epsilon": 0.05,
+   "grid_early": [
+    60,
+    300,
+    900,
+    1800
+   ],
+   "grid_step": 3600,
+   "m_h": 1e-05,
+   "q_min": 20.0,
+   "w": 0.01
+  }
+ },
+ "harness_version": "1",
+ "hash": "ef9503d05908e444"
+}
