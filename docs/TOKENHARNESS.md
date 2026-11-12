@@ -67,7 +67,10 @@ chain's own name). Amounts are `Float64` in whole tokens or whole quote units, d
   once. A curve's account and a pool's account are `pool`.
 - **quote_usd**: `quote_asset` String, `time` Int64, `usd` Float64 > 0; time strictly ascending per asset. The USD
   price of an asset at second *s* is the `usd` of its last row with `time ≤ s`, undefined before its first row.
-- **observed_until**: an Int64, the last second the data covers; no event or row is later.
+- **observed_until**: an Int64, the last second the data covers: the maximum of the launches' own `observed_until`.
+  Each launch is fetched to a fixed age *A* after creation (R-045, default 7 days), so `launches` carries its own
+  `observed_until` Int64 (≥ `created`); no event of a launch is later than its own, and every rule that reads
+  `observed_until` for a launch (TKH-07, TKH-13's last fold) reads the launch's.
 
 In swaps and in transfers the key is unique within the frame (a swap and its transfer may share one), never null,
 and time is non-decreasing in key per chain (TKH-02). A swap's `venue_id` is one of its launch's venues; its time is
@@ -136,10 +139,10 @@ Every result carries these counts; a run that drops more than 5% of its cells sa
 
 For a cell at *t* and the horizon *H* (seconds; default 86,400, in the config hash; one horizon first, R-041):
 
-- The **top** `U = max P(s)` and the **bottom** `D = min P(s)` over the integer seconds `s ∈ (t, t + H]`. Since
-  `P` steps only at qualifying swaps and at the death, this is the maximum (minimum) of `P_t`, the prices of the
-  qualifying swaps with time in `(t, t + H]` (before the end), and the death price if `t < e ≤ t + H`. So
-  `U ≥ P_t ≥ D ≥ 0`.
+- The **top** `U` is the maximum, and the **bottom** `D` the minimum, of: `P_t`; the price of **every** qualifying
+  swap with time in `(t, t + H]` (all of them, several in one second included: a top is the highest traded price,
+  not the last print of its second); and the death price if `t < e ≤ t + H`. So `U ≥ P_t ≥ D ≥ 0`. (`P(s)` of
+  TKH-06, the last print of a second, gives `P_t` and the selling bins; the extremes read every print.)
 - **Top now** `y_top = 1` when `U ≤ P_t × (1 + ε)`, else 0. **Bottom now** `y_bot = 1` when `D ≥ P_t / (1 + ε)`,
   else 0 (the mirror in log price). ε is in the config hash; the synthetic default is 0.05, and the real-data
   value is chosen on the design slice (Choices).
@@ -261,10 +264,12 @@ is defined), `sell_clim_bot` likewise; and `p̄_h` the mean of `y_h` over traini
 Over a grid cell's *n* test rows with forecast *p* and outcome *y*:
 
 - **Brier** `BS = (1/n) Σ (p − y)²`. **Binary log score** (holder event only) `LS = −(1/n) Σ [y ln p + (1 − y) ln(1 − p)]`.
-- **Reliability**: ten bins `[0, 0.1), …, [0.8, 0.9), [0.9, 1.0]`; per bin its count `n_b`, mean forecast `p̄_b`,
+- **Reliability**: ten bins; a forecast's bin is `bisect.bisect_right([0.1, 0.2, …, 0.9], p)` over those nine
+  double literals (so `[0, 0.1), …, [0.8, 0.9), [0.9, 1.0]`); per bin its count `n_b`, mean forecast `p̄_b`,
   outcome rate `ȳ_b`, reported as the curve; the scalar `REL = (1/n) Σ_b n_b (p̄_b − ȳ_b)²` (Murphy's term).
 - Scored for `p_top_now`, `p_bot_now` (BS, REL) and `p_sell` (BS, LS, REL). Holder cells of launches rugged in the
-  window are scored apart (`_rugged`), not in the main number.
+  window are scored apart by LS only (`LS_holder_rugged`), and are in no other holder number, climatology's `p̄_h`
+  included.
 
 ## TKH-19 The level distributions: log score and ranked probability score · held by `test/test_tkh_scoring.py`, `test/mirror_tkh.py`
 
@@ -319,7 +324,11 @@ and kept) through the equity `append_trial`, unchanged (TKH-29): HAR-09's header
 metric: `BS_top_now`, `BSS_top_now`, `REL_top_now`, the same for `bot_now`; `LS_top_dist`, `LSS_top_dist`,
 `RPS_top_dist`, `RPSS_top_dist`, the same for `bot_dist`; `SE_sell`, `SES_sell`; `BS_holder`, `LS_holder`,
 `LSS_holder`, `REL_holder`, and `LS_holder_rugged`. `note` holds `launches=N; episodes=N; cells=N; holders=N`
-and the dropped counts of TKH-07 and TKH-11, as `name=N` joined by `; `, and any refusal or failure.
+and the counts `dropped_no_price`, `dropped_no_quote`, `dropped_no_holders`, `dropped_dust_holders`,
+`died_in_window`, `rugged_in_window` (holders = holder cells), as `name=N` joined by `; `; `thin_folds=N` when fewer
+than 4 folds (TKH-13); and any refusal or failure. A metric that is undefined has no mean and its note says
+`undefined: <reason>`. A run's lines are checked for conflicts all together before any is written, so a run is
+written whole or not at all.
 
 A run with no trials line is refused by the reporting path: `docs/RESULTS.md` holds no token number without one
 (TODO 9.5's check). A result is **reportable** when it has its lines, both axes, the counts above, the findings it
@@ -479,3 +488,32 @@ Each is a choice the roadmap or a decision left open; the coordinator checks eac
 analogy; T-06's and test 7's bands are measured when 9.6 builds the market, as HAR-12's 0.60 was); the synthetic
 generator's exact constants (TKH-25 fixes its structure and planted truths; its config dataclass, written with
 9.6, becomes part of this document at the freeze); and how an exchange's custody share should be shown in the feed.
+
+## Precisions (2026-11-12, from the builders' and the mirror's questions)
+
+Each settles a reading the text above left open; each binds the code and the mirror alike.
+
+1. **TKH-02:** `running_time(heights: list[int], times: list[int | None]) -> tuple[list[int], int]`.
+2. **TKH-03:** a frame has exactly its columns (an extra one is refused); a column not named as nullable is never
+   null; a label address is unique per (chain, address); every launch has a venue 0 starting at `created`; `end ≥
+   created`; a launch's `end`, its venues' starts and its events are at or before its own `observed_until`. The
+   first offending row is named in sort order: launches and labels by (chain, id); venues by (chain, launch_id,
+   order); swaps and transfers by (chain, time, height, index); quote_usd by (quote_asset, time).
+3. **TKH-04:** "total minted" is the sum of mints strictly earlier than the cell; the `share_*` values are 0 when
+   no address has a positive balance.
+4. **TKH-05:** `check_token_stamps(inputs, lookback=15_811_200)`. A stamp's height and index are both null or both
+   set (one without the other is refused). When a cell breaks both rules, the strict-earlier reason is given. A
+   null height or index prints as `None`; `t − L` prints as its computed integer.
+5. **TKH-07:** the grid is the set of offsets, so an early offset equal to a multiple of *g* makes one cell; a cell
+   with neither price nor quote counts once, as `dropped_no_price`; `died_in_window` and `rugged_in_window` count
+   kept cells whose window holds the end (`t < end ≤ t + H`).
+6. **TKH-10:** a sale that counts nothing (`c = 0`) is in no count, `sales_unpriced` included. TKH-11's sum uses
+   the counted amounts, priced or not.
+7. **The label frames** (what TKH-08 to TKH-11 produce and TKH-16 to TKH-21 read): a cell frame `chain`,
+   `launch_id`, `t`, `created`, `y_top`, `y_bot` (Int64 0/1), `j_star`, `k_star` (Int64), `S_top`, `S_bot`
+   (List[Float64] of length `J + 1`, null in a bin not reached, the whole list null when `Q(t) = 0`),
+   `rugged_in_window` (Boolean); a holder frame `chain`, `launch_id`, `t`, `holder_id`, `y_h` (Int64 0/1),
+   `rugged_in_window`.
+8. **TKH-15:** `fit_from` before `a − L` is refused with `StampRefused`; `None` means the fit read no position.
+9. **TKH-17, TKH-21:** an empty training span raises `ValueError`; a score over no rows is undefined;
+   `min_launches` applies to each frame's own rows (the holder frame's launches are counted apart).

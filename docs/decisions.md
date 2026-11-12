@@ -48,3 +48,4 @@ Written by `python3 -I scripts/decisions_index.py` from `theGhost.md`; do not ed
 | R-042 | The ruling tier's rulings for phase 8 and 9: this repository, waiting items, the token harness's time | in force | method |
 | R-043 | Free routes first, and six months of a holder's history | in force | data |
 | R-044 | Chain extracts live in a Cloudflare R2 bucket, named by content hash | in force | data |
+| R-045 | The sampled universe: daily creation windows, a hashed subsample of holders, a fixed age per launch | in force | data |

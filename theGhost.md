@@ -930,3 +930,30 @@ it is `in force`.
 - **Status:** in force
 - **See also:** R-006, R-016, R-043
 - **subject:** data
+
+### R-045: The sampled universe: daily creation windows, a hashed subsample of holders, a fixed age per launch
+- **Decision:** (a) **Launches:** one fixed-duration creation window a day over the six-month sample (about 64 s,
+  about 33 launches), every launch created inside it taken, the dead and the rugged included; about 6,000 launches.
+  Start seconds are drawn once from a seed written in the manifest, balanced so each hour of the day gets 7 or 8
+  windows, fixed before any fetch; no stratifying on migration (it selects on the future). Even-day windows are
+  fetched first (each half is unbiased). (b) **Holders' histories:** wallets with `sha256(seed:address) % 4 == 0`
+  among the holders of every twentieth window's launches (about 300 launches); for each, its successful transactions
+  counting back from its first buy in the sampled launch, at most 200 and never before *t* − *L*: the cap counts
+  back from the entry, never from today, or what is known before *t* would depend on activity after it. Each wallet
+  carries `history_from` and a `capped` flag; T-08 is reported by stratum, and a null on capped wallets (bots) is
+  not a null. Exits on other launches are known at the wallet's own trade prices only (F-13's path conditioning is
+  own-trade there). (c) **Each launch is fetched to a fixed age** *A* = 7 days after creation (curve and pool), fixed
+  before fetching, never a count cap (a count cuts the hottest launches earliest, which is where the tops are); *A*
+  may be shortened once, from the design slice's signature counts only, before any transaction is fetched. The
+  token harness's `observed_until` is per launch (TKH-03). Sells beyond a rebuilt balance are counted as the share
+  the route could not return (F-17).
+- **Why:** NR-F-12: the universe cannot be fetched whole; 6,000 launches give about 92 per grid cell after the hash
+  groups (`min_launches` 10). Densely sampled windows cannot hold a holder's other positions (6,000 of 8.2 million
+  launches), so histories are fetched per wallet on a subsample chosen by a hash independent of behaviour. Helius's
+  `getTransactionsForAddress` answers on the free tier (0.1 credit a transaction), so the whole design is about
+  0.3 million credits, inside one free month (R-043).
+- **Held by:** docs/TOKENHARNESS.md (TKH-03, TKH-07); the fetch scripts and data/MANIFEST.md of phase 10.
+- **Source:** Claude Fable (the ruling tier), 2026-11-12, under Ghost's delegation (J-097).
+- **Status:** in force
+- **See also:** R-006, R-042, R-043, R-044
+- **subject:** data

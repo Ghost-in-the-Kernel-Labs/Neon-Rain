@@ -13,3 +13,6 @@ __pycache__/
 *.ipynb_checkpoints
 .env
 mutants/
+
+# Agent worktrees are local working copies, never committed (J-097)
+.claude/worktrees/
