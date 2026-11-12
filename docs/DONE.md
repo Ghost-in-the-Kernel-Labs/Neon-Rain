@@ -278,6 +278,17 @@ BigQuery's free tier for Ethereum and Avalanche, Bitquery the fallback whose ter
 Accepted by Ghost as "the free stuff as much as possible" (R-043). Check: the record names the route, the terms'
 date and each clause relied on; Ghost has accepted it. ✓
 
+### 8.2 Reachability — done 2026-11-12 (J-096)
+
+Both routes answer from a session; one launch fetched whole and fifteen counted: NR-F-12. Check: a finding beside
+NR-F-01 with the volume and the time one launch's history cost. ✓
+
+### 8.3 The storage decision — done 2026-11-12 (J-096)
+
+R-044: the R2 bucket `neon-rain-chain` on Ghost's Cloudflare account (free tier), objects named by SHA-256 through
+the Cloudflare API. Check: a decision in force; one object round-tripped by content hash (written, read back with
+the same SHA-256, deleted). ✓
+
 ## Phase 9: the crypto harness
 
 ### 9.1 The contract — done 2026-11-12 (J-095)

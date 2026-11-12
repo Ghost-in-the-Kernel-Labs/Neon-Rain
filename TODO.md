@@ -36,18 +36,6 @@ The equity direction ended on 2026-11-12 (R-041): phase 4 closed unfinished and 
 (`docs/DONE.md`); phase numbers are never reused, so the on-chain phases are 8 to 17 (`docs/ROADMAP.md` §6, which
 maps them to R-040's O1 to O4). The chains: Solana first, then Ethereum and Avalanche through one EVM adapter.
 
-### 8.2 Reachability
-
-Plan: roadmap 8.2: the route's host on Ghost's allowed list; one launch's swaps fetched and counted.
-Both routes answer from a session (Solana's public RPC; Helius with its key, R-043), so nothing waits.
-Check: a finding in `docs/FINDINGS.md` beside NR-F-01, with the volume and the time one launch's history cost.
-
-### 8.3 The storage decision
-
-Plan: roadmap 8.3. Accounts and cost are Ghost's, after 8.2 measures one launch's volume.
-Waits: Ghost, the store and its cost, after 8.2 (2026-11-12).
-Check: a decision in force; one extract round-trips by content hash.
-
 ### 8.4 This repository or a sibling, and the module layout
 
 Plan: roadmap 8.4 and §3.6, as R-042 ruled: this repository; the token modules added to `docs/modules.json`

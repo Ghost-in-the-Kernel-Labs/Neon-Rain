@@ -913,3 +913,20 @@ it is `in force`.
 - **Status:** in force
 - **See also:** R-006, R-041, R-042
 - **subject:** data
+
+### R-044: Chain extracts live in a Cloudflare R2 bucket, named by content hash
+- **Decision:** The token direction's data (extracts: launches, venues, swaps, transfers, labels, quote prices; never
+  parsed transactions, NR-F-12) is stored in the R2 bucket `neon-rain-chain` on Ghost's connected Cloudflare
+  account, inside its free tier (10 GB). Each object is named by its SHA-256 and listed with its hash on
+  `data/MANIFEST.md` (R-006's rule); a session reads and writes it through the Cloudflare API, whose token the
+  session's proxy injects, so no key is in a file. Model weights and the prediction ledger will live there too
+  (roadmap 8.3). Ingestion runs in cloud sessions for the research phases (R-003); where the forward study's
+  schedule runs is decided at phase 16. R-016 stands for the equity archive. Nothing the chain can be read back
+  from enters this repository.
+- **Why:** NR-F-12 sizes a sampled universe as extracts at a few GB; the free tier holds it (R-043), and the
+  account was already connected to the session. A round trip by content hash worked on 2026-11-12.
+- **Held by:** data/MANIFEST.md; the fetch scripts of phase 10.
+- **Source:** Ghost, 2026-11-12: "Yes you may" (to one new bucket, `neon-rain-chain`) (J-096).
+- **Status:** in force
+- **See also:** R-006, R-016, R-043
+- **subject:** data
