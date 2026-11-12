@@ -1,6 +1,7 @@
 """TKH-16 to TKH-21 by hand (R-015d): the model's frames refused, climatology from training, each proper score on a
 case computed by hand, the skills, the min_launches floor, and the memorization flag read on skills only."""
 import math
+import re
 
 import polars as pl
 import pytest
@@ -92,9 +93,10 @@ def test_climatology_clips_the_holder_rate_and_refuses_empty_training() -> None:
     cells, holders = train()
     assert scoring.climatology(Frames(cells, holders.with_columns(pl.lit(0).alias("y_h"))), J).p_sell == 1e-6
     assert scoring.climatology(Frames(cells, holders.with_columns(pl.lit(1).alias("y_h"))), J).p_sell == 1 - 1e-6
-    with pytest.raises(ValueError, match="empty training span"):
+    message = re.escape("an empty training span: climatology needs training cells and holder cells (TKH-17)")
+    with pytest.raises(ValueError, match=f"^{message}$"):
         scoring.climatology(Frames(cells.head(0), holders), J)
-    with pytest.raises(ValueError, match="empty training span"):
+    with pytest.raises(ValueError, match=f"^{message}$"):
         scoring.climatology(Frames(cells, holders.filter(pl.col("rugged_in_window"))), J)
 
 
@@ -207,3 +209,53 @@ def test_the_flag_is_read_on_skills_only_and_a_flagged_skill_does_not_beat_clima
     steady = scoring.dispersions({(f, g): dict.fromkeys(scoring.METRICS, 0.1) for f in (0, 1) for g in (0, 1)})
     assert scoring.beats_climatology(steady["BSS_top_now"])
     assert found["BSS_top_now"].folds.mean == pytest.approx(0.025)
+
+
+def test_a_probability_may_be_exactly_zero_or_one_and_a_selling_share_exactly_one() -> None:
+    cells = model().cells.with_columns(pl.Series("p_top_now", [0.0, 1.0]), pl.Series("p_bot_now", [1.0, 0.0]),
+                                       pl.Series("sell_top", [[0.0, 1.0], [1.0, 0.0]]),
+                                       pl.Series("sell_bot", [[1.0, 1.0], [0.0, 0.0]]))
+    scoring.check_model(Frames(cells, model().holders), held_out(), J)
+
+
+def test_a_missing_key_column_is_refused_naming_the_first_in_key_order() -> None:
+    cells = model().cells
+    assert refused(cells.drop("chain")) == "cell frame: column 'chain' is missing (TKH-16)"
+    assert refused(cells.drop("t", "chain")) == "cell frame: column 'chain' is missing (TKH-16)"
+    assert refused(holders=model().holders.drop("holder_id")) == "holder frame: column 'holder_id' is missing (TKH-16)"
+
+
+def test_the_first_offending_row_in_key_order_is_named_when_several_are_bad() -> None:
+    cells = model().cells.reverse().with_columns(pl.Series("p_top_now", [None, None], dtype=pl.Float64))
+    assert "column 'p_top_now': row ('solana', 'c', 100) is null or out of its range (TKH-16)" in refused(cells)
+
+
+def test_a_score_over_no_row_is_undefined_in_every_form() -> None:
+    nothing = Frames(held_out().cells.head(0), held_out().holders.head(0))
+    found = scoring.raw_scores(nothing, scoring.Forecast([], [], [], [], [], [], []))
+    assert set(found) == set(scoring.METRICS) - set(scoring.SKILL_OF)
+    assert all(value is None for value in found.values())
+    assert scoring.level_log_score([], []) is None and scoring.mean_or_none([]) is None
+    assert scoring.mean_or_none([1.0, 2.0]) == 1.5
+
+
+def test_holder_scores_with_every_holder_cell_rugged_leave_the_kept_scores_undefined() -> None:
+    found = scoring.holder_scores([0.5, 0.25], [1, 0], [True, True])
+    assert found["BS_holder"] is None and found["LS_holder"] is None and found["REL_holder"] is None
+    assert found["LS_holder_rugged"] == pytest.approx(-(math.log(0.5) + math.log(0.75)) / 2)
+
+
+def test_launches_are_counted_by_chain_and_launch_id() -> None:
+    rows = pl.DataFrame({"chain": ["solana", "base", "solana", "solana"], "launch_id": ["a", "a", "b", "a"]})
+    assert scoring.launches_in(rows) == 3
+
+
+def test_a_selling_mean_reads_only_the_bins_up_to_the_reach_and_has_one_entry_per_bin() -> None:
+    found = scoring.sell_means([[0.2, 0.4, 0.9], [0.4, None, 0.9]], [1, 0], 2)
+    assert found == pytest.approx([0.3, 0.4, 0.0])
+
+
+def test_the_flag_is_cleared_to_false_and_zero_is_not_beating_climatology() -> None:
+    found = scoring.dispersions({(f, g): dict.fromkeys(scoring.METRICS, 0.0) for f in (0, 1) for g in (0, 1)})
+    assert found["BS_top_now"].fits_names is False
+    assert found["BSS_top_now"].folds.mean == 0 and not scoring.beats_climatology(found["BSS_top_now"])

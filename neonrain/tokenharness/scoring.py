@@ -74,34 +74,45 @@ class Forecast(NamedTuple):
     p_sell: list[float]
 
 
-def good_vector(column: str, length: int, distribution: bool) -> pl.Expr:
-    """A List[Float64] of `length` finite entries: each > 0 summing to 1 within 1e−9 for a distribution, each in
-    [0, 1] for a selling vector (TKH-16)."""
-    entry = pl.element().is_finite().fill_null(False)
-    entry = entry & (pl.element() > 0) if distribution else entry & (pl.element() >= 0) & (pl.element() <= 1)
+def has_length(column: str, length: int, entry: pl.Expr) -> pl.Expr:
+    """A List[Float64] of `length` entries that all hold by `entry`; a null list does not hold."""
     found = pl.col(column)
-    good = (found.list.len() == length) & found.list.eval(entry).list.all()
-    if distribution:
-        good = good & ((found.list.sum() - 1).abs() <= SUM_TOLERANCE)
-    return good.fill_null(False)
+    return ((found.list.len() == length) & found.list.eval(entry.fill_null(False)).list.all()).fill_null(False)
 
 
-def good_scalar(column: str, strict: bool) -> pl.Expr:
-    """A Float64 probability in [0, 1], or strictly in (0, 1) when `strict` (TKH-16)."""
+def good_distribution(column: str, length: int) -> pl.Expr:
+    """A List[Float64] of `length` finite entries, each > 0, summing to 1 within 1e−9 (TKH-16)."""
+    entry = pl.element().is_finite() & (pl.element() > 0)
+    return has_length(column, length, entry) & ((pl.col(column).list.sum() - 1).abs() <= SUM_TOLERANCE)
+
+
+def good_selling(column: str, length: int) -> pl.Expr:
+    """A List[Float64] of `length` finite entries, each in [0, 1] (TKH-16)."""
+    entry = pl.element().is_finite() & (pl.element() >= 0) & (pl.element() <= 1)
+    return has_length(column, length, entry)
+
+
+def good_probability(column: str) -> pl.Expr:
+    """A finite Float64 in [0, 1] (TKH-16)."""
     value = pl.col(column)
-    inside = (value > 0) & (value < 1) if strict else (value >= 0) & (value <= 1)
-    return (value.is_finite() & inside).fill_null(False)
+    return (value.is_finite() & (value >= 0) & (value <= 1)).fill_null(False)
+
+
+def good_open_probability(column: str) -> pl.Expr:
+    """A finite Float64 strictly inside (0, 1) (TKH-16)."""
+    value = pl.col(column)
+    return (value.is_finite() & (value > 0) & (value < 1)).fill_null(False)
 
 
 def cell_rules(last_bin: int) -> dict[str, tuple[pl.DataType, pl.Expr]]:
     """Each column of the cell frame: its type and the expression that holds for a good value."""
     vector = pl.List(pl.Float64)
-    return {"p_top_now": (pl.Float64(), good_scalar("p_top_now", False)),
-            "p_bot_now": (pl.Float64(), good_scalar("p_bot_now", False)),
-            "top_dist": (vector, good_vector("top_dist", last_bin + 1, True)),
-            "bot_dist": (vector, good_vector("bot_dist", last_bin + 1, True)),
-            "sell_top": (vector, good_vector("sell_top", last_bin + 1, False)),
-            "sell_bot": (vector, good_vector("sell_bot", last_bin + 1, False))}
+    return {"p_top_now": (pl.Float64(), good_probability("p_top_now")),
+            "p_bot_now": (pl.Float64(), good_probability("p_bot_now")),
+            "top_dist": (vector, good_distribution("top_dist", last_bin + 1)),
+            "bot_dist": (vector, good_distribution("bot_dist", last_bin + 1)),
+            "sell_top": (vector, good_selling("sell_top", last_bin + 1)),
+            "sell_bot": (vector, good_selling("sell_bot", last_bin + 1))}
 
 
 def refuse_rows(frame: pl.DataFrame, expected: pl.DataFrame, key: list[str], name: str) -> None:
@@ -137,19 +148,17 @@ def check_frame(frame: pl.DataFrame, expected: pl.DataFrame, rules: dict[str, tu
 def check_model(model: Frames, test: Frames, last_bin: int) -> None:
     """TKH-16 on both frames a model hands for one grid cell."""
     check_frame(model.cells, test.cells, cell_rules(last_bin), "cell")
-    check_frame(model.holders, test.holders, {"p_sell": (pl.Float64(), good_scalar("p_sell", True))}, "holder")
+    check_frame(model.holders, test.holders, {"p_sell": (pl.Float64(), good_open_probability("p_sell"))}, "holder")
 
 
 def sell_means(labels: list[list[float | None] | None], reach: list[int], last_bin: int) -> list[float]:
     """Per bin, the mean of the defined labels (bins j ≤ reach, not null); 0 where none is defined (TKH-17)."""
-    sums = [0.0] * (last_bin + 1)
-    counts = [0] * (last_bin + 1)
+    defined: list[list[float]] = [[] for _ in range(last_bin + 1)]
     for shares, top in zip(labels, reach):
         for j, share in enumerate((shares or [])[: top + 1]):
             if share is not None:
-                sums[j] += share
-                counts[j] += 1
-    return [total / count if count else 0.0 for total, count in zip(sums, counts)]
+                defined[j].append(share)
+    return [sum(found) / len(found) if found else 0.0 for found in defined]
 
 
 def add_one(bins: list[int], last_bin: int) -> list[float]:
