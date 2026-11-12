@@ -78,9 +78,9 @@ Each line is the situation, then the file to read then and not before.
 
 ## Two rules
 
-The maintainer is "Ghost" (GitHub: ghost-in-the-kernel) in every file, comment and commit; commits
-are authored as Ghost (`git config user.name Ghost`, `git config user.email
-118085043+ghost-in-the-kernel@users.noreply.github.com`; an agent keeps its Co-Authored-By line).
+The maintainer is "Ghost" in every file, comment and commit; commits
+are authored by Ghost and committed by Claude (R-041): `git config user.name Claude`, `user.email
+noreply@anthropic.com`, with `--author="Ghost <118085043+ghost-in-the-kernel@users.noreply.github.com>"`; an agent keeps Co-Authored-By.
 **Market data never enters this repository**: prices, news, datasets, anything the data can be read
 back from (a feature cache, a ledger snapshot), or anything under a license that forbids
 redistribution. The engine is trained on it outside the repository; what training and test runs

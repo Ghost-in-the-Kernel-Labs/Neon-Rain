@@ -88,7 +88,7 @@ it is `in force`.
 - **Held by:** `neonrain/targets.py` (one function per horizon, pure); `docs/HARNESS.md` HAR-02;
   `test/test_targets.py` (a known price series yields the hand-computed labels).
 - **Source:** Ghost (the horizons), 2026-10-22; the cross-sectional framing on recommendation.
-- **Status:** in force
+- **Status:** superseded by R-041
 - **See also:** R-002, R-005
 - **subject:** target
 
@@ -138,7 +138,7 @@ it is `in force`.
   what survives."
 - **Held by:** `neonrain/baselines/`; `harness/goldens/baseline_*.json`; `docs/RESULTS.md`.
 - **Source:** Ghost, 2026-10-22.
-- **Status:** in force
+- **Status:** superseded by R-041
 - **See also:** R-002, R-009
 - **subject:** method
 
@@ -164,7 +164,7 @@ it is `in force`.
   a row dated after its story's publish time is refused; a feature built from a future row is caught
   by the adversarial test).
 - **Source:** Ghost, 2026-10-22, with the ledger discipline from Katana R-030.
-- **Status:** in force
+- **Status:** superseded by R-041
 - **See also:** R-002, R-005, R-009
 - **subject:** news
 
@@ -820,6 +820,43 @@ it is `in force`.
   same wallet creates a second token, thats almost certainly a scam."
 - **Held by:** docs/ROADMAP.md (§3.5, §6's on-chain phases).
 - **Source:** Ghost, 2026-11-03.
-- **Status:** in force
+- **Status:** superseded by R-041
 - **See also:** R-002, R-004, R-011, R-013, R-037
+- **subject:** direction
+
+### R-041: The project is the holder-behaviour direction: the probability of a top or a bottom, read from holders' minds
+- **Decision:** Neon Rain is the on-chain direction alone, as `docs/ROADMAP.md` (2026-11-12) plans it in
+  phases 8 to 17 (R-040's O1 to O4). It supersedes R-040, whose order (phase 4 first) it ends, and the equity
+  decisions R-004 (targets), R-007 (the equity baselines) and R-008 (the news scorer). Its parts:
+  - **The equity direction ends.** Phase 4 closes unfinished; phases 5 to 7 and their data agreements are
+    dropped; T-03 to T-05 are closed unrun. The equity code, goldens and results stay, frozen, as the record.
+    `neon-rain-data` and `neon-rain-artifacts` are kept as a frozen archive; R-016 stands for them. Where chain
+    data lives is the roadmap's step 8.3.
+  - **The output:** at each moment, the probability that the current price is the top (and the bottom), and a
+    distribution over the price levels where the top and the bottom will come, over a horizon *H*, first
+    24 hours; a top is where the probability of holders' selling becomes overwhelming, its number fixed from
+    data (10.6). Each prediction is logged before its outcome and scored against both the selling and the price.
+    A non-LLM neural network makes it (R-037's shape, R-009's one-shape rule).
+  - **The inputs:** `docs/VISION-EVALUATION.md` §10, answers 1 to 11, as Ghost gave them: comparables by age
+    since launch, then liquidity, then market capitalization; a weighted set; distributions kept; the median
+    loss exit; average cost per actor, a partial sell above cost confirmed profit-taking, below cost
+    loss-cutting, repeated buying and selling a swing trader; the exclusions; shrinkage to the cohort; a cohort
+    model if a wallet's own history adds nothing.
+  - **The users:** a human trader and an LLM-powered program. The output carries **cohort totals only**;
+    per-wallet thresholds stay inside the model.
+  - **Data and the law:** the chain needs no licence; the access route's terms are read and recorded (D-001's
+    rule, reworded). Ghost: the restructuring cut the need for a lawyer dramatically, if not to nothing; what
+    remains is one question, the rules for a feed others trade on (R-013), asked before the feed is offered to
+    anyone outside (roadmap phase 17).
+  - **A hiring panel sees** a write-up of the method, its results and a real-world accuracy study (phase 16).
+  - **Commits** are authored by Ghost and committed by Claude (`noreply@anthropic.com`).
+- **Why:** Ghost, 2026-11-12: "We can scrap the old data agreements we were going after for the stock stuff.
+  Those are just prices, and honestly, we would have been reinventing the wheel that EVERYONE is already trying
+  to do. Everyone is looking at charts and trying to divine market intent. We are looking at minds." The design
+  answers are his, to the evaluation of `vision.md` (J-092); the three left open there, and the roadmap's
+  defaults, he settled with "I will go with fable on these recommendations".
+- **Held by:** docs/ROADMAP.md; docs/VISION-EVALUATION.md (§10); CLAUDE.md ("Two rules").
+- **Source:** Ghost, 2026-11-12, in session (J-092, J-093).
+- **Status:** in force
+- **See also:** R-002, R-009, R-011, R-013, R-016, R-037, R-040
 - **subject:** direction

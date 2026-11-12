@@ -252,3 +252,6 @@ rules" still says to set `user.name Ghost`, and changes in step 3.
 (recommended) or finishes as the equity record; whether the output is cohort totals only by default, per-wallet
 thresholds internal to the model (recommended, §9 (5)); whether `neon-rain-data` and `neon-rain-artifacts` are kept
 as a frozen archive (recommended).
+
+**Answered the same day:** all three as recommended, with the roadmap's defaults (Ghost: "I will go with fable on
+these recommendations"), and the lawyer's part cut to one question before the feed goes outside (R-041).

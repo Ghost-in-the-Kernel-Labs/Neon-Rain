@@ -7,11 +7,11 @@ Written by `python3 -I scripts/decisions_index.py` from `theGhost.md`; do not ed
 | R-001 | Python 3.12, PyTorch, and the scientific stack | in force | toolchain |
 | R-002 | The harness before the model, and the harness is frozen before the first model trains | in force | method |
 | R-003 | Cloud only, no CI, no local runs, for the foreseeable future | in force | environment |
-| R-004 | Four horizons, cross-sectional, direction and rank, never price | in force | target |
+| R-004 | Four horizons, cross-sectional, direction and rank, never price | superseded by R-041 | target |
 | R-005 | Walk-forward only, purged and embargoed, every trial counted | in force | method |
 | R-006 | Data is regenerated, never committed; its provenance is | in force | data |
-| R-007 | Baselines first, and the tree model is a baseline the network must beat | in force | method |
-| R-008 | News is scored once by a pinned Haiku, into an append-only ledger, point-in-time | in force | news |
+| R-007 | Baselines first, and the tree model is a baseline the network must beat | superseded by R-041 | method |
+| R-008 | News is scored once by a pinned Haiku, into an append-only ledger, point-in-time | superseded by R-041 | news |
 | R-009 | One network until the tabular trunk is proven; its shape is a decision, not a search | in force | model |
 | R-010 | Artifacts (weights, ledger snapshots, feature caches) live in an artifact store, not git | superseded by R-016 | environment |
 | R-011 | Licensing and publication | in force | license |
@@ -43,4 +43,5 @@ Written by `python3 -I scripts/decisions_index.py` from `theGhost.md`; do not ed
 | R-037 | The network's shape is the multilayer perceptron (R-009's decision, phase 4) | in force | network |
 | R-038 | Dependency updates are read before they come in (Suite Builder's posture, 2026-11-01) | in force | supply chain |
 | R-039 | Token posture: the cheapest tier the gate can check, and a coordinator that stays small (Suite Builder, 2026-11-01) | in force | agent environment |
-| R-040 | The project's main direction after phase 4: holder behaviour on public blockchain data | in force | direction |
+| R-040 | The project's main direction after phase 4: holder behaviour on public blockchain data | superseded by R-041 | direction |
+| R-041 | The project is the holder-behaviour direction: the probability of a top or a bottom, read from holders' minds | in force | direction |
