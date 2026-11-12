@@ -74,45 +74,34 @@ class Forecast(NamedTuple):
     p_sell: list[float]
 
 
-def has_length(column: str, length: int, entry: pl.Expr) -> pl.Expr:
-    """A List[Float64] of `length` entries that all hold by `entry`; a null list does not hold."""
+def good_vector(column: str, length: int, distribution: bool) -> pl.Expr:
+    """A List[Float64] of `length` finite entries: each > 0 summing to 1 within 1e−9 for a distribution, each in
+    [0, 1] for a selling vector (TKH-16)."""
+    entry = pl.element().is_finite().fill_null(False)
+    entry = entry & (pl.element() > 0) if distribution else entry & (pl.element() >= 0) & (pl.element() <= 1)
     found = pl.col(column)
-    return ((found.list.len() == length) & found.list.eval(entry.fill_null(False)).list.all()).fill_null(False)
+    good = (found.list.len() == length) & found.list.eval(entry).list.all()
+    if distribution:
+        good = good & ((found.list.sum() - 1).abs() <= SUM_TOLERANCE)
+    return good.fill_null(False)
 
 
-def good_distribution(column: str, length: int) -> pl.Expr:
-    """A List[Float64] of `length` finite entries, each > 0, summing to 1 within 1e−9 (TKH-16)."""
-    entry = pl.element().is_finite() & (pl.element() > 0)
-    return has_length(column, length, entry) & ((pl.col(column).list.sum() - 1).abs() <= SUM_TOLERANCE)
-
-
-def good_selling(column: str, length: int) -> pl.Expr:
-    """A List[Float64] of `length` finite entries, each in [0, 1] (TKH-16)."""
-    entry = pl.element().is_finite() & (pl.element() >= 0) & (pl.element() <= 1)
-    return has_length(column, length, entry)
-
-
-def good_probability(column: str) -> pl.Expr:
-    """A finite Float64 in [0, 1] (TKH-16)."""
+def good_scalar(column: str, strict: bool) -> pl.Expr:
+    """A Float64 probability in [0, 1], or strictly in (0, 1) when `strict` (TKH-16)."""
     value = pl.col(column)
-    return (value.is_finite() & (value >= 0) & (value <= 1)).fill_null(False)
-
-
-def good_open_probability(column: str) -> pl.Expr:
-    """A finite Float64 strictly inside (0, 1) (TKH-16)."""
-    value = pl.col(column)
-    return (value.is_finite() & (value > 0) & (value < 1)).fill_null(False)
+    inside = (value > 0) & (value < 1) if strict else (value >= 0) & (value <= 1)
+    return (value.is_finite() & inside).fill_null(False)
 
 
 def cell_rules(last_bin: int) -> dict[str, tuple[pl.DataType, pl.Expr]]:
     """Each column of the cell frame: its type and the expression that holds for a good value."""
     vector = pl.List(pl.Float64)
-    return {"p_top_now": (pl.Float64(), good_probability("p_top_now")),
-            "p_bot_now": (pl.Float64(), good_probability("p_bot_now")),
-            "top_dist": (vector, good_distribution("top_dist", last_bin + 1)),
-            "bot_dist": (vector, good_distribution("bot_dist", last_bin + 1)),
-            "sell_top": (vector, good_selling("sell_top", last_bin + 1)),
-            "sell_bot": (vector, good_selling("sell_bot", last_bin + 1))}
+    return {"p_top_now": (pl.Float64(), good_scalar("p_top_now", False)),
+            "p_bot_now": (pl.Float64(), good_scalar("p_bot_now", False)),
+            "top_dist": (vector, good_vector("top_dist", last_bin + 1, True)),
+            "bot_dist": (vector, good_vector("bot_dist", last_bin + 1, True)),
+            "sell_top": (vector, good_vector("sell_top", last_bin + 1, False)),
+            "sell_bot": (vector, good_vector("sell_bot", last_bin + 1, False))}
 
 
 def refuse_rows(frame: pl.DataFrame, expected: pl.DataFrame, key: list[str], name: str) -> None:
@@ -148,17 +137,17 @@ def check_frame(frame: pl.DataFrame, expected: pl.DataFrame, rules: dict[str, tu
 def check_model(model: Frames, test: Frames, last_bin: int) -> None:
     """TKH-16 on both frames a model hands for one grid cell."""
     check_frame(model.cells, test.cells, cell_rules(last_bin), "cell")
-    check_frame(model.holders, test.holders, {"p_sell": (pl.Float64(), good_open_probability("p_sell"))}, "holder")
+    check_frame(model.holders, test.holders, {"p_sell": (pl.Float64(), good_scalar("p_sell", True))}, "holder")
 
 
 def sell_means(labels: list[list[float | None] | None], reach: list[int], last_bin: int) -> list[float]:
     """Per bin, the mean of the defined labels (bins j ≤ reach, not null); 0 where none is defined (TKH-17)."""
-    defined: list[list[float]] = [[] for _ in range(last_bin + 1)]
+    found: list[list[float]] = [[] for _ in range(last_bin + 1)]
     for shares, top in zip(labels, reach):
         for j, share in enumerate((shares or [])[: top + 1]):
             if share is not None:
-                defined[j].append(share)
-    return [sum(found) / len(found) if found else 0.0 for found in defined]
+                found[j].append(share)
+    return [math.fsum(values) / len(values) if values else 0.0 for values in found]
 
 
 def add_one(bins: list[int], last_bin: int) -> list[float]:
@@ -187,12 +176,12 @@ def climatology(train: Frames, last_bin: int) -> Climatology:
 
 def brier(p: list[float], y: list[int]) -> float | None:
     """BS = (1/n) Σ (p − y)²; undefined over no row (TKH-18)."""
-    return sum((pi - yi) ** 2 for pi, yi in zip(p, y)) / len(p) if p else None
+    return math.fsum((pi - yi) ** 2 for pi, yi in zip(p, y)) / len(p) if p else None
 
 
 def log_score(p: list[float], y: list[int]) -> float | None:
     """LS = −(1/n) Σ [y ln p + (1 − y) ln(1 − p)]; undefined over no row (TKH-18)."""
-    return -sum(math.log(pi) if yi else math.log(1 - pi) for pi, yi in zip(p, y)) / len(p) if p else None
+    return -math.fsum(math.log(pi) if yi else math.log(1 - pi) for pi, yi in zip(p, y)) / len(p) if p else None
 
 
 # Decision: TKH-18 (ten bins, the last closed at 1; REL is Murphy's term)
@@ -206,14 +195,14 @@ def reliability(p: list[float], y: list[int]) -> Reliability | None:
     curve: list[tuple[int, float | None, float | None]] = []
     for found in members:
         n = len(found)
-        curve.append((n, sum(f[0] for f in found) / n if n else None, sum(f[1] for f in found) / n if n else None))
-    rel = sum(n * (mean - rate) ** 2 for n, mean, rate in curve if n) / len(p)
+        curve.append((n, math.fsum(f[0] for f in found) / n if n else None, math.fsum(f[1] for f in found) / n if n else None))
+    rel = math.fsum(n * (mean - rate) ** 2 for n, mean, rate in curve if n) / len(p)
     return Reliability(curve, rel)
 
 
 def level_log_score(q: list[list[float]], realized: list[int]) -> float | None:
     """The mean of −ln q[r] over rows (TKH-19)."""
-    return sum(-math.log(row[r]) for row, r in zip(q, realized)) / len(q) if q else None
+    return math.fsum(-math.log(row[r]) for row, r in zip(q, realized)) / len(q) if q else None
 
 
 # Decision: TKH-19 (RPS over the J + 1 ordered bins, not divided by J)
@@ -221,13 +210,13 @@ def ranked_probability_score(q: list[list[float]], realized: list[int]) -> float
     """The mean over rows of Σ_m (F_m − O_m)², F the running sum of q and O_m = 1 when m ≥ r."""
     if not q:
         return None
-    total = 0.0
+    terms = []
     for row, r in zip(q, realized):
-        running = 0.0
+        running = 0.0  # F_m, the running sum as TKH-19 writes it; the sum of the squares is exactly rounded
         for m, entry in enumerate(row):
             running += entry
-            total += (running - (1.0 if m >= r else 0.0)) ** 2
-    return total / len(q)
+            terms.append((running - (1.0 if m >= r else 0.0)) ** 2)
+    return math.fsum(terms) / len(q)
 
 
 def squared_errors(forecast: list[list[float]], labels: list[list[float | None] | None], reach: list[int]) -> list[float]:
@@ -238,7 +227,7 @@ def squared_errors(forecast: list[list[float]], labels: list[list[float | None] 
 
 def mean_or_none(values: list[float]) -> float | None:
     """The mean of the values; undefined over none."""
-    return sum(values) / len(values) if values else None
+    return math.fsum(values) / len(values) if values else None
 
 
 def model_forecast(model: Frames) -> Forecast:
