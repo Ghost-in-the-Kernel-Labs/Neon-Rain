@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The mutation stage of the old gate (R-015a, R-024 c), run nightly: every line the tests are trusted to hold, every
-# survivor explained in docs/MUTATION.md or refused, a stale explanation refused. Last line starts "mutation:".
+# survivor explained in docs/MUTATION.md or refused, a stale explanation reported (not refused). Last line starts "mutation:".
 set -uo pipefail
 cd "$(dirname "$0")/.."
 bin=.venv/bin
