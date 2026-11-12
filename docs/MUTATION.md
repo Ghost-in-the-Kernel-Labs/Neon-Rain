@@ -10,13 +10,24 @@ mutmut runs only the tests that reached the mutated function (its stats run), ch
 when only the tests change. A slow check is a dear test reached by many mutants, not selection.
 
 What the full check costs, and the knobs (R-024 c): a mutant is one `pytest.main` in a fork of a warmed process,
-so a per-run cost is paid 3,896 times. `test/conftest.py` freezes the warmed heap (`gc.freeze()`) at the start of a
+so a per-run cost is paid 11,591 times. `test/conftest.py` freezes the warmed heap (`gc.freeze()`) at the start of a
 run under mutmut, because pytest's unraisable-exception plugin calls `gc.collect()` twice per run and each call walked
 that heap for about 85 ms. `mutmut run "<module>.*"` runs one module's mutants in seconds, and
 `mutmut results | grep <module>` lists its survivors. Two more costs taken out of the run (J-053): `test/conftest.py` asks
 `importlib.metadata` for the installed packages once, at import, so the warm-up pays the 0.2 s walk and no forked mutant does
 (it was the cost of every `supply_chain` mutant); and `pytest_add_cli_args = ["-p", "no:cacheprovider"]` leaves the cache
 plugin off, since it wrote `.pytest_cache` in every failing run.
+
+Plugins tried and left on (TODO 9): one `pytest.main` of a one-test file, 100 rounds interleaved in a warmed, frozen
+process, median 37.7 ms with only the cache plugin off; each of doctest, pastebin, junitxml, stepwise, setuponly and
+setupplan, logging, faulthandler, legacypath, warnings, threadexception took off it 0.1 to 1.5 ms (unraisableexception
+2.2 ms, but it is the plugin that catches a mutant's leaked exception), all the safe ones together 1.5 ms: 17 s over 11,591
+mutants and four workers, about 4 s of wall clock, inside the run-to-run noise. No `-p no:` beyond the cache plugin is in
+`pytest_add_cli_args`; `-p no:terminal` breaks the stats run. The tokenharness mutants, profiled once with the hook above
+on `neonrain.tokenharness.synthetic.*` (968 mutants, 225 s of tests, 97 % of it in eight tests that each build or label a
+market the mutant changed: the biased-universe test 3.3 s a run, two mirror price paths 4 s, the layout checks of three
+seeds 0.4 to 0.9 s, one seed's byte-identity 0.9 s), paid no fixture needlessly: each of those builds is the object the
+assertion reads, and a cache shared across test files would credit `build` to one test only (4039c4a).
 
 Three more costs taken out (R-024 c): (1) mutmut times a test's call only, so a test whose cost was a module fixture
 (a market, three whole evaluations) looked free, ran first and paid that fixture in every mutant that reached it, about half of
