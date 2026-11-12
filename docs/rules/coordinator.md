@@ -11,12 +11,22 @@ commit. The coordinator is the most expensive context in the project; these rule
 - **Each item is scored first** (`.venv/bin/python scripts/token_score.py`) and goes to the cheapest tier its score
   allows, briefed with `docs/rules/brief.md`'s template and its tier's stop limits. Mechanical loops (run the gate,
   read the failure, fix, run again) go to the mid tier; the coordinator returns for the decision a loop cannot make.
-- **The gate runs before a commit, never after** (Ghost, 2026-11-05): `scripts/precommit.sh` on the working tree,
-  then the commit, its `precommit:` line quoted. Nothing re-runs the gate on a commit already made: a hook that
-  re-prompts the coordinator after each commit leaks tokens with every commit (other projects met it).
-- **Workers in parallel are gated together.** Workers on different areas at once each keep their work uncommitted
-  on their own branch or worktree; their work is combined, and only when one gate run on the combined code passes
-  is it committed and pushed. A red combined run is a mid-tier loop, then a decision.
+- **Save freely, gate only `main`** (R-046, from Suite Builder's advice of 2026-11-12). Work is saved to a session
+  branch (`wip-<topic>`) with a plain commit and push as often as wanted; nothing there is released. The gate,
+  `scripts/precommit.sh`, runs on the session branch with its tree committed and clean, in the background, its
+  output in a scratch file. When it passes, `main` takes the same tree in one step and is pushed at once: `git
+  checkout main && git merge --squash <branch> && scripts/commit.sh ... && git push`, the commit quoting the gate's
+  `precommit:` line. `main` is never ahead of origin across a turn, and a squash keeps R-012's count to what ships.
+  A new session branch starts from `main` after each ship.
+- **When the end-of-turn hook asks you to commit and push, do it: that is the answer** (R-046). On a session branch
+  it costs nothing; arguing with it costs a turn each time it fires.
+- **Commit identity:** author Ghost, committer Claude (R-041): `git config user.name Claude`, `user.email
+  noreply@anthropic.com`, every commit with `--author="Ghost <118085043+ghost-in-the-kernel@users.noreply.github.com>"`.
+  A merge, cherry-pick or `--continue` writes a commit too, and takes the same.
+- **Workers in parallel are gated together.** Each worker has its own git worktree (never the coordinator's
+  checkout; `.claude/worktrees/` is ignored), branched from the session branch; their work is combined on the session
+  branch and gated once. Their scratch output goes to the scratchpad, never into the repository. A red combined run is
+  a mid-tier loop, then a decision.
 - **Silence while waiting.** A long run is waited on by a background wait that wakes the coordinator; no turn to say
   it is still running. **No turn without a decision:** a log is grepped for `FAILED`, `Error`, `refused`,
   `unexplained`, not read; a file is read in the part needed.

@@ -101,3 +101,6 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-095 | Free routes, six months of history, and the token harness's contract | decision | `J-091-100.md:66` |
 | J-096 | One launch measured; the universe must be sampled; storage on R2 | measurement | `J-091-100.md:76` |
 | J-097 | The sample designed; the contract made precise by its builders; worktree pointers committed by mistake | failure-caught | `J-091-100.md:86` |
+| J-098 | The token harness's first code: market, price, targets, splits, scoring, trials, and the blind mirror | decision | `J-091-100.md:97` |
+| J-099 | The mutants killed, the synthetic market built, and T-08's rehearsal failing for a reason worth knowing | failure-caught | `J-091-100.md:107` |
+| J-100 | Session end: the harness on a session branch, the plan for the next session | deferred | `J-091-100.md:117` |

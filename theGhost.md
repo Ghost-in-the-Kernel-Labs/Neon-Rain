@@ -957,3 +957,32 @@ it is `in force`.
 - **Status:** in force
 - **See also:** R-006, R-042, R-043, R-044
 - **subject:** data
+
+### R-046: Save freely on a session branch; only `main` is gated; the end-of-turn hook is answered by a push
+- **Decision:** Work is saved to a session branch with plain commits, pushed as often as wanted. The gate runs on the
+  session branch's committed tree; when it passes, `main` takes that tree by a squash commit through
+  `scripts/commit.sh` and is pushed in the same step, so `main` is never ahead of origin across a turn. When the
+  end-of-turn hook asks for a commit and a push, the agent does it. Workers use their own worktrees, their scratch
+  output outside the repository. Commits are authored by Ghost and committed by Claude (R-041).
+- **Why:** Ghost brought Suite Builder's advice packet of 2026-11-12: the hook fires on a dirty tree, an unpushed
+  branch or a `main` ahead of origin, and each firing costs a turn; holding work uncommitted while an eight-minute
+  gate ran made it fire on every turn of this session. This supersedes the 2026-11-05 rule "the gate runs before a
+  commit" only in where commits go: nothing reaches `main` ungated.
+- **Held by:** docs/rules/coordinator.md.
+- **Source:** Ghost, 2026-11-12, the advice packet pasted into the session (J-099).
+- **Status:** in force
+- **See also:** R-012, R-039, R-041
+- **subject:** agent environment
+
+### R-047: T-08 tests the patience trait first, on the free routes; level traits wait for its answer
+- **Decision:** Phase 10's T-08 runs on R-045's free design and tests the time-expressed trait (patience: whether a
+  holder sells within *H*), which the synthetic rehearsal recovers from own-trade information (TKH-26 item 7). The
+  level traits (sell point, breakpoint), which need other launches' price paths (NR-F-13; item 7b fails without
+  them), are fetched only if T-08 shows something, and then by a paid month (about 4 to 5 million Helius credits)
+  or over several free months, Ghost's call then.
+- **Why:** Ghost, 2026-11-12: "lets go with 3": the cheapest test first, and money only after a signal.
+- **Held by:** docs/ROADMAP.md 10.4; docs/HANDOFF.md ("For Ghost" 4); test/test_tkh_traits.py (items 7, 7b).
+- **Source:** Ghost, 2026-11-12, in session (J-100).
+- **Status:** in force
+- **See also:** R-043, R-045, R-046
+- **subject:** data
