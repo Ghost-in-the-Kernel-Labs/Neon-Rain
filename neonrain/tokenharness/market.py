@@ -6,6 +6,7 @@ layout (TKH-03); `holdings` gives balances and the held supply at a cell (TKH-04
 input whose stamp is not strictly earlier than its cell, or reaches behind the lookback (TKH-05, TKH-15).
 Pure functions of their arguments: no clock, no network.
 """
+from bisect import bisect_right
 from typing import NamedTuple
 
 import polars as pl
@@ -33,6 +34,10 @@ NULLABLE = {"launches": ("end",), "transfers": ("from_id", "to_id")}
 ORDER = {"launches": ["chain", "launch_id"], "venues": ["chain", "launch_id", "order"],
          "swaps": ["chain", "time", "height", "index"], "transfers": ["chain", "time", "height", "index"],
          "labels": ["chain", "address"], "quote_usd": ["quote_asset", "time"]}
+# The order each frame's rules read it in: a row's neighbour is the previous row of this order (time rules on a chain's
+# key, venues by order); no join or reader relies on a frame's own row order.
+KEY = {"venues": ["chain", "launch_id", "order"], "swaps": ["chain", "height", "index"],
+       "transfers": ["chain", "height", "index"]}
 STAMPS = ("_stamp_time", "_stamp_height", "_stamp_index", "_stamp_from")
 INPUT_KEYS = {"chain": STRING, "launch_id": STRING, "t": INT}
 
@@ -61,8 +66,10 @@ class Holdings(NamedTuple):
 def strictly_earlier(s: int, sigma: tuple[str, int, int] | None, t: int, kappa: tuple[str, int, int] | None) -> bool:
     """Whether the stamp (s, σ) is strictly earlier than the cell (t, κ); σ None is another chain's data (no key),
     κ None is ⊤, after every key of second t (a grid cell): then the rule is s ≤ t."""
-    if s != t:
-        return s < t
+    if s < t:
+        return True
+    if s > t:
+        return False
     if kappa is None:
         return True
     if sigma is None or sigma[0] != kappa[0]:
@@ -107,6 +114,7 @@ def check_layout(name: str, frame: pl.DataFrame, schema: dict[str, type[pl.DataT
 
 def first_bad(name: str, frame: pl.DataFrame, rules: list[tuple[pl.Expr, str]]) -> None:
     """Refuse the frame at the first rule some row breaks, naming that rule's first row in the frame's order."""
+    frame = frame.sort(KEY[name]) if name in KEY else frame
     for broken, reason in rules:
         bad = frame.filter(broken)
         if bad.height:
@@ -128,7 +136,7 @@ def with_launch(frame: pl.DataFrame, launches: pl.DataFrame) -> pl.DataFrame:
     """The frame with its launch's created, end and observed_until (prefixed launch_), null for no such launch."""
     own = launches.select("chain", "launch_id", *[pl.col(c).alias(f"launch_{c}") for c in
                                                   ("created", "end", "observed_until")])
-    return frame.join(own, on=["chain", "launch_id"], how="left", maintain_order="left")
+    return frame.join(own, on=["chain", "launch_id"], how="left")
 
 
 # Decision: TKH-03 (the launches: end null exactly when alive, each at or before its own observed_until)
@@ -149,7 +157,7 @@ def check_launches(launches: pl.DataFrame) -> None:
 def check_venues(venues: pl.DataFrame, launches: pl.DataFrame) -> None:
     """The venues frame's layout and rules, and every launch with a venue 0 (TKH-03, precision 2)."""
     check_layout("venues", venues, VENUES)
-    keyed = with_launch(venues, launches).sort("chain", "launch_id", "order")
+    keyed = with_launch(venues, launches)
     group = ["chain", "launch_id"]
     first_bad("venues", keyed, [
         lower_chain(), (pl.col("launch_created").is_null(), "the launch is not in launches"),
@@ -165,7 +173,7 @@ def check_venues(venues: pl.DataFrame, launches: pl.DataFrame) -> None:
     first_bad("launches", launches.join(first, on=["chain", "launch_id"], how="anti"), [(pl.lit(True), "no venue 0")])
 
 
-def event_rules(keyed: pl.DataFrame) -> list[tuple[pl.Expr, str]]:
+def event_rules() -> list[tuple[pl.Expr, str]]:
     """The rules swaps and transfers share (TKH-03): a launch, a unique key, time non-decreasing in key per chain."""
     return [
         lower_chain(), (pl.col("launch_created").is_null(), "the launch is not in launches"),
@@ -179,10 +187,10 @@ def event_rules(keyed: pl.DataFrame) -> list[tuple[pl.Expr, str]]:
 def check_swaps(swaps: pl.DataFrame, venues: pl.DataFrame, launches: pl.DataFrame) -> None:
     """The swaps frame's layout and rules (TKH-03)."""
     check_layout("swaps", swaps, SWAPS)
-    keyed = with_launch(swaps, launches).sort("chain", "height", "index")
+    keyed = with_launch(swaps, launches)
     own = venues.select("chain", "launch_id", "venue_id", pl.lit(True).alias("venue_known"))
-    keyed = keyed.join(own, on=["chain", "launch_id", "venue_id"], how="left", maintain_order="left")
-    first_bad("swaps", keyed, event_rules(keyed) + [
+    keyed = keyed.join(own, on=["chain", "launch_id", "venue_id"], how="left")
+    first_bad("swaps", keyed, event_rules() + [
         (~pl.col("side").is_in(["buy", "sell"]), "side is not buy or sell"),
         (~(pl.col("token_amount") > 0), "token_amount is not above 0"),
         (~(pl.col("quote_amount") > 0), "quote_amount is not above 0"),
@@ -195,8 +203,8 @@ def check_swaps(swaps: pl.DataFrame, venues: pl.DataFrame, launches: pl.DataFram
 def check_transfers(transfers: pl.DataFrame, launches: pl.DataFrame) -> None:
     """The transfers frame's layout and rules (TKH-03)."""
     check_layout("transfers", transfers, TRANSFERS)
-    keyed = with_launch(transfers, launches).sort("chain", "height", "index")
-    first_bad("transfers", keyed, event_rules(keyed) + [(~(pl.col("amount") > 0), "amount is not above 0")])
+    keyed = with_launch(transfers, launches)
+    first_bad("transfers", keyed, event_rules() + [(~(pl.col("amount") > 0), "amount is not above 0")])
 
 
 def check_labels_and_quotes(labels: pl.DataFrame, quote_usd: pl.DataFrame, observed_until: int) -> None:
@@ -253,9 +261,10 @@ class Ledger:
 
     def at(self, t: int, labels: dict[str, str], where: str) -> Holdings:
         """Holdings at the grid cell (t, ⊤): every transfer with time ≤ t taken; t never below the last call's."""
-        while self.next < len(self.rows) and self.rows[self.next][0] <= t:
-            self.take(self.rows[self.next])
-            self.next += 1
+        end = bisect_right(self.rows, t, key=lambda row: row[0])
+        for row in self.rows[self.next:end]:
+            self.take(row)
+        self.next = end
         return settle(self.balances, self.minted, labels, f"{where} at {t}")
 
 
@@ -299,11 +308,8 @@ def holdings(market: TokenMarket, chain: str, launch_id: str, t: int, kappa: tup
     of the launch's chain, so a transfer counts when its place is strictly earlier (TKH-01)."""
     mine = market.transfers.filter((pl.col("chain") == chain) & (pl.col("launch_id") == launch_id))
     cell = None if kappa is None else (chain, *kappa)
-    ledger = Ledger([])
-    for row in transfer_rows(mine):
-        if strictly_earlier(row[0], (chain, row[1], row[2]), t, cell):
-            ledger.take(row)
-    return settle(ledger.balances, ledger.minted, chain_labels(market.labels, chain), f"{chain}:{launch_id} at {t}")
+    before = [row for row in transfer_rows(mine) if strictly_earlier(row[0], (chain, row[1], row[2]), t, cell)]
+    return Ledger(before).at(t, chain_labels(market.labels, chain), f"{chain}:{launch_id}")
 
 
 def stamp_columns(inputs: pl.DataFrame) -> list[str]:
