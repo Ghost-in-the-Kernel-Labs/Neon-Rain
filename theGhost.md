@@ -1009,3 +1009,79 @@ it is `in force`.
 - **Status:** in force
 - **See also:** R-015, R-024 (its (c) is replaced by this), R-046, R-012
 - **subject:** agent environment
+
+### R-049: A pump.fun launch's end: dead or alive at its fixed age; rugs are a separate extract
+- **Decision:** (a) On pump.fun `end_kind` is never `rugged` (TKH-06's death price 0, "no holder can sell", cannot
+  happen: the curve has no liquidity provider, and at migration the pool's LP tokens are burned); the month counts
+  of 10.1 say "rugged 0 by construction". (b) **dead**: no qualifying swap (TKH-06: the active venue, at least
+  `q_min`) in the last *H* = 86,400 s before the launch's own `observed_until`, or none ever; `end` is the time of its
+  last swap of any size or venue (`created` if none), since TKH-03 refuses a swap after `end`; the death price is the
+  last qualifying price. **alive**: a qualifying swap in those last 86,400 s, `end` null: alive at age *A*. (c) The
+  roadmap's rug label is its own extract `rugs` outside the TokenMarket frames: `chain`, `launch_id`, `rug_time`,
+  `detected`, `kind` in {`collapse`, `insider_dump`}, `insider` Boolean. `collapse`: a qualifying print at *r* at or
+  below 0.10 × the highest qualifying print in `[r − 3600, r]`. `insider_dump`: within 300 s the insider set sells at
+  least 20% of the held supply `Q` (TKH-04) at the window's start and the price falls at least 50% across it. Both
+  only when not recovered: no qualifying print at or above half the pre-fall peak in `(r, min(r + H,
+  observed_until)]`. `rug_time` is the peak print's time, `detected` is *r*; `insider` is true when the insider set
+  sold at least half the tokens sold between them. The **insider set**: the creator, every wallet buying in the create
+  transaction, and every wallet receiving the token by a non-swap transfer from a member (closure; labelled addresses
+  excluded); wallets linked only by SOL funding wait for phase 12. (d) As an input, a rug is stamped `detected + H`;
+  `end` and `end_kind` are stamped at `observed_until`, so TKH-05 refuses them as inputs. (e) The thresholds (3,600 s,
+  90%; 300 s, 20%, 50%; one half) may be changed once, from design-slice counts only (TKH-13), and only if a kind
+  fires on under 1% or over 50% of design-slice launches. A PumpSwap `withdraw` removing at least half a pool's quote
+  reserve is counted, and its first occurrence returns to the ruling tier.
+- **Why:** ROADMAP 10.1 asks for a clean rug label, answer 4 keeps exits from rugs apart, and phase 13 is scored
+  against it; but a pump.fun holder can always sell, so a death price of 0 would be false and would break TKH-03 (trade
+  goes on after a dump). The curve's price range is narrow, so the creator's dump needs its own supply-based clause.
+  The frozen harness and its goldens are untouched.
+- **Held by:** the 10.1 labeller (`neonrain/chain/`), its tests; `docs/FINDINGS.md`'s 10.1 counts.
+- **Source:** Claude Fable (the ruling tier), 2026-11-13, under Ghost's delegation (J-102); pump.fun's public program
+  documentation on migration (LP tokens burned).
+- **Status:** in force
+- **See also:** R-045, R-047, TKH-03, TKH-06
+- **subject:** data
+
+### R-050: SOL's USD series is read on chain, from Orca's SOL/USDC pool, every 300 s
+- **Decision:** `quote_usd` for SOL comes from the swaps of Orca's SOL/USDC Whirlpool
+  `Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE`, through Helius `getTransactionsForAddress` (succeeded, ascending,
+  `blockTime` filter): the price is |ΔUSDC| / |ΔSOL| of the pool's own token balances in one transaction. On a grid of
+  300 s from `T0 − 600` to the largest `observed_until`, for each grid second the first transaction at or after it
+  (limit 5, within 300 s) whose two deltas have opposite signs and |ΔUSDC| ≥ 100; the row's `time` is that swap's own
+  `blockTime`, rows deduplicated to strictly ascending time. If the first 200 requests cost more than 2 credits each,
+  the grid is 900 s, decided on cost alone before the bulk fetch. USDC is taken as USD and the pool's fee (under
+  0.05%) is inside the price; both are stated in the manifest. Stored as one R2 object by SHA-256 with a
+  `data/MANIFEST.md` row (pool, grid, rule, rows, largest gap) and a section in `docs/ACCESS-ROUTES.md`; nothing in
+  git. Each venue's `quote_asset` is its quote mint; only wrapped SOL has `quote_usd` rows, so a launch quoted in
+  another pump coin (pump.fun's `create_v2` allows one) has no price and is counted (`dropped_no_quote`), its share
+  stated in the 10.1 counts.
+- **Why:** The route works (2026-05-06 00:00:00 UTC: 86.2805 against Binance's 86.28 for that minute) and is chain
+  data, which needs no licence (R-041), on a route accepted by R-043. Binance's Vision Dataset Terms (v1.0,
+  2026-08-26) license its data CC BY-NC-SA 4.0 and extend to models and derived indicators, excluding commercial use
+  and signal distribution: a licence that would follow the models to phase 17. Kraken has no six-month minute
+  history from here; CoinGecko answered 429. A 300 s step of SOL is about 0.2%, against ε of at least 1%.
+- **Held by:** the quote fetcher (`scripts/chain/`), `data/MANIFEST.md`, `docs/ACCESS-ROUTES.md`.
+- **Source:** Claude Fable (the ruling tier), 2026-11-13, under Ghost's delegation (J-102).
+- **Status:** in force
+- **See also:** R-041, R-043, R-044, TKH-03, TKH-06
+- **subject:** data
+
+### R-051: T-08's kill criterion, written before the run
+- **Decision:** T-08 is judged by the section "T-08" of `docs/RESULTS.md`, written 2026-11-13 before any run: models
+  (a) `pooled_hazard` and (b) `own_history` as the rehearsal's (TKH-26 item 7); a wallet scored with at least 3 past
+  positions; strata uncapped (the criterion), capped and all; the stratum of holder cells with (a)'s probability in
+  [0.05, 0.95]; per (fold, group) cell `S = 1 − LS(b) / LS(a)`; "adds something" when the uncapped group-axis mean
+  of S is at least 0.02 and exceeds its sd and the fold-axis mean is above 0; "adds nothing" when the group-axis mean
+  is at or below 0 or at or below its sd; "weak" between (Ghost decides); "undecided, not a null" under 80 launches,
+  4 folds, or a group with no defined cell. The criterion is read on the line whose `trials_so_far` is 0; any later
+  variant is a new hash and a counted trial. Writing the statistic as three trials metrics (`LSS_holder_own`,
+  `_capped`, `_all`) needs a Precision in `docs/TOKENHARNESS.md`, no golden moved, before the run.
+- **Why:** ROADMAP 10.4: the criterion before the run. The numbers are the rehearsal's (`test/test_tkh_traits.py`:
+  planted means 0.042 to 0.070, sd 0.054 to 0.072; absent −0.018 to −0.024), so the criterion judged is the one
+  rehearsed; mean above sd is R-014's flag; the stratum answers NR-F-13. The sample is thin (about 230 launches with
+  holder histories, about 7 folds of 10): "undecided" is its own outcome, and its remedy, more history windows, is an
+  amendment to R-045 (b) for the ruling tier.
+- **Held by:** docs/RESULTS.md ("T-08"); the T-08 run's trials lines.
+- **Source:** Claude Fable (the ruling tier), 2026-11-13, under Ghost's delegation (J-102).
+- **Status:** in force
+- **See also:** R-002, R-014, R-045, R-047, NR-F-13
+- **subject:** method

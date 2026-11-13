@@ -52,3 +52,6 @@ Written by `python3 -I scripts/decisions_index.py` from `theGhost.md`; do not ed
 | R-046 | Save freely on a session branch; only `main` is gated; the end-of-turn hook is answered by a push | in force | agent environment |
 | R-047 | T-08 tests the patience trait first, on the free routes; level traits wait for its answer | in force | data |
 | R-048 | Three test tiers: the gate in minutes, a medium set at each tithe, mutation as a nightly sweep | in force | agent environment |
+| R-049 | A pump.fun launch's end: dead or alive at its fixed age; rugs are a separate extract | in force | data |
+| R-050 | SOL's USD series is read on chain, from Orca's SOL/USDC pool, every 300 s | in force | data |
+| R-051 | T-08's kill criterion, written before the run | in force | method |
