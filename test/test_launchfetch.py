@@ -189,6 +189,12 @@ def test_the_frames_have_tkh03_columns_and_dtypes_and_pass_the_harness_once_labe
     for name, schema in (("venues", VENUES), ("swaps", SWAPS), ("transfers", TRANSFERS), ("labels", LABELS)):
         assert frames[name].schema == pl.Schema(schema), name
     assert len(frames["venues"].filter(pl.col("kind") == "pool")) == 1
+    # R-049 (c)'s insider set starts from the create's fee payer and its transaction's place
+    made = frames["creates"].filter(pl.col("launch_id") == MINT).row(0, named=True)
+    create = create_row()
+    assert made["creator"] == create["transaction"]["message"]["accountKeys"][0]["pubkey"]
+    assert (made["height"], made["transaction_index"]) == (create["slot"], create["transactionIndex"])
+    assert frames["creates"].schema == pl.Schema(launchfetch.CREATES)
     launches = frames["launches"].with_columns(
         pl.lit(None, dtype=pl.Int64).alias("end"), pl.lit("alive").alias("end_kind")).select(list(LAUNCHES))
     quotes = pl.DataFrame([{"quote_asset": "SOL", "time": 900, "usd": 100.0}], schema=QUOTE_USD)
@@ -217,7 +223,7 @@ def test_run_writes_the_window_folders_and_the_store_gets_each_file_by_its_hash(
     assert counts["launches_found"] == 3
     assert set(counts) >= {"requests", "transactions", "seconds", "skipped", "left_out", "launches_kept"}
     lines = [line.split("\t") for line in (tmp_path / "index.tsv").read_text().splitlines()]
-    assert len(lines) == 12 and {line[0] for line in lines} == {"0", "2"}
+    assert len(lines) == 2 * len(launchfetch.FILES) and {line[0] for line in lines} == {"0", "2"}
     for _, _, digest in lines:
         assert r2store.key_for(digest) in bucket.objects
     day0 = {name: digest for day, name, digest in lines if day == "0"}
@@ -233,7 +239,7 @@ def test_a_rerun_skips_a_stored_window_and_makes_no_request_for_it(tmp_path: Pat
     assert again == [(0, "skipped"), (1, "skipped"), (2, "fetched")]
     assert all(call[1] >= 180_000 for call in helius.calls[calls:])
     assert bucket.puts > puts
-    assert len((tmp_path / "index.tsv").read_text().splitlines()) == 18
+    assert len((tmp_path / "index.tsv").read_text().splitlines()) == 3 * len(launchfetch.FILES)
 
 
 def test_a_partly_indexed_window_is_fetched_again(tmp_path: Path) -> None:

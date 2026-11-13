@@ -35,7 +35,12 @@ PAGE_LIMIT = 100
 PAGE_TRIES = 3
 LEFT_OUT = ("migration_not_after_create", "pool_event_no_venue")
 LAUNCH_SCHEMA = {name: kind for name, kind in LAUNCHES.items() if name not in ("end", "end_kind")}
-SCHEMAS = {"launches": LAUNCH_SCHEMA, "venues": VENUES, "swaps": SWAPS, "transfers": TRANSFERS, "labels": LABELS}
+# R-049 (c): the insider set starts from the creator and the create transaction's buyers (its swaps' holders: the
+# swaps whose (height, index // 1000) is the create's); not a TokenMarket frame, so stored beside them
+CREATES = {"chain": pl.String, "launch_id": pl.String, "creator": pl.String, "height": pl.Int64,
+           "transaction_index": pl.Int64}
+SCHEMAS = {"launches": LAUNCH_SCHEMA, "venues": VENUES, "swaps": SWAPS, "transfers": TRANSFERS, "labels": LABELS,
+           "creates": CREATES}
 FILES = tuple(f"{name}.parquet" for name in SCHEMAS) + ("counts.json",)
 
 
@@ -105,10 +110,11 @@ class Fetcher:
                 return found
 
 
-def creates(fetcher: Fetcher, start: int, end: int, skipped: Counter) -> list[tuple[pump.Create, int]]:
-    """The launches created in `[start, end)`: (create, its second), the first create of a mint only; a create row
-    with no block time is counted `create_no_block_time` and left out."""
-    found: dict[str, tuple[pump.Create, int]] = {}
+def creates(fetcher: Fetcher, start: int, end: int, skipped: Counter) -> list[tuple[pump.Create, int, dict]]:
+    """The launches created in `[start, end)`: (create, its second, its `creates` row: the creator, the create
+    transaction's fee payer, and the transaction's place), the first create of a mint only; a create row with no
+    block time is counted `create_no_block_time` and left out."""
+    found: dict[str, tuple[pump.Create, int, dict]] = {}
     for row in fetcher.rows(pump.MINT_AUTHORITY, start, end):
         create = pump.find_create(row)
         if create is None or create.mint in found:
@@ -116,7 +122,11 @@ def creates(fetcher: Fetcher, start: int, end: int, skipped: Counter) -> list[tu
         if row.get("blockTime") is None:
             skipped["create_no_block_time"] += 1
             continue
-        found[create.mint] = (create, int(row["blockTime"]))
+        creator = row["transaction"]["message"]["accountKeys"][0]
+        info = {"chain": pump.CHAIN, "launch_id": create.mint,
+                "creator": creator["pubkey"] if isinstance(creator, dict) else creator,
+                "height": int(row["slot"]), "transaction_index": int(row["transactionIndex"])}
+        found[create.mint] = (create, int(row["blockTime"]), info)
     return list(found.values())
 
 
@@ -145,8 +155,9 @@ def fetch_window(fetcher: Fetcher, start: int, end: int, clock: Callable[[], flo
     skipped: Counter = Counter()
     left_out: Counter = Counter()
     kept: list[pump.Extract] = []
+    made: list[dict] = []
     found = creates(fetcher, start, end, skipped)
-    for create, created in found:
+    for create, created, info in found:
         try:
             extract = pump.extract_launch(history(fetcher, create.mint, created))
         except ValueError as error:
@@ -158,8 +169,9 @@ def fetch_window(fetcher: Fetcher, start: int, end: int, clock: Callable[[], flo
             continue
         extract.launches[0]["observed_until"] = created + AGE - 1
         kept.append(extract)
+        made.append(info)
     merged = pump.merge(kept)
-    frames = {name: frame(name, getattr(merged, name)) for name in SCHEMAS}
+    frames = {name: frame(name, made if name == "creates" else getattr(merged, name)) for name in SCHEMAS}
     counts = {
         "launches_found": len(found), "launches_kept": len(kept), "left_out": dict(sorted(left_out.items())),
         "skipped": dict(sorted(skipped.items())), "requests": fetcher.client.requests - requests,
@@ -174,7 +186,7 @@ def window_folder(out: Path, day_index: int) -> Path:
 
 
 def write_window(folder: Path, window: Window) -> None:
-    """The five Parquet files and counts.json into `folder`, each written beside its target and moved into place."""
+    """The Parquet files and counts.json into `folder`, each written beside its target and moved into place."""
     folder.mkdir(parents=True, exist_ok=True)
     for name, data in window.frames.items():
         target = folder / f"{name}.parquet"

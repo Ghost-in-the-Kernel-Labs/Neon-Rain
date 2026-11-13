@@ -1029,7 +1029,15 @@ it is `in force`.
   `end` and `end_kind` are stamped at `observed_until`, so TKH-05 refuses them as inputs. (e) The thresholds (3,600 s,
   90%; 300 s, 20%, 50%; one half) may be changed once, from design-slice counts only (TKH-13), and only if a kind
   fires on under 1% or over 50% of design-slice launches. A PumpSwap `withdraw` removing at least half a pool's quote
-  reserve is counted, and its first occurrence returns to the ruling tier.
+  reserve is counted, and its first occurrence returns to the ruling tier. **Precisions (the coordinator,
+  2026-11-13, where (b) and (c) are silent; `neonrain/chain/ends.py`, `rugs.py`):** a qualifying swap exactly *H*
+  before `observed_until` is outside the window; at most one row per kind per launch, the first fall not recovered;
+  an insider dump's window opens at each insider sell *w*, `Q` read 1 s before it (the supply that sell sold from),
+  its peak the last qualifying print before *w* (else the window's first), `detected` the first moment in
+  `[w, w + 300]` with both thresholds met; a collapse's tied peaks take the earliest; the insider set is a
+  whole-lifetime closure; `insider` counts every sell of any size or venue in `[rug_time, detected]`, False when
+  none. The creator is the create transaction's fee payer, and the create's buyers are the holders of swaps in that
+  transaction (the fetcher's `creates` frame).
 - **Why:** ROADMAP 10.1 asks for a clean rug label, answer 4 keeps exits from rugs apart, and phase 13 is scored
   against it; but a pump.fun holder can always sell, so a death price of 0 would be false and would break TKH-03 (trade
   goes on after a dump). The curve's price range is narrow, so the creator's dump needs its own supply-based clause.
