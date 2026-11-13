@@ -7,9 +7,10 @@ later), `venues`, `swaps`, `transfers` and `labels`, and `skipped`, a count by r
 no polars; the caller builds the frames. Reading one row is `neonrain.chain.tx`'s.
 
 Keys. `chain` is "solana", `time` the transaction's `blockTime`, `height` its slot, `index` the Helius
-`transactionIndex` * 1000 + the position of the event among the mint's token events in the transaction (execution
-order, top-level then inner), so a key is unique and ordered; a swap shares its transfer's key. Amounts are whole
-tokens and whole SOL (raw / 10^decimals). A transaction with 1000 or more events of the mint is refused.
+`transactionIndex` * 1000 + the place of the event's instruction among all the transaction's instructions
+(execution order, top-level then inner), so a key is unique and ordered across launches too (one transaction may
+touch two mints); a swap shares its transfer's key. Amounts are whole tokens and whole SOL (raw / 10^decimals). A
+transaction whose event sits at instruction place 1000 or later is refused.
 
 Transfers (every change of a balance, TKH-03): the mint's token events as `neonrain.chain.tx.token_ops` reads them
 (owners from the pre/post token balances; a mint has `from_id` null, a burn `to_id` null; a move inside one owner and
@@ -269,7 +270,7 @@ def transaction_rows(row: dict, launch: Launch, skipped: Counter) -> tuple[list[
         return None
     notes: Counter = Counter()
     ops = token_ops(row, launch.mint, notes)
-    if len(ops) >= MAX_EVENTS:
+    if any(op.pos >= MAX_EVENTS for op in ops):
         skipped["too_many_events"] += 1
         return None
     events = decode_events(row, notes)

@@ -23,7 +23,9 @@ INITIALISED = ("initializeAccount", "initializeAccount2", "initializeAccount3")
 
 
 class Op(NamedTuple):
-    """One token event of the launch's mint in a transaction: its place among them, the owners, the amounts."""
+    """One token event of the launch's mint in a transaction: its place among all the transaction's instructions (top
+    level and inner, in execution order, so two mints' events in one transaction never share it), the owners, the
+    amounts."""
     pos: int
     from_owner: str | None
     to_owner: str | None
@@ -152,7 +154,7 @@ def token_ops(row: dict, mint: str, skipped: Counter) -> list[Op]:
     acc = Accounts(row)
     ops: list[Op] = []
     reasons: set[str] = set()
-    for ins in instructions(row):
+    for place, ins in enumerate(instructions(row)):
         parsed = ins.get("parsed")
         info = parsed.get("info", {}) if isinstance(parsed, dict) else {}
         if isinstance(parsed, dict) and parsed.get("type") == "setAuthority" \
@@ -168,7 +170,7 @@ def token_ops(row: dict, mint: str, skipped: Counter) -> list[Op]:
             elif source is not None and source == target:
                 reasons.add("self_transfer")
             else:
-                ops.append(Op(len(ops), source, target, raw, raw / 10 ** decimals))
+                ops.append(Op(place, source, target, raw, raw / 10 ** decimals))
     skipped.update(reasons)
     return ops
 

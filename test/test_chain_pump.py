@@ -5,7 +5,7 @@ enters the repository (CLAUDE.md, "Market data never enters this repository"). T
 authority are the public constants of the programs, not data."""
 import base64
 import struct
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 import polars as pl
 import pytest
@@ -193,9 +193,9 @@ def test_a_create_with_its_first_buy() -> None:
     assert got.labels == [{"chain": "solana", "address": CURVE, "class": "pool"}]
     base = {"chain": "solana", "launch_id": MINT, "time": 1000, "height": 100}
     assert got.transfers == [
-        {**base, "index": 5000, "from_id": None, "to_id": CURVE, "amount": 1e9},
-        {**base, "index": 5001, "from_id": CURVE, "to_id": DEV, "amount": 8e6}]
-    assert got.swaps == [{**base, "index": 5001, "holder_id": DEV, "side": "buy", "token_amount": 8e6,
+        {**base, "index": 5001, "from_id": None, "to_id": CURVE, "amount": 1e9},
+        {**base, "index": 5002, "from_id": CURVE, "to_id": DEV, "amount": 8e6}]
+    assert got.swaps == [{**base, "index": 5002, "holder_id": DEV, "side": "buy", "token_amount": 8e6,
                           "quote_amount": 0.25, "venue_id": CURVE}]
     assert got.skipped == {}
 
@@ -340,3 +340,18 @@ def frames(extract: pump.Extract, observed: int) -> TokenMarket:
 def test_the_frames_pass_the_token_harness_layout_check() -> None:
     check_token_market(frames(pump.extract_launch(story("buy sell share burn two_buys")), 2000))
     check_token_market(frames(pump.extract_launch(story("buy migration pool_buy")), 2000))
+
+
+def test_two_mints_in_one_transaction_never_share_a_place() -> None:
+    # TKH-01: the key (chain, height, index) is unique in the frame, across launches too; the place is the
+    # instruction's among all the transaction's, so mint A's event (place 0) and mint B's (place 1) differ
+    other = addr(90)
+    a_src, a_dst, b_src, b_dst = addr(91), addr(92), addr(93), addr(94)
+    both = row(120, 4, 1020, [checked(a_src, a_dst, 7_000_000), checked(b_src, b_dst, 9_000_000, mint=other)],
+               pre=[bal(a_src, ALICE, 7_000_000), bal(a_dst, BOB, 0), bal(b_src, ALICE, 9_000_000, mint=other),
+                    bal(b_dst, BOB, 0, mint=other)],
+               post=[bal(a_src, ALICE, 0), bal(a_dst, BOB, 7_000_000), bal(b_src, ALICE, 0, mint=other),
+                     bal(b_dst, BOB, 9_000_000, mint=other)])
+    places_a = [op.pos for op in tx.token_ops(both, MINT, Counter())]
+    places_b = [op.pos for op in tx.token_ops(both, other, Counter())]
+    assert places_a == [0] and places_b == [1]
