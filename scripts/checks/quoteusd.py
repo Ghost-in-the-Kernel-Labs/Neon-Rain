@@ -129,8 +129,13 @@ def transactions_of(reply: bytes) -> list[dict]:
     return decoded["result"].get("data") or []
 
 
+NETWORK = 599
+RETRY = frozenset({429, 502, 503, 504, NETWORK})
+
+
 class Client:
-    """Requests at most MAX_PER_SECOND a second; on 429 backs off and retries, MAX_TRIES tries a request."""
+    """Requests at most MAX_PER_SECOND a second; on a passing failure (RETRY: 429, a gateway's 502 to 504, or the
+    transport's NETWORK status for a dropped connection) backs off and retries, MAX_TRIES tries a request."""
 
     def __init__(self, transport: Transport, clock: Callable[[], float], sleep: Callable[[float], None]) -> None:
         self.transport = transport
@@ -149,13 +154,13 @@ class Client:
             self._next = self.clock() + 1 / MAX_PER_SECOND
             self.requests += 1
             status, data = self.transport("POST", URL, headers, body)
-            if status == 429:
+            if status in RETRY:
                 self.sleep(2.0 ** attempt)
                 continue
             if not 200 <= status < 300:
                 raise QuoteError(f"POST {URL} answered {status}: {data[:200]!r}")
             return data
-        raise QuoteError(f"POST {URL} answered 429 {MAX_TRIES} times")
+        raise QuoteError(f"POST {URL} answered {status} {MAX_TRIES} times")
 
 
 def read_checkpoint(path: Path) -> dict[int, tuple[Row | None, int]]:

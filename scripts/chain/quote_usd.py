@@ -10,6 +10,7 @@ transactions returned. The logic is `scripts/checks/quoteusd.py`; the session's 
 import argparse
 import sys
 import time
+import http.client
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -31,6 +32,8 @@ def transport(method: str, url: str, headers: dict[str, str], body: bytes | None
             return reply.status, reply.read()
     except urllib.error.HTTPError as error:
         return error.code, error.read()
+    except (urllib.error.URLError, http.client.HTTPException, OSError) as error:
+        return quoteusd.NETWORK, str(error).encode()
 
 
 def write_parquet(rows: list[quoteusd.Row], path: Path) -> None:

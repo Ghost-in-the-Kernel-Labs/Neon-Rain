@@ -243,3 +243,14 @@ def test_the_series_starts_at_two_rows_that_agree() -> None:
 def test_the_jump_bound_is_inclusive_both_ways() -> None:
     assert q.within(100.0, 150.0, 1.5) and q.within(150.0, 100.0, 1.5)
     assert not q.within(100.0, 150.01, 1.5) and not q.within(100.0, 66.66, 1.5)
+
+
+def test_a_dropped_connection_or_a_gateway_error_is_retried() -> None:
+    helius = FakeHelius({}, script=[q.NETWORK, 502, 503, 504, 200])
+    client, _ = client_for(helius)
+    client.post(q.request_body(0))
+    assert client.requests == 5
+    stuck = FakeHelius({}, script=[q.NETWORK] * 9)
+    client, _ = client_for(stuck)
+    with pytest.raises(q.QuoteError, match=f"{q.NETWORK} 5 times"):
+        client.post(q.request_body(0))
