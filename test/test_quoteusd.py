@@ -13,12 +13,17 @@ def bal(owner: str, mint: str, amount: int, decimals: int) -> dict:
     return {"owner": owner, "mint": mint, "uiTokenAmount": {"amount": str(amount), "decimals": decimals}}
 
 
-def tx(usdc: tuple[float, float], sol: tuple[float, float], time: int = 1000, owner: str = q.POOL) -> dict:
+SWAP_LOGS = ["Program log: Instruction: SwapV2", "Program log: Instruction: TransferChecked"]
+
+
+def tx(usdc: tuple[float, float], sol: tuple[float, float], time: int = 1000, owner: str = q.POOL,
+       logs: list[str] | None = None) -> dict:
     """A transaction whose pool balances go from the first to the second number of each pair (whole tokens)."""
     pre = [bal(owner, q.USDC, round(usdc[0] * 1e6), 6), bal(owner, q.WSOL, round(sol[0] * 1e9), 9)]
     post = [bal(owner, q.USDC, round(usdc[1] * 1e6), 6), bal(owner, q.WSOL, round(sol[1] * 1e9), 9)]
     noise = [bal(OTHER, q.USDC, 5_000_000, 6)]
-    return {"blockTime": time, "meta": {"preTokenBalances": pre + noise, "postTokenBalances": post + noise}}
+    meta = {"preTokenBalances": pre + noise, "postTokenBalances": post + noise, "logMessages": SWAP_LOGS if logs is None else logs}
+    return {"blockTime": time, "meta": meta}
 
 
 def swap(time: int = 1000, usdc: float = 860.0, sol: float = 10.0) -> dict:
@@ -208,3 +213,33 @@ def test_a_damaged_checkpoint_is_refused(tmp_path: Path) -> None:
     with pytest.raises(q.QuoteError, match="line 2"):
         q.read_checkpoint(path)
     assert q.read_checkpoint(tmp_path / "missing") == {}
+
+
+def test_a_position_opened_beside_a_swap_is_no_price() -> None:
+    # opposite signs and a large USDC delta, but a position instruction is logged: liquidity, not a price (R-050)
+    logs = ["Program log: Instruction: OpenPositionWithTokenExtensions", "Program log: Instruction: SwapV2"]
+    assert q.price_of(tx((10_000.0, 18_340.0), (5.0, 4.06), logs=logs)) is None
+    assert q.price_of(tx((10_000.0, 18_340.0), (5.0, 4.06), logs=["Program log: Instruction: DecreaseLiquidityV2"])) is None
+
+
+def test_a_transaction_with_no_swap_logged_is_no_price() -> None:
+    assert q.price_of(tx((10_000.0, 9_000.0), (5.0, 16.0), logs=["Program log: Instruction: Transfer"])) is None
+    assert q.price_of(tx((10_000.0, 9_000.0), (5.0, 16.0), logs=[])) is None
+    assert q.is_plain_swap(tx((10_000.0, 9_000.0), (5.0, 16.0)))
+
+
+def test_a_row_far_from_the_last_kept_is_dropped() -> None:
+    rows = [(10, 89.0), (20, 8367.3), (30, 89.5), (40, 90.0)]
+    assert q.continuous(rows) == ([(10, 89.0), (30, 89.5), (40, 90.0)], 1)
+
+
+def test_the_series_starts_at_two_rows_that_agree() -> None:
+    rows = [(10, 8908.0), (20, 89.0), (30, 89.4)]
+    assert q.continuous(rows) == ([(20, 89.0), (30, 89.4)], 1)
+    assert q.continuous([(10, 1.0), (20, 9.0)]) == ([], 2)
+    assert q.continuous([]) == ([], 0)
+
+
+def test_the_jump_bound_is_inclusive_both_ways() -> None:
+    assert q.within(100.0, 150.0, 1.5) and q.within(150.0, 100.0, 1.5)
+    assert not q.within(100.0, 150.01, 1.5) and not q.within(100.0, 66.66, 1.5)

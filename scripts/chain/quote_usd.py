@@ -68,7 +68,8 @@ def main(argv: list[str]) -> int:
     except quoteusd.QuoteError as error:
         print(error, file=sys.stderr)
         return 1
-    rows = quoteusd.rows_from(checkpoint, points)
+    rows, dropped = quoteusd.continuous(quoteusd.rows_from(checkpoint, points))
+    print(f"dropped_discontinuous {dropped}")
     write_parquet(rows, out)
     print(f"seconds {time.monotonic() - began:.1f}")
     print(" ".join(f"{k} {v}" for k, v in counts.items()))

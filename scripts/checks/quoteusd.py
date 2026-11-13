@@ -50,8 +50,21 @@ def pool_deltas(tx: dict, pool: str = POOL) -> tuple[float, float]:
     )
 
 
+NOT_A_SWAP = ("Liquidity", "Position", "Collect")
+
+
+def is_plain_swap(tx: dict) -> bool:
+    """A swap instruction is logged, and no liquidity, position or fee-collection instruction is (R-050's precision:
+    a position opened or closed beside a swap moves both of the pool's balances, so its deltas are no price)."""
+    lines = [line for line in tx["meta"].get("logMessages") or [] if "Instruction:" in line]
+    swaps = any("Swap" in line for line in lines)
+    return swaps and not any(word in line for line in lines for word in NOT_A_SWAP)
+
+
 def price_of(tx: dict, pool: str = POOL) -> float | None:
-    """|ΔUSDC| / |ΔSOL| when the deltas have opposite signs and |ΔUSDC| ≥ MIN_USDC, else None."""
+    """|ΔUSDC| / |ΔSOL| for a plain swap whose deltas have opposite signs and |ΔUSDC| ≥ MIN_USDC, else None."""
+    if not is_plain_swap(tx):
+        return None
     d_usdc, d_sol = pool_deltas(tx, pool)
     if d_usdc * d_sol >= 0 or abs(d_usdc) < MIN_USDC:
         return None
@@ -185,7 +198,36 @@ def fetch(client: Client, points: list[int], checkpoint: Path, limit_requests: i
             "points_done": sum(1 for p in points if p in done), "points_total": len(points)}
 
 
+JUMP = 1.5
+
+
+def continuous(rows: list[Row], jump: float = JUMP) -> tuple[list[Row], int]:
+    """The rows that agree with the series so far, and how many were dropped (R-050's precision).
+
+    Looking back only: a row is kept when its price is within a factor `jump` of the last kept row's (SOL does not
+    move 1.5x between two swaps minutes apart; a swap and a liquidity change in one transaction does). The series
+    starts at the first row that agrees with one of the next two (so one bad row cannot be the anchor); rows before
+    it are dropped.
+    """
+    start = next((i for i in range(len(rows) - 1) if agrees_ahead(rows, i, jump)), len(rows))
+    kept: list[Row] = []
+    for row in rows[start:]:
+        if not kept or within(kept[-1][1], row[1], jump):
+            kept.append(row)
+    return kept, len(rows) - len(kept)
+
+
+def agrees_ahead(rows: list[Row], i: int, jump: float) -> bool:
+    """Row i agrees with row i + 1 or row i + 2."""
+    return any(within(rows[i][1], rows[j][1], jump) for j in (i + 1, i + 2) if j < len(rows))
+
+
+def within(a: float, b: float, jump: float) -> bool:
+    """b is within a factor `jump` of a, either way."""
+    return a / jump <= b <= a * jump
+
+
 def rows_from(checkpoint: Path, points: list[int]) -> list[Row]:
-    """The deduplicated rows of the finished points among `points`."""
+    """The deduplicated rows of the finished points among `points`, before the continuity check."""
     done = read_checkpoint(checkpoint)
     return dedupe(done[p][0] for p in points if p in done and done[p][0] is not None)

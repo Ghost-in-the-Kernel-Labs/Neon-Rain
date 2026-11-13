@@ -1053,7 +1053,11 @@ it is `in force`.
   `data/MANIFEST.md` row (pool, grid, rule, rows, largest gap) and a section in `docs/ACCESS-ROUTES.md`; nothing in
   git. Each venue's `quote_asset` is its quote mint; only wrapped SOL has `quote_usd` rows, so a launch quoted in
   another pump coin (pump.fun's `create_v2` allows one) has no price and is counted (`dropped_no_quote`), its share
-  stated in the 10.1 counts.
+  stated in the 10.1 counts. **Precision (the coordinator, 2026-11-13, from the pilot):** a transaction is read only
+  when a swap instruction is logged and no liquidity, position or fee-collection one is; and, looking back only, a
+  row is kept when its price is within 1.5x of the last kept row's, the series starting at the first row that agrees
+  with one of the next two; the dropped rows are counted in the manifest (`scripts/checks/quoteusd.py`, `continuous`).
+  The pilot's two rows near 8,400 USD were a swap and a liquidity change in one transaction.
 - **Why:** The route works (2026-05-06 00:00:00 UTC: 86.2805 against Binance's 86.28 for that minute) and is chain
   data, which needs no licence (R-041), on a route accepted by R-043. Binance's Vision Dataset Terms (v1.0,
   2026-08-26) license its data CC BY-NC-SA 4.0 and extend to models and derived indicators, excluding commercial use
