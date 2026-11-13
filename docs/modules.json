@@ -145,7 +145,14 @@
   "chain": {
    "purpose": "Readers of the chain store.",
    "mayImport": [],
-   "entryPoints": []
+   "entryPoints": [
+    "neonrain.chain.pump.find_create",
+    "neonrain.chain.pump.find_migration",
+    "neonrain.chain.pump.extract_launch",
+    "neonrain.chain.pump.merge",
+    "neonrain.chain.tx.token_ops",
+    "neonrain.chain.tx.decode_events"
+   ]
   },
   "tokenharness": {
    "purpose": "The token harness (docs/TOKENHARNESS.md): the frames and stamps, the price path, the targets, the splits, the scores, the trials file; frozen at TODO 9.7 (R-002).",
