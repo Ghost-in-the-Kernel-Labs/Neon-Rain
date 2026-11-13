@@ -37,19 +37,27 @@ will come (`vision.md`, `docs/VISION-EVALUATION.md` §10 for Ghost's answers, R-
 1. **Cold start** as below; then `git fetch origin wip-p10` and branch from it (it is `main` plus the `actors` module
    and whatever the overnight session saved after its ship).
 2. **Read what the nightly sweep left** (R-048 (c)); the sweep's first run was 2026-11-13 08:31 UTC.
-3. **Finish the fetches** (each resumes where it stopped; outputs outside the repository, each file stored in R2 by
-   hash; the overnight session's last state is in its final J- entry): the universe's even and odd halves
-   (`scripts/chain/launches.py fetch --windows even|odd --out DIR --store`), SOL's USD series
-   (`scripts/chain/quote_usd.py fetch --from 1778061615 --to 1794427435 --step 300 --out FILE`, then stored and
-   manifested), the holders' histories (`scripts/chain/histories.py fetch --universe DIR --windows holder --out DIR
-   --store`). A scratchpad does not outlive its session: what is not in R2 is fetched again.
+3. **Finish the fetches** (outputs outside the repository, each file in R2 by hash, `scripts/chain/r2.py get HASH
+   DEST`; J-103 and J-105 have the night's state). A scratchpad does not outlive its session, so each resume starts
+   from its index in R2:
+   - **Universe**: 146 of 183 windows stored (every even; odd through 107). Get the index (sha256
+     `cd62a2d0615c352ad8c3289a6e1cae939e44117853dbca56d600c8c9404404b1`) as `DIR/index.tsv`, then
+     `scripts/chain/launches.py fetch --windows odd --out DIR --store` fetches only the missing 37. A run longer than a
+     tool's two-hour limit stops; rerun it.
+   - **SOL/USD**: 23,623 of 54,553 points (to 2026-07-27). Get the checkpoint (sha256
+     `98664bc204a16657f5aafb083948271904fbfd2b4d3710381382219c5c5ef42f`) as `FILE.ckpt`, then
+     `scripts/chain/quote_usd.py fetch --from 1778061615 --to 1794427435 --step 300 --out FILE` resumes; then `r2.py
+     put FILE`, a `data/MANIFEST.md` row (pool, grid, rule, rows, dropped, largest gap; R-050) and the
+     `docs/ACCESS-ROUTES.md` section R-050 names.
+   - **Holders' histories**: done, all 46 windows of R-045 (b) as amended (index sha256
+     `89ae06bcd2851cd802025c3a5f6a5efe515d1eaa3863fa98c2f4860ad5cee25d`); 232 launches hold a scored uncapped wallet.
 4. **10.1's Check:** the labelling pass (`scripts/chain/label.py`) over every window, its month table written as a
    finding in `docs/FINDINGS.md` (launched, kept, left out, dead, alive, rugged 0 by construction, rugs by kind, no
    price), with the bias of the left-out launches stated (they migrated in their creation second, and are hot), and
    `data/MANIFEST.md`'s rows (the universe's index, the quote series) with their hashes.
-5. **The cap question** before T-08: the pilot found every early buyer capped at 200 transactions, a median 0.75
-   days of history. Measure the capped share on the full holder run; if the uncapped stratum (T-08's criterion) is
-   too thin, R-045 (b)'s cap is the ruling tier's (R-051's "undecided" remedy).
+5. **The nightly sweep's work** (it fired 2026-11-13 08:31 on `main`, which then held phase 10's first ship): merge
+   `main` into `wip-p10` before the next ship; `wip-p10` holds the night's later commits (the streaming extractor,
+   the retries, J-103 to J-105, NR-F-15, R-045 (b)'s amendment), gated together at the next ship.
 6. **10.3's Check** (unknown basis measured on real data) once Ghost approves `actors`; then **10.4, T-08**, by
    R-051 exactly, and the Precision in `docs/TOKENHARNESS.md` that names its three metrics, before the run.
 
@@ -89,6 +97,9 @@ What this environment is, each measured (NR-F-01, NR-F-12, NR-F-14):
 6. **R-049 to R-051** were ruled by the ruling tier overnight under your delegation: the end labels and rugs, SOL's
    USD on chain (Binance's licence refused), T-08's kill criterion. Overrule any of them before T-08 runs.
 7. **Delete `wip-p10-ship`** on GitHub (shipped as `71f7773`).
+8. **Credits:** the night used about 330,000 Helius credits of the free month's 1 million (J-105), above R-045's
+   0.3 million estimate for the whole design: the widened holder run cost about 146,000, not the 40,000 estimated.
+   The rest (37 universe windows, the quote series) is about 30,000 more. Nothing paid was used.
 
 
 ## Trials: questions settled by running something
