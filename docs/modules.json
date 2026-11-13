@@ -153,7 +153,12 @@
     "neonrain.chain.pump.extract_launch",
     "neonrain.chain.pump.merge",
     "neonrain.chain.tx.token_ops",
-    "neonrain.chain.tx.decode_events"
+    "neonrain.chain.tx.decode_events",
+    "neonrain.chain.ends.ends",
+    "neonrain.chain.ends.end_counts",
+    "neonrain.chain.ends.qualifying_swaps",
+    "neonrain.chain.rugs.rugs",
+    "neonrain.chain.rugs.insiders"
    ]
   },
   "tokenharness": {
