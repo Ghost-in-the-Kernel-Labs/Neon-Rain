@@ -312,7 +312,9 @@ wallets; cells of a launch that ends in the window are left out.
 **The sample** (R-045 (b) as amended 2026-11-13, before any run): holder histories on the 46 windows with
 `day_index % 4 == 0`. The first 10 windows gave 1,103 sampled wallet-entries: 865 capped (861 scored, median 45 past
 positions, history a median 1.04 days, 149 launches) and 238 uncapped (204 scored, median 7 past positions, 43
-launches). The widening was decided on these counts only; no model had run.
+launches). The widening was decided on these counts only; no model had run. All 46 windows, counted 2026-11-13 before any model:
+9,506 sampled wallet-entries, 7,287 capped (7,222 scored, 669 launches) and 2,219 uncapped (1,796 scored, on **232
+launches**): at least R-045 (b)'s 160, so the holder windows do not widen again.
 
 **The statistic:** per (fold, group) cell with scored rows from at least 2 launches, `S = 1 − LS(b) / LS(a)` on the
 same rows; reported as mean ± sd [min, max] over folds and over groups (TKH-21), with launches, episodes, holder cells
