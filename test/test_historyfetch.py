@@ -302,7 +302,7 @@ def test_run_extracts_the_sampled_wallets_own_trade(tmp_path: Path) -> None:
     out = tmp_path / "out"
     hf.run(fetcher_for(Helius({who: [buy]})), windows().head(1), tmp_path / "uni", out, Clock())
     trades = pl.read_parquet(out / "day_000" / "wallet_trades.parquet")
-    assert trades.to_dicts() == [{"wallet": who, "launch_id": MINT, "time": ENTRY - 100, "height": 101, "index": 9000,
+    assert trades.to_dicts() == [{"wallet": who, "entry_launch_id": "L1", "launch_id": MINT, "time": ENTRY - 100, "height": 101, "index": 9000,
                                   "side": "buy", "token_amount": 1_000_000.0, "quote_amount": 0.1,
                                   "venue_kind": "curve"}]
 

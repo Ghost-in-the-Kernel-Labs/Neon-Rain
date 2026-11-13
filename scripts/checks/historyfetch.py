@@ -48,7 +48,9 @@ POOL_USER = 152  # Buy/SellEvent: discriminator 8, fourteen u64, the pool 32, th
 FILES = ("wallets.parquet", "wallet_trades.parquet", "counts.json")
 WALLETS = {"wallet": pl.String, "launch_id": pl.String, "first_buy_time": pl.Int64, "history_from": pl.Int64,
            "capped": pl.Boolean, "rows": pl.Int64}
-TRADES = {"wallet": pl.String, "launch_id": pl.String, "time": pl.Int64, "height": pl.Int64, "index": pl.Int64,
+# entry_launch_id: the sampled launch whose first buy the history counts back from; a wallet sampled in two launches
+# has two histories, each relative to its own entry (R-045 (b)), so its trades appear once per entry
+TRADES = {"wallet": pl.String, "entry_launch_id": pl.String, "launch_id": pl.String, "time": pl.Int64, "height": pl.Int64, "index": pl.Int64,
           "side": pl.String, "token_amount": pl.Float64, "quote_amount": pl.Float64, "venue_kind": pl.String}
 
 
@@ -187,7 +189,7 @@ def fetch_wallets(fetcher: launchfetch.Fetcher, wallets: list[Wallet], clock: Ca
         rows, capped = history(fetcher, entry.wallet, entry.time)
         kept.append({"wallet": entry.wallet, "launch_id": entry.launch_id, "first_buy_time": entry.time,
                      "history_from": history_from(rows, capped, entry.time), "capped": capped, "rows": len(rows)})
-        trades += own_trades(rows, entry.wallet, skipped)
+        trades += [{**trade, "entry_launch_id": entry.launch_id} for trade in own_trades(rows, entry.wallet, skipped)]
     counts = {"wallets_in_window": len(wallets), "limit_wallets": limit, "wallets": len(kept),
               "capped": sum(w["capped"] for w in kept), "rows": sum(w["rows"] for w in kept), "trades": len(trades),
               "skipped": dict(sorted(skipped.items())), "requests": fetcher.client.requests - requests,
