@@ -4,7 +4,7 @@ Read `CLAUDE.md` first, then this. `TODO.md` is the chain in order; `docs/DONE.m
 `docs/ROADMAP.md` (2026-11-12) is the plan. This file says what the next session should actually do, and what it
 must not assume. A fresh coordinator starts here, not from the last conversation (R-039).
 
-## Where the project stands (2026-11-12, end of session)
+## Where the project stands (2026-11-13, the overnight session)
 
 The equity direction is closed (R-041): phases 0 to 3 are the frozen record, phase 4 closed unfinished, phases 5
 to 7 dropped. The project is the holder-behaviour direction: from public chain data (Solana first, then Ethereum
@@ -24,21 +24,34 @@ will come (`vision.md`, `docs/VISION-EVALUATION.md` §10 for Ghost's answers, R-
   `scripts/mutation_sweep.sh`, a nightly sweep started by a scheduled task at 08:31 UTC: a survivor it finds is
   ordinary work, fixed there and shipped through the gate; a worker never runs the sweep to prove a change.
 - **Tithe passes 8 and 9** were done as one pass (`docs/rules/tithe.md`); the coordinator reviews it.
+- **Phase 10 begun overnight, 2026-11-13** (J-102; Ghost asleep, the ruling tier ruled under his delegation):
+  `main` has `neonrain/chain/` (the sample's windows, R-045; the pump.fun extractor; the end labels and the rugs
+  extract, R-049), `scripts/chain/` (the R2 store, the SOL/USD fetcher of R-050, the window fetcher, the labelling
+  pass, the holders' histories) with their logic in `scripts/checks/`, and T-08's kill criterion in
+  `docs/RESULTS.md` (R-051), written before any run. `wip-p10` also holds `neonrain/actors/` (cost basis by raw
+  address, 10.3), which waits on Ghost (a new module).
+
 
 ## The next session, in order
 
-1. **Cold start:** `git fetch origin && git status -sb`, then `CLAUDE.md`'s venv, then branch from `main`
-   (R-046: save freely on a `wip-` branch, gate only `main`). A fresh clone fetches only `main`: add
-   `remote.origin.fetch '+refs/heads/wip-*:refs/remotes/origin/wip-*'` for a session branch. Commit identity: `git
-   config user.name Claude`, `user.email noreply@anthropic.com`, every commit with
-   `--author="Ghost <118085043+ghost-in-the-kernel@users.noreply.github.com>"`.
-2. **Read what the last nightly sweep left** (R-048 (c)) before starting new work; fix its survivors first.
-3. **Phase 10** (`docs/ROADMAP.md` §6; TODO 10.1 on), on Solana, by R-045's design and R-047: **patience first.**
-   10.1 the universe (dead and rugged included; counts by month in `docs/FINDINGS.md`), 10.2 swaps and holdings
-   (`scripts/probe/` grows from the NR-F-12 probe; extracts to the R2 bucket, never to git), 10.3 cost basis, then
-   **10.4, T-08:** write its kill criterion before the run, with the expectation in `docs/RESULTS.md`; NR-F-13 says
-   a null closes time-expressed traits only, and a level trait needs past launches' price paths (a fetch-budget
-   question for Ghost, below). Then 10.5 to 10.7 (aggregate features, T-07; what a top looked like; the tithe pass).
+1. **Cold start** as below; then `git fetch origin wip-p10` and branch from it (it is `main` plus the `actors` module
+   and whatever the overnight session saved after its ship).
+2. **Read what the nightly sweep left** (R-048 (c)); the sweep's first run was 2026-11-13 08:31 UTC.
+3. **Finish the fetches** (each resumes where it stopped; outputs outside the repository, each file stored in R2 by
+   hash; the overnight session's last state is in its final J- entry): the universe's even and odd halves
+   (`scripts/chain/launches.py fetch --windows even|odd --out DIR --store`), SOL's USD series
+   (`scripts/chain/quote_usd.py fetch --from 1778061615 --to 1794427435 --step 300 --out FILE`, then stored and
+   manifested), the holders' histories (`scripts/chain/histories.py fetch --universe DIR --windows holder --out DIR
+   --store`). A scratchpad does not outlive its session: what is not in R2 is fetched again.
+4. **10.1's Check:** the labelling pass (`scripts/chain/label.py`) over every window, its month table written as a
+   finding in `docs/FINDINGS.md` (launched, kept, left out, dead, alive, rugged 0 by construction, rugs by kind, no
+   price), with the bias of the left-out launches stated (they migrated in their creation second, and are hot), and
+   `data/MANIFEST.md`'s rows (the universe's index, the quote series) with their hashes.
+5. **The cap question** before T-08: the pilot found every early buyer capped at 200 transactions, a median 0.75
+   days of history. Measure the capped share on the full holder run; if the uncapped stratum (T-08's criterion) is
+   too thin, R-045 (b)'s cap is the ruling tier's (R-051's "undecided" remedy).
+6. **10.3's Check** (unknown basis measured on real data) once Ghost approves `actors`; then **10.4, T-08**, by
+   R-051 exactly, and the Precision in `docs/TOKENHARNESS.md` that names its three metrics, before the run.
 
 ## Starting a session cold
 
@@ -71,6 +84,12 @@ What this environment is, each measured (NR-F-01, NR-F-12, NR-F-14):
 3. **R-022 and R-030 still name models in their Decision text** (R-039 wants tiers): say "reword them by tier".
 4. **After T-08 (not before):** whether to pay for other launches' price paths, about 4 to 5 million Helius credits
    (one $49 month), if the patience trait shows something (R-047, NR-F-13).
+5. **Approve the `actors` module** (`docs/modules.json`'s entry on `wip-p10`, ROADMAP §3.6's line): it holds 10.3's
+   cost basis and its five choices (in J-102's branch, `neonrain/actors/costbasis.py`'s docstring).
+6. **R-049 to R-051** were ruled by the ruling tier overnight under your delegation: the end labels and rugs, SOL's
+   USD on chain (Binance's licence refused), T-08's kill criterion. Overrule any of them before T-08 runs.
+7. **Delete `wip-p10-ship`** on GitHub (shipped as `71f7773`).
+
 
 ## Trials: questions settled by running something
 
