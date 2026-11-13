@@ -107,3 +107,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-101 | Phase 9 shipped and closed: the survivors cleared, three test tiers, the token freeze, tithe passes 8 and 9 | decision | `J-101-110.md:3` |
 | J-102 | Phase 10's ground built overnight: the windows, the extractor, the store, the quote series, the end labels, and three rulings | decision | `J-101-110.md:13` |
 | J-103 | The universe's first half fetched and labelled; the fetches' long runs, and what stopped them | measurement | `J-101-110.md:24` |
+| J-104 | T-08's uncapped stratum was empty by design: R-045 (b) widened to every fourth window, before any run | decision | `J-101-110.md:35` |

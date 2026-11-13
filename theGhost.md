@@ -938,8 +938,12 @@ it is `in force`.
   about 33 launches), every launch created inside it taken, the dead and the rugged included; about 6,000 launches.
   Start seconds are drawn once from a seed written in the manifest, balanced so each hour of the day gets 7 or 8
   windows, fixed before any fetch; no stratifying on migration (it selects on the future). Even-day windows are
-  fetched first (each half is unbiased). (b) **Holders' histories:** wallets with `sha256(seed:address) % 4 == 0`
-  among the holders of every twentieth window's launches (about 300 launches); for each, its successful transactions
+  fetched first (each half is unbiased). (b) **Holders' histories:** wallets with `sha256(seed:address) % 4 == 0` among the holders of every fourth window's
+  launches (`day_index % 4 == 0`: 46 windows, all in the even half, about 1,150 launches at the measured 25 a window;
+  amended 2026-11-13 from every twentieth, before any T-08 run, because the first 10 windows gave 204 uncapped scored
+  wallet-entries on only 43 launches, under R-051's 80 by construction). If, counted before any T-08 model runs, fewer
+  than 160 launches hold an uncapped wallet with at least 3 past positions, the holder windows widen once to every even
+  window (`day_index % 2 == 0`, 92 windows); no other widening without a new ruling; for each, its successful transactions
   counting back from its first buy in the sampled launch, at most 200 and never before *t* − *L*: the cap counts
   back from the entry, never from today, or what is known before *t* would depend on activity after it. Each wallet
   carries `history_from` and a `capped` flag; T-08 is reported by stratum, and a null on capped wallets (bots) is
@@ -953,9 +957,12 @@ it is `in force`.
   groups (`min_launches` 10). Densely sampled windows cannot hold a holder's other positions (6,000 of 8.2 million
   launches), so histories are fetched per wallet on a subsample chosen by a hash independent of behaviour. Helius's
   `getTransactionsForAddress` answers on the free tier (0.1 credit a transaction), so the whole design is about
-  0.3 million credits, inside one free month (R-043).
+  0.3 million credits, inside one free month (R-043). Measured 2026-11-13: about 1,100 credits a holder window (about 110 wallet-entries, 78% of them capped); 46
+  windows are about 51,000 credits, the design so far about 225,000 of the free month's 1 million
+  (`docs/ACCESS-ROUTES.md`).
 - **Held by:** docs/TOKENHARNESS.md (TKH-03, TKH-07); the fetch scripts and data/MANIFEST.md of phase 10.
-- **Source:** Claude Fable (the ruling tier), 2026-11-12, under Ghost's delegation (J-097).
+- **Source:** Claude Fable (the ruling tier), 2026-11-12, under Ghost's delegation (J-097); (b) amended 2026-11-13 by the
+  ruling tier (J-104).
 - **Status:** in force
 - **See also:** R-006, R-042, R-043, R-044
 - **subject:** data
@@ -1089,8 +1096,9 @@ it is `in force`.
   `_capped`, `_all`) needs a Precision in `docs/TOKENHARNESS.md`, no golden moved, before the run.
 - **Why:** ROADMAP 10.4: the criterion before the run. The numbers are the rehearsal's (`test/test_tkh_traits.py`:
   planted means 0.042 to 0.070, sd 0.054 to 0.072; absent −0.018 to −0.024), so the criterion judged is the one
-  rehearsed; mean above sd is R-014's flag; the stratum answers NR-F-13. The sample is thin (about 230 launches with
-  holder histories, about 7 folds of 10): "undecided" is its own outcome, and its remedy, more history windows, is an
+  rehearsed; mean above sd is R-014's flag; the stratum answers NR-F-13. The sample is thin (measured 2026-11-13 on
+  the first 10 holder windows: 861 capped and 204 uncapped scored wallet-entries, the uncapped on 43 launches; R-045
+  (b) was widened to every fourth window before any run, for about 160 uncapped launches in test folds): "undecided" is its own outcome, and its remedy, more history windows, is an
   amendment to R-045 (b) for the ruling tier.
 - **Held by:** docs/RESULTS.md ("T-08"); the T-08 run's trials lines.
 - **Source:** Claude Fable (the ruling tier), 2026-11-13, under Ghost's delegation (J-102).
