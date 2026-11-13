@@ -1,7 +1,7 @@
 """The chain store's R2 client, as a library (R-044): bytes named by their SHA-256 in the bucket `neon-rain-chain`.
 
 The key of a blob is `sha256/<first two hex>/<64 hex>`. Every call goes through a `transport(method, url, headers,
-body) -> (status, body bytes)`, so the tests run offline; `scripts/fetch/r2.py` supplies the real one (urllib, the
+body) -> (status, body bytes)`, so the tests run offline; `scripts/chain/r2.py` supplies the real one (urllib, the
 session's proxy). The header sent is `Authorization: Bearer dummy`: the proxy replaces it, and no token is ever
 written here. Nothing in this file reads the clock or the network on its own.
 """

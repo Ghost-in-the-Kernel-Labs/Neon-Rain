@@ -1,9 +1,9 @@
 """The chain store in Cloudflare R2 (R-044): bytes named by SHA-256 in the bucket `neon-rain-chain`.
 
-    python scripts/fetch/r2.py put FILE          # prints the hash; uploads nothing if the key exists with that size
-    python scripts/fetch/r2.py get HASH DEST     # refuses and writes nothing unless the bytes hash to HASH
-    python scripts/fetch/r2.py ls [PREFIX]       # `<key><TAB><size>` per object
-    python scripts/fetch/r2.py rm HASH           # deletes that one key
+    python scripts/chain/r2.py put FILE          # prints the hash; uploads nothing if the key exists with that size
+    python scripts/chain/r2.py get HASH DEST     # refuses and writes nothing unless the bytes hash to HASH
+    python scripts/chain/r2.py ls [PREFIX]       # `<key><TAB><size>` per object
+    python scripts/chain/r2.py rm HASH           # deletes that one key
 
 The logic is `scripts/checks/r2store.py`. The session's proxy injects the API token; the header sent is a dummy.
 `CLOUDFLARE_ACCOUNT_ID` names the account, else the first account the API lists.
