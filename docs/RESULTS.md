@@ -290,6 +290,50 @@ from 2014; the table has the digits):
 The tree's flat profile across horizons, and the period dependence of the signals, are a miss against the written
 expectation and are **NR-F-11**. The expectation itself is left as written.
 
+## T-08: does a wallet's own history predict its selling? (10.4; written 2026-11-13, before the run, R-051)
+
+**The two models**, both fitted on training cells only, through the frozen token harness (H = 86,400 s): (a)
+`pooled_hazard`: the rate of `y_h` by bins of unrealized multiple of average cost, time held, launch age and position
+share of held supply, bin edges the quintiles of design-slice holder cells, an empty bin falling back to
+climatology's `p̄_h`; no wallet identity. (b) `own_history`: (a) plus one bin (edges 0.25, 0.5, 0.75) of the wallet's
+own chance of exiting within the next H given the time already held, from a Kaplan–Meier curve over its holding
+times in other pump.fun tokens, shrunk to the pooled rate with weight 5. These are the rehearsal's models (TKH-26
+item 7); no other variant is run before the criterion is read.
+
+**A past position** is a pump.fun token other than this launch that the wallet bought inside its fetched history
+(`history_from` to its first buy here, at most L = 183 days, R-045 (b)); exited before that first buy it is an event,
+still held it is censored there. **A wallet is scored when it has at least 3.** Strata: **uncapped** (history
+complete; the criterion), **capped** (the 200-transaction cap reached; reported, never the criterion: a null on
+capped wallets is not a null), and all.
+
+**The stratum scored** (NR-F-13): holder cells whose pooled probability from (a) is in [0.05, 0.95], of scored
+wallets; cells of a launch that ends in the window are left out.
+
+**The statistic:** per (fold, group) cell with scored rows from at least 2 launches, `S = 1 − LS(b) / LS(a)` on the
+same rows; reported as mean ± sd [min, max] over folds and over groups (TKH-21), with launches, episodes, holder cells
+and wallets.
+
+**Adds something:** on the uncapped stratum, the group-axis mean of S is at least 0.02 and exceeds its group-axis sd,
+and the fold-axis mean is above 0. **Adds nothing (the null):** the group-axis mean is at or below 0, or at or below
+its sd. **Weak:** anything between; reported, and Ghost decides. **Undecided, not a null:** scored rows from fewer
+than 80 launches, fewer than 4 folds, or a group with no defined cell.
+
+**Expectation:** (b) adds something: S between 0.03 and 0.15 on uncapped wallets, larger on capped ones (bots hold
+for a fixed time). The rehearsal gave 0.04 to 0.07 with a planted trait and about −0.02 without one. An S above 0.25
+is distrusted first (`docs/GHOST-IN-THE-KERNEL.md`): the stamps of the own-history input are checked before it is
+believed.
+
+**What a null closes:** patience, the time-expressed trait, as read from a wallet's own trades (NR-F-13); phases 14
+and 15 continue as a cohort model (answer 11) and phase 12 is cut to what they need. It does not close the level
+traits, which stay untested (R-047). A positive result opens Ghost's question of the paid month for other launches'
+price paths.
+
+**The trials:** runs (a) and (b) each write their TKH-23 lines under their own config hashes; the statistic is
+written under (b)'s hash as `LSS_holder_own` (uncapped, the criterion), `LSS_holder_own_capped` and
+`LSS_holder_own_all`, once a Precision in `docs/TOKENHARNESS.md` names them (no golden moves). The criterion is read
+on the line whose `trials_so_far` is 0. The standard `LS_holder` lines will mostly be `undefined` under `min_launches`
+10 (about 6 launches a cell): written as such, not a failure.
+
 ## The network (phase 4)
 
 | Run | Horizon | Period | Metric | Folds | Groups | DSR | Costs | vs. tree | Findings |
