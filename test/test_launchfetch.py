@@ -264,11 +264,14 @@ def test_a_failed_window_writes_nothing_to_the_index_and_no_files(tmp_path: Path
     assert helius.calls.count((MINT, 1000, 1000 + 604800, None)) == launchfetch.PAGE_TRIES
 
 
-def test_a_failed_store_appends_no_line(tmp_path: Path) -> None:
+def test_a_failed_store_appends_no_line(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    waits: list[float] = []
+    monkeypatch.setattr(r2store.time, "sleep", waits.append)  # the store's retries wait 1, 2, 4, 8 s
     with pytest.raises(launchfetch.FetchError, match="store failed"):
         launchfetch.run(fetcher_for(Helius(chain_of_three())), table(), "0", tmp_path, Clock(),
                         (Bucket(fail=True), ACCOUNT))
     assert not (tmp_path / "index.tsv").exists()
+    assert waits[:4] == [1.0, 2.0, 4.0, 8.0]
 
 
 def test_a_window_earlier_in_the_run_stays_when_a_later_one_fails(tmp_path: Path) -> None:

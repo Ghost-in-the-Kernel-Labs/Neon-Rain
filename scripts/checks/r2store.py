@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 import tempfile
+import time
 from collections.abc import Callable
 from pathlib import Path
 from urllib.parse import quote, urlencode
@@ -42,12 +43,25 @@ def hash_of(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def call(transport: Transport, method: str, url: str, body: bytes | None = None) -> bytes:
-    """One request with the dummy token header; a status outside 200 to 299 raises R2Error."""
-    status, data = transport(method, url, dict(HEADERS), body)
-    if not 200 <= status < 300:
-        raise R2Error(f"{method} {url} answered {status}: {data[:200]!r}")
-    return data
+NETWORK = 599  # the transport's status for a dropped connection or a timeout
+RETRY = frozenset({429, 500, 502, 503, 504, NETWORK})
+TRIES = 5
+
+
+def call(transport: Transport, method: str, url: str, body: bytes | None = None,
+         sleep: Callable[[float], None] | None = None) -> bytes:
+    """One request with the dummy token header; a passing failure (RETRY) is tried again after 1, 2, 4, 8 s, TRIES
+    tries in all (every request here is idempotent: a PUT names its bytes by their hash); a status outside 200 to
+    299 that is not passing, or a passing one TRIES times, raises R2Error."""
+    wait = time.sleep if sleep is None else sleep
+    for attempt in range(TRIES):
+        status, data = transport(method, url, dict(HEADERS), body)
+        if 200 <= status < 300:
+            return data
+        if status not in RETRY or attempt == TRIES - 1:
+            break
+        wait(2.0 ** attempt)
+    raise R2Error(f"{method} {url} answered {status}: {data[:200]!r}")
 
 
 def account_id(transport: Transport, environ: dict[str, str] | None = None) -> str:

@@ -166,3 +166,29 @@ def test_rm_deletes_only_the_given_key() -> None:
 def test_call_raises_on_a_failing_status() -> None:
     with pytest.raises(r2store.R2Error, match="403"):
         r2store.call(lambda *_: (403, b"no"), "GET", "https://x")
+
+
+def test_a_passing_failure_is_tried_again_and_a_lasting_one_is_refused() -> None:
+    answers = [(502, b"upstream"), (r2store.NETWORK, b"reset"), (200, b"ok")]
+    waits: list[float] = []
+    assert r2store.call(lambda *_: answers.pop(0), "GET", "u", sleep=waits.append) == b"ok"
+    assert waits == [1.0, 2.0]
+    tries: list[int] = []
+
+    def stuck(*_: object) -> tuple[int, bytes]:
+        tries.append(1)
+        return 503, b"busy"
+    with pytest.raises(r2store.R2Error, match="503"):
+        r2store.call(stuck, "GET", "u", sleep=waits.append)
+    assert len(tries) == r2store.TRIES
+
+
+def test_a_refusal_is_not_tried_again() -> None:
+    tries: list[int] = []
+
+    def refused(*_: object) -> tuple[int, bytes]:
+        tries.append(1)
+        return 403, b"no"
+    with pytest.raises(r2store.R2Error, match="403"):
+        r2store.call(refused, "GET", "u", sleep=lambda _: None)
+    assert tries == [1]

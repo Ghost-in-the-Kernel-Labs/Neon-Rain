@@ -8,6 +8,7 @@
 The logic is `scripts/checks/r2store.py`. The session's proxy injects the API token; the header sent is a dummy.
 `CLOUDFLARE_ACCOUNT_ID` names the account, else the first account the API lists.
 """
+import http.client
 import sys
 import urllib.error
 import urllib.request
@@ -28,6 +29,8 @@ def transport(method: str, url: str, headers: dict[str, str], body: bytes | None
             return reply.status, reply.read()
     except urllib.error.HTTPError as error:
         return error.code, error.read()
+    except (urllib.error.URLError, http.client.HTTPException, OSError) as error:
+        return r2store.NETWORK, str(error).encode()
 
 
 def main(argv: list[str]) -> int:
