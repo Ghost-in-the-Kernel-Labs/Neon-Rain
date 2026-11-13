@@ -147,7 +147,13 @@
    "mayImport": [],
    "entryPoints": [
     "neonrain.chain.windows.windows",
-    "neonrain.chain.windows.holder_sampled"
+    "neonrain.chain.windows.holder_sampled",
+    "neonrain.chain.pump.find_create",
+    "neonrain.chain.pump.find_migration",
+    "neonrain.chain.pump.extract_launch",
+    "neonrain.chain.pump.merge",
+    "neonrain.chain.tx.token_ops",
+    "neonrain.chain.tx.decode_events"
    ]
   },
   "tokenharness": {
