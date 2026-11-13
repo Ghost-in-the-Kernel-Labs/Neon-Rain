@@ -179,50 +179,84 @@ def pool_check(pairs: list[tuple[Op, Event]], acc: Accounts, pool: str) -> str |
     return None if reserves[0] == before and change == sum(delta) else "pool_balance_mismatch"
 
 
-def find_pool(rows: list[dict], mint: str, created: int, skipped: Counter) -> tuple[str | None, int | None, str | None]:
-    """The first migration after `created`: its pool and second. A migration not after it gives no venue (its pool is
-    returned third, so its trades are told apart); a later one is counted `second_migration`."""
-    pool = migrated = unusable = None
-    for row in rows:
-        found = find_migration(row, mint) if row["meta"].get("err") is None and row.get("blockTime") else None
-        if found is None:
-            continue
-        if pool is not None or unusable is not None:
-            skipped["second_migration"] += 1
-        elif row["blockTime"] > created:
-            pool, migrated = found, row["blockTime"]
-        else:
-            skipped["migration_not_after_create"] += 1
-            unusable = found
-    return pool, migrated, unusable
-
-
 def extract_launch(rows: list[dict]) -> Extract:
     """The frames' rows of the one launch whose create transaction is among `rows` (Helius rows, any order);
     ValueError when none is. See the module docstring for what each row means and each skip."""
-    rows = sorted(rows, key=lambda r: (r["slot"], r.get("transactionIndex") or 0))
-    first = next(((c, r["blockTime"]) for r in rows if (c := find_create(r)) and r.get("blockTime") is not None), None)
-    if first is None:
-        raise ValueError("no pump.fun create transaction among the rows")
-    (mint, curve), created = first
-    skipped: Counter = Counter()
-    pool, migrated, unusable = find_pool(rows, mint, created, skipped)
-    venues = [{"chain": CHAIN, "launch_id": mint, "venue_id": curve, "kind": "curve", "order": 0, "start": created,
-               "quote_asset": QUOTE_ASSET}]
-    labels = [{"chain": CHAIN, "address": curve, "class": "pool"}]
-    if pool is not None:
-        venues.append({"chain": CHAIN, "launch_id": mint, "venue_id": pool, "kind": "pool", "order": 1,
-                       "start": migrated, "quote_asset": QUOTE_ASSET})
-        labels.append({"chain": CHAIN, "address": pool, "class": "pool"})
-    swaps: list[dict] = []
-    transfers: list[dict] = []
-    for row in rows:
-        one = transaction_rows(row, Launch(mint, curve, pool, unusable), skipped)
+    stream = LaunchStream()
+    stream.feed(sorted(rows, key=lambda r: (r["slot"], r.get("transactionIndex") or 0)))
+    return stream.result()
+
+
+class LaunchStream:
+    """`extract_launch` fed a page at a time, so a launch of a hundred thousand transactions is never held whole: rows
+    arrive in place order (slot, then transactionIndex; ValueError when one goes back), and each is read and dropped.
+    Rows before the create are held until it comes; the pool is a venue from its migration on, which is the same
+    reading as the whole list's, since no swap on a pool precedes the transaction that makes it."""
+
+    def __init__(self) -> None:
+        self.skipped: Counter = Counter()
+        self.waiting: list[dict] = []
+        self.last: tuple[int, int] | None = None
+        self.mint = self.curve = self.pool = self.unusable = None
+        self.created: int | None = None
+        self.migrated: int | None = None
+        self.swaps: list[dict] = []
+        self.transfers: list[dict] = []
+
+    def feed(self, rows: list[dict]) -> None:
+        """Read the next rows, in place order."""
+        for row in rows:
+            place = (row["slot"], row.get("transactionIndex") or 0)
+            if self.last is not None and place < self.last:
+                raise ValueError(f"rows out of place order at slot {row['slot']}")
+            self.last = place
+            if self.mint is None:
+                self.wait_for_create(row)
+            else:
+                self.read(row)
+
+    def wait_for_create(self, row: dict) -> None:
+        """Hold rows until the create; at it, read the held rows and the create."""
+        found = find_create(row) if row.get("blockTime") is not None else None
+        self.waiting.append(row)
+        if found is None:
+            return
+        (self.mint, self.curve), self.created = found, row["blockTime"]
+        held, self.waiting = self.waiting, []
+        for earlier in held:
+            self.read(earlier)
+
+    def read(self, row: dict) -> None:
+        """One row: a migration first (the first after the create second is the pool; one in the create second gives no
+        venue, its pool kept so its trades are told apart; a later one is counted `second_migration`), then its swaps
+        and transfers."""
+        found = find_migration(row, self.mint) if row["meta"].get("err") is None and row.get("blockTime") else None
+        if found is not None:
+            if self.pool is not None or self.unusable is not None:
+                self.skipped["second_migration"] += 1
+            elif row["blockTime"] > self.created:
+                self.pool, self.migrated = found, row["blockTime"]
+            else:
+                self.skipped["migration_not_after_create"] += 1
+                self.unusable = found
+        one = transaction_rows(row, Launch(self.mint, self.curve, self.pool, self.unusable), self.skipped)
         if one is not None:
-            swaps += one[0]
-            transfers += one[1]
-    launches = [{"chain": CHAIN, "launch_id": mint, "created": created}]
-    return Extract(launches, venues, swaps, transfers, labels, dict(skipped))
+            self.swaps += one[0]
+            self.transfers += one[1]
+
+    def result(self) -> Extract:
+        """The launch's frames' rows; ValueError when no create came."""
+        if self.mint is None:
+            raise ValueError("no pump.fun create transaction among the rows")
+        venues = [{"chain": CHAIN, "launch_id": self.mint, "venue_id": self.curve, "kind": "curve", "order": 0,
+                   "start": self.created, "quote_asset": QUOTE_ASSET}]
+        labels = [{"chain": CHAIN, "address": self.curve, "class": "pool"}]
+        if self.pool is not None:
+            venues.append({"chain": CHAIN, "launch_id": self.mint, "venue_id": self.pool, "kind": "pool", "order": 1,
+                           "start": self.migrated, "quote_asset": QUOTE_ASSET})
+            labels.append({"chain": CHAIN, "address": self.pool, "class": "pool"})
+        launches = [{"chain": CHAIN, "launch_id": self.mint, "created": self.created}]
+        return Extract(launches, venues, self.swaps, self.transfers, labels, dict(self.skipped))
 
 
 def left_out(row: dict) -> str | None:

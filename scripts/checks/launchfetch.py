@@ -20,7 +20,7 @@ run offline; `scripts/chain/launches.py` supplies the real ones. The clock and s
 """
 import json
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import NamedTuple
 
@@ -98,16 +98,19 @@ class Fetcher:
             raise quoteusd.QuoteError(f"no result: {reply[:200]!r}")
         return decoded["result"]
 
-    def rows(self, address: str, start: int, end: int) -> list[dict]:
-        """Every row of `address` over `[start, end)`, following the pagination token to the last page."""
-        found: list[dict] = []
+    def pages(self, address: str, start: int, end: int) -> Iterator[list[dict]]:
+        """The rows of `address` over `[start, end)` a page at a time, following the pagination token to the last."""
         token: str | None = None
         while True:
             data, token = self.page(address, start, end, token)
-            found += data
             self.transactions += len(data)
+            yield data
             if not token:
-                return found
+                return
+
+    def rows(self, address: str, start: int, end: int) -> list[dict]:
+        """Every row of `address` over `[start, end)`, the pages joined."""
+        return [row for page in self.pages(address, start, end) for row in page]
 
 
 def creates(fetcher: Fetcher, start: int, end: int, skipped: Counter) -> list[tuple[pump.Create, int, dict]]:
@@ -130,9 +133,13 @@ def creates(fetcher: Fetcher, start: int, end: int, skipped: Counter) -> list[tu
     return list(found.values())
 
 
-def history(fetcher: Fetcher, mint: str, created: int) -> list[dict]:
-    """The mint's rows over `[created, created + AGE)`."""
-    return fetcher.rows(mint, created, created + AGE)
+def history(fetcher: Fetcher, mint: str, created: int) -> pump.Extract:
+    """The mint's rows over `[created, created + AGE)`, extracted a page at a time (a launch of a hundred thousand
+    transactions is never held whole: one of them took a fetch past 13 GB, J-105)."""
+    stream = pump.LaunchStream()
+    for page in fetcher.pages(mint, created, created + AGE):
+        stream.feed(sorted(page, key=lambda r: (r["slot"], r.get("transactionIndex") or 0)))
+    return stream.result()
 
 
 def left_out_reason(extract: pump.Extract) -> str | None:
@@ -159,7 +166,7 @@ def fetch_window(fetcher: Fetcher, start: int, end: int, clock: Callable[[], flo
     found = creates(fetcher, start, end, skipped)
     for create, created, info in found:
         try:
-            extract = pump.extract_launch(history(fetcher, create.mint, created))
+            extract = history(fetcher, create.mint, created)
         except ValueError as error:
             raise FetchError(f"{create.mint}: {error}") from error
         skipped.update(extract.skipped)
