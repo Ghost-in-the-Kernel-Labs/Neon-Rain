@@ -21,6 +21,7 @@ depends on it is reported (P-03), and every row of `docs/RESULTS.md` cites the f
 | NR-F-14 | The EVM chains from a session, measured 2026-11-12: Avalanche's public RPC (`api.avax.network`) answers `eth_getLogs` for transfers about four months back with no key, and its Data API (`glacier-api.avax.network`) answers per-address transaction history on its unauthenticated tier; Ethereum's public RPC (`ethereum-rpc.publicnode.com`) answers recent blocks only ("Archive requests require a personal token"), and two other public endpoints refused. So Avalanche can be read free and directly; Ethereum's history needs BigQuery (`GCP_SA_KEY_JSON`, from the next session) or a free token. | curl from the session, J-100 | the EVM adapter, after T-08 |
 | NR-F-15 | The sampled universe's first half, measured 2026-11-13 (TODO 10.1; provisional: the even-day windows only, priced to 2026-07-27 where the SOL/USD series then stopped, R-050). 92 windows: 2,279 launches found (about 25 a 64 s window, rising from 227 in May to 562 in October), 2,267 kept; 12 (0.5%) left out because they migrated to a pool in their creation second (TKH-03 wants the pool after the curve), and they are hot launches: one of them alone made 18,867 of May's 19,465 skipped pool events, so the exclusion leans against the fastest tops and is stated with every result. Of the 663 priced launches (May, June, most of July), 659 are dead at age 7 days and 4 alive (0.6%); rugged 0 by construction (R-049 (a)); rugs (R-049 (c)): 22 collapses and 23 insider dumps (5.5%), 15 of the 45 with the insider flag. On the design slice (the first 30 days) collapse fires on 2.4% and insider dump on 3.2% of priced launches, inside R-049 (e)'s 1% to 50%: the thresholds stand. No launch was quoted in another pump coin. The fetch cost about 15,100 requests and 810,000 transactions (about 81,000 credits) in 94 minutes. | the labelling pass (`scripts/chain/label.py`) over the stored windows (index sha256 ae540b068e216394cabf30e5490d7ebc40d7339ed83b2db0245c59c16c8f747e), J-103 | 10.1's Check (with the odd half and the whole quote series), T-08, every token result |
 | NR-F-16 | T-08's reproduction probe (R-053 as amended twice; seeds 3 to 12, planted π = 0.5 and absent, run once 2026-11-14, before any real run) **passes its rule**: P1 holds (L̄ > 0 on 10 of 10 planted seeds), P2 (planted mean of S̄ +0.020 over 10 seeds), A1 (0 of 10 absent seeds with S̄ > its sd), A2 (absent mean −0.026 over 10 seeds, below the planted), G (1 absent seed with L̄ > 0 and > its sd: the guard stands); no seed undefined. **Its power is low:** without R-051's 80-launch floor (the count item 7 reads, R-053's second amendment) the planted arm reads 1 "adds something", 3 "weak", 6 "adds nothing", so 4 of 10 planted seeds, under item 7's 5; with the floor 9 of 10 are "undecided" (power 1). The absent arm reads 0, 1, 9 without the floor (8 undecided with it). 4 planted seeds have L̄ > its sd. So a real "adds nothing" does not close patience by itself: it is reported with this power and goes to Ghost. A seed scores 63 to 87 launches against the real 232, and the synthetic median of past positions is 5 against the real uncapped 7 (R-053 amended, item 3): the real sample is larger and its histories longer, so this power is the synthetic market's, not the real run's. Table below. | `scripts/t08.py probe` (scratch trials path and JSON, not committed), `scripts/checks/t08_probe.py`, J-110 | T-08's reading (RESULTS.md "T-08", its power), R-051, R-053, NR-F-13 |
+| NR-F-17 | T-07's power probe (R-054 as amended twice; seeds 3 to 12, run once 2026-11-14, before any real run) **passes its rule on both targets**: no absent seed has S̄ > its sd on either (0 of 10, at most 2), and the planted mean of S̄ is above the absent (top +0.005 against −0.027, bottom +0.034 against −0.019, each over 10 seeds); no seed undefined. **Its power differs by target.** Without the 80-launch floor the planted top arm reads 0 "adds something", 0 "weak", 10 "adds nothing" (power 0 of 10), the planted bottom arm 5, 0, 5 (power 5 of 10); absent 0, 0, 10 on both. So a real "adds nothing" on the top closes nothing by itself and goes to Ghost with power 0; on the bottom the bar of 5 is met. The power is the synthetic market's at a per-cell floor of 2 launches (R-054 amended, 1), against about 120 launches a cell on the real universe: not the real run's. The null sits below 0 on this setup (absent S̄ −0.027 top, −0.019 bottom; the calibration's large-sd rungs −0.01 to −0.015), so θ = 0.02 is read against a null slightly below 0. The real-synthetic-features arm (S̄ +0.12 to +0.24 top, +0.30 to +0.50 bottom) is **by the synthetic market's construction** (after the planted top, new money is 0 on about 0.97 of cells and y_top 1 on about 0.97), never evidence that aggregates work: the synthetic market answers T-07's power only. Table below. | `scripts/t07.py probe` (scratch trials path and JSON, not committed), `scripts/checks/t07_probe.py` (sds frozen at b5d476b), J-115, J-116 | T-07's reading (RESULTS.md "T-07", its power), R-054, NR-F-16 |
 
 ## NR-F-03 to NR-F-08: WIKI membership, 2026-10-24 (TODO 2.1 b)
 
@@ -308,3 +309,69 @@ above 0 (8 of 10 seeds, mean +0.005), so L̄ > 0 alone is a weak sign; L̄ > its
 The synthetic seeds score 63 to 87 launches against the real 232, and their wallets' median past positions is 5
 against the real uncapped 7; nothing here says the real run's power, only that the synthetic market's is under item
 7's bar.
+
+## NR-F-17: T-07's power probe, seeds 3 to 12, 2026-11-14 (ROADMAP 10.5's trial; R-054 as amended twice)
+
+Run once, before any real run: `PYTHONPATH=. .venv/bin/python scripts/t07.py probe --trials <scratch> --out <scratch>
+--day 2026-11-14 --workers 3` on b5d476b; exit 0; 1,760 trials lines to the scratch path; it printed floor 2. Setup
+(R-054 (2) and its amendments): warm-up 24 days, design slice 8 days, five groups, 8 folds, the per-cell floor 2
+launches; arms absent, planted_top and planted_bot (each read on its own target only), real (reported only). Per seed
+and target, S̄ and its sd are the group-axis mean and sd of `BSS_top_agg` or `BSS_bot_agg`; "beyond" is mean > sd. The
+reading is "T-07"'s, without the 80-launch floor (the one the power reads), then with it.
+
+**The calibration** (seeds 0 to 2, floor 2, frozen at b5d476b before any of seeds 3 to 12 ran): mean planted S̄ by sd
+
+| sd | 0.5 | 1 | 1.25 | 1.5 | 1.75 | 2 | 4 | 8 | 16 | 32 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| top | 0.297 | 0.069 | 0.040 | 0.020 | 0.012 | 0.009 | −0.005 | −0.009 | −0.010 | −0.011 |
+| bottom | 0.384 | 0.098 | 0.060 | 0.037 | 0.023 | 0.013 | −0.007 | −0.013 | −0.015 | −0.014 |
+
+The first ladder (no 1.25 to 1.75) put no top rung in 0.01 to 0.06 and the worker stopped (J-115); on the second
+amendment's ladder both targets take sd 1.5 (top 0.0195, nearer 0.03 than 1.25's 0.0405 by 3e−5; bottom 0.0368); no
+midpoint was needed. The large-sd rungs give the null's offset, about −0.01 to −0.015.
+
+**The probe**, S̄ (sd) per seed; the reading without the floor; real is top / bottom S̄; launches are the scored rows'
+(the same in every arm):
+
+| Seed | Planted top | Absent top | Planted bottom | Absent bottom | Real (top / bottom) | Launches |
+| --- | --- | --- | --- | --- | --- | --- |
+| 3 | −0.056 (0.139) adds nothing | −0.038 (0.030) | +0.057 (0.022) adds something | −0.028 (0.019) | +0.193 / +0.459 | 85 |
+| 4 | +0.011 (0.086) adds nothing | −0.006 (0.010) | +0.025 (0.039) adds nothing | −0.019 (0.010) | +0.118 / +0.377 | 94 |
+| 5 | +0.017 (0.027) adds nothing | −0.011 (0.015) | +0.046 (0.007) adds something | −0.016 (0.013) | +0.217 / +0.408 | 89 |
+| 6 | +0.027 (0.031) adds nothing | −0.010 (0.018) | +0.014 (0.076) adds nothing | −0.013 (0.018) | +0.179 / +0.495 | 85 |
+| 7 | −0.033 (0.088) adds nothing | −0.026 (0.016) | +0.063 (0.019) adds something | −0.016 (0.013) | +0.243 / +0.461 | 75 |
+| 8 | +0.040 (0.041) adds nothing | −0.022 (0.013) | +0.009 (0.053) adds nothing | −0.022 (0.014) | +0.240 / +0.399 | 79 |
+| 9 | +0.013 (0.023) adds nothing | −0.019 (0.022) | +0.057 (0.061) adds nothing | −0.022 (0.017) | +0.134 / +0.300 | 85 |
+| 10 | +0.032 (0.046) adds nothing | −0.048 (0.023) | +0.046 (0.038) adds something | −0.012 (0.016) | +0.167 / +0.380 | 84 |
+| 11 | +0.026 (0.078) adds nothing | −0.050 (0.066) | +0.038 (0.016) adds something | −0.021 (0.030) | +0.155 / +0.453 | 97 |
+| 12 | −0.028 (0.079) adds nothing | −0.036 (0.039) | −0.014 (0.118) adds nothing | −0.021 (0.033) | +0.213 / +0.331 | 78 |
+| Mean | +0.005 (10 seeds) | −0.027 (10) | +0.034 (10) | −0.019 (10) | +0.190 / +0.406 | |
+
+The rule, per target: A (absent seeds with S̄ > its sd, at most 2): top 0, bottom 0; P (the planted mean above the
+absent): top +0.005 > −0.027, bottom +0.034 > −0.019. Both hold on both targets: **the probe passes**. Undefined seeds:
+0 in every arm; every seed has 5 groups and 8 folds. No (fold, group) cell had training labels all equal (no
+`equal_labels` in any line).
+
+Counts without the floor (the power reads these): planted top 0 adds something, 0 weak, 10 adds nothing; planted bottom
+5, 0, 5; absent 0, 0, 10 on each target. With the floor (seeds of 75 to 79 launches are "undecided"): planted top 0, 0,
+7, 3 undecided; planted bottom 4, 0, 3, 3 undecided; absent 0, 0, 7, 3 undecided on each. **Power:** top 0 of 10, under
+5, so a real "adds nothing" on the top is reported with this power and goes to Ghost; bottom 5 of 10, so a real "adds
+nothing" on the bottom stands by its reading. The real arm reads top 9 adds something and 1 adds nothing (seed 11, S̄
+0.155 under its sd 0.180), bottom 10 adds something (with the floor 6, 1, 3 undecided and 7, 0, 3 undecided).
+
+**The real arm is the synthetic market's construction** (R-054 amended, 2): TKH-25 stops buying at a planted top time,
+after which only selling arrives. Measured on seeds 0 to 2 (never 3 to 12): among cells after the planted top, new money
+is 0 on 0.976, 0.972, 0.977 and `y_top` is 1 on 0.967, 0.968, 0.974 (before it: 0.18, 0.16, 0.20 and 0.18, 0.16, 0.15);
+`y_bot` is 1 on about 0.80 after against 0.09 before. (b) with one aggregate beside momentum (the other four noise),
+S̄ top / bottom on seeds 0, 1, 2: new money +0.056 / +0.002, +0.105 / +0.041, +0.130 / +0.079; cost distance +0.091 /
++0.080, +0.089 / +0.113, +0.103 / +0.114; holder concentration +0.016 / +0.390, +0.065 / +0.399, +0.032 / +0.381;
+supply in profit and the unknown-basis share −0.03 to −0.005 on both. The top is carried by new money and cost distance,
+the bottom by holder concentration. The features rebuilt from the market cut at t are identical at the sampled cells of
+seed 99 (the truncation test), so this is the market's mechanism, not a leak; it says nothing of whether aggregates
+carry anything on a real market.
+
+Reading. The probe says the rule separates a known planted trait from noise on both targets, but at this setup the top's
+planted trait (mean S̄ 0.0195 on calibration, 0.005 here) never clears its group sd (0.02 to 0.14): the criterion's sd
+over five 2-launch-floor groups is larger than a 0.02 effect, as T-08's was (NR-F-16). The bottom, calibrated nearer the
+aim, reads at 5 of 10. The power is the synthetic market's, at 75 to 97 scored launches and 2-launch cells, against
+about 120 launches a cell on the real universe; it is not the real run's, and nothing was tuned on seeds 3 to 12.

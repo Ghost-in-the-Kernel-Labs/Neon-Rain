@@ -119,3 +119,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-113 | The ruling tier's fifth round recorded for T-07, and T-07's code built to it (no probe, no run) | decision | `J-111-120.md:23` |
 | J-114 | The ruling tier's sixth round recorded for T-07: the floor, the real arm, two planted arms, the fit's defect | decision | `J-111-120.md:33` |
 | J-115 | T-07's calibration stopped on the first ladder; the ruling tier's seventh round recorded and the work resumed | decision | `J-111-120.md:43` |
+| J-116 | T-07's power probe, seeds 3 to 12 run once: passes on both targets, power 0 on the top and 5 on the bottom | trial | `J-111-120.md:53` |
