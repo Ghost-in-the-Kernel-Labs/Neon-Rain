@@ -40,8 +40,8 @@ Measured facts, not contract items; a tithe pass re-measures them.
 | Metric | Phase 0 target | Measured | Why it matters to the agent |
 | --- | --- | --- | --- |
 | Mandatory context (words) | < 1,400 | 1398 | every task pays it |
-| Fast loop (s) | < 40 | 18.68 | run after every edit |
-| Full check, `precommit.sh` (min) | < 10 | 1.72 | paid before every push while there is no CI |
+| Fast loop (s) | < 40 | 23.57 | run after every edit |
+| Full check, `precommit.sh` (min) | < 10 | 2.60 | paid before every push while there is no CI |
 | Largest source file (lines) | < 400 | 398 | fits a read without paging |
 | Files a routing row opens | ≤ 5 | 5 | first five reads decide the task |
 | Decisions without `See also` | 0 | 0 | links find what grep misses |

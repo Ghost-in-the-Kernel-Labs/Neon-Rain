@@ -89,4 +89,4 @@ apart. Add a term before using a new word for a concept (Katana R-039's rule).
 | **venue** | where a launch trades: its bonding curve (a launchpad's), then the pool it migrates to at its **migration time**; its price is the active venue's (TKH-06) | exchange (a custodian), market, DEX (a venue is one pool or curve) |
 | **grid cell** | one labelled time of one launch: 1, 5, 15 and 30 minutes after creation, then hourly while it lives (TKH-07) | sample, row (a row of a frame), tick |
 | **episode** | a launch's cells within one horizon block from creation; with launches, the effective sample (TKH-12) | window (looks back), session |
-| **place** | an event's (time, key): UTC seconds, then the chain's (height, index) to break ties within a second (TKH-01) | timestamp (time alone), slot, block number |
+| **place** | an event's (time, height, index): UTC seconds, then the chain's height and index to break ties within a second (TKH-01); say place, not key | timestamp (time alone), slot, block number |
