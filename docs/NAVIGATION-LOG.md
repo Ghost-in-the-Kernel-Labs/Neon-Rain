@@ -15,6 +15,12 @@ Last review: ab28865 (2026-11-12, tithe passes 8 and 9, J-101: four debriefs giv
 
 ## Entries
 
+### 2026-11-14 TODO 10.4: R-053's second amendment, the seeds 3 to 12 probe, NR-F-16 (strong tier)
+- **Task:** record the ruling tier's fourth round as R-053's second amendment, make the probe print what it asks, run the probe once, write NR-F-16 and RESULTS.md's power statement.
+- **Opened:** theGhost.md R-053, scripts/checks/t08_probe.py, scripts/t08.py, test/test_t08_probe.py, docs/RESULTS.md "T-08", pyproject.toml (`[tool.mutmut]`), docs/JOURNAL.md, docs/journal/J-101-110.md, docs/FINDINGS.md, docs/rules/done.md, docs/rules/tithe.md, this file.
+- **Complaints:** the brief asked for the probe to "print" the new numbers while `scripts/t08.py` (which prints) was outside the working set; the probe's `--out` JSON carries them, so the CLI was left alone. The brief asked for an amendment commit, a code commit, a finding commit and a separate review commit; with five commits since the last tithe that is nine, and R-012 makes the eighth a tithe, so the amendment and its code went in one commit and the review is the eighth; neither the brief nor this header says whether a navigation review may be that tithe.
+- **Suggestions:** briefs that ask for a review commit could say how it sits against R-012's count; this header could say whether a review commit outside a tithe pass carries `tithe:`.
+
 ### 2026-11-14 TODO 10.4 (b), third part: R-053's amendment, T-08's CLI and tests (strong tier)
 - **Task:** record the ruling tier's third round as an amendment to R-053; `scripts/t08.py` (synthetic, probe) with the probe's rule in `scripts/checks/t08_probe.py`; `test/test_t08*.py`.
 - **Opened:** the rulings file, theGhost.md R-053 and R-039/R-045 (the amendment form), docs/RESULTS.md "T-08", docs/TOKENHARNESS.md Precision 12, docs/JOURNAL.md, scripts/checks/t08*.py, neonrain/harness/{dispersion,trials}.py, neonrain/tokenharness/{split,trials}.py, scripts/precommit.sh, pyproject.toml, mutmut's own copy order, this file's header.
