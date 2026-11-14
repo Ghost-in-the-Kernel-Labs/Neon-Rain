@@ -268,7 +268,9 @@
    "entryPoints": [
     "neonrain.actors.costbasis.positions",
     "neonrain.actors.costbasis.position_at",
-    "neonrain.actors.costbasis.unknown_basis_share"
+    "neonrain.actors.costbasis.unknown_basis_share",
+    "neonrain.actors.aggregates.aggregates",
+    "neonrain.actors.aggregates.columns"
    ]
   },
   "ledger": {

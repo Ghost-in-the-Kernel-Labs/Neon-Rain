@@ -115,3 +115,5 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-109 | T-08's third round ruled (R-053 amended): the probe's final rule, one-sided sd, a null at low power to Ghost | decision | `J-101-110.md:89` |
 | J-110 | T-08's fourth round ruled (R-053 amended again): the launch floor off the probe, also_copy corrected, P2 and A2's seeds counted | decision | `J-101-110.md:100` |
 | J-111 | The navigation log reviewed after the T-08 probe: four debriefs given verdicts, entries wiped | decision | `J-111-120.md:3` |
+| J-112 | T-07's expectation written before any feature; the aggregate features built in `actors`, their home left open | trial | `J-111-120.md:13` |
+| J-113 | The ruling tier's fifth round recorded for T-07, and T-07's code built to it (no probe, no run) | decision | `J-111-120.md:23` |
