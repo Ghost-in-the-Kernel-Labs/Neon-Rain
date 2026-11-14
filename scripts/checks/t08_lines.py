@@ -1,0 +1,96 @@
+"""T-08's trials lines (R-052 (B) 2, Precisions 11 and 12 of docs/TOKENHARNESS.md): the notes, (a)'s and (b)'s lines
+built from a run's grid, their config hashes, and the write: on a copy first, then once to the file."""
+import shutil
+import tempfile
+from datetime import date
+from pathlib import Path
+from typing import NamedTuple
+
+import polars as pl
+
+from neonrain.harness.dispersion import Dispersion, dispersion
+from neonrain.harness.trials import HEADER, TrialConflict
+from neonrain.tokenharness import scoring, split, trials
+from neonrain.tokenharness import targets as tg
+from scripts.checks.t08 import (DELTA, INPUTS, LSD, MIN_CELL_LAUNCHES, MIN_EDGE_CELLS, MIN_PAST, OWN_EDGES,
+                                OWN_METRICS, QUANTILES, SHUFFLE_SEEDS, STRATUM, Run)
+
+ORDER = (*OWN_METRICS, LSD)  # after (b)'s TKH-23 lines: Precision 11's three, then Precision 12's
+
+
+def own_note(rows: pl.DataFrame, horizon: int, folds: int) -> str:
+    """`launches=N; episodes=N; holders=N; wallets=N` over the scored rows, then `thin_folds=N` (Precision 11)."""
+    episodes = rows.select("chain", "launch_id", (pl.col("age") // horizon).alias("e")).unique().height
+    parts = [f"launches={rows.select('chain', 'launch_id').unique().height}", f"episodes={episodes}",
+             f"holders={rows.height}", f"wallets={rows['holder_id'].n_unique()}"]
+    return "; ".join(parts + ([f"thin_folds={folds}"] if folds < split.FEW_FOLDS else []))
+
+
+class Lines(NamedTuple):
+    """A run's trials lines: (a)'s note, dispersions and undefined reasons for `write_run`, its lines, and (b)'s
+    TKH-23 lines followed by the three statistics in Precision 11's order."""
+
+    text: str
+    spread: dict[str, Dispersion]
+    reasons: dict[str, str]
+    pooled: list[tuple]
+    own: list[tuple]
+
+
+def lines(found: Run, horizon: int) -> Lines:
+    """Every line of both runs, built from the grid; LSD_holder_own carries the uncapped stratum's note."""
+    sample = tg.sample(found.tested.cells, found.tested.holders, horizon)
+    text = trials.note({**found.counts, **sample}, found.folds)
+    built = []
+    for grid in (found.pooled, found.own):
+        spread = scoring.dispersions(grid)
+        reasons = {m: "no (fold, group) cell defined (TKH-21)" for m, s in spread.items() if s.folds is None}
+        built.append((dict(spread), reasons, trials.lines_of(dict(spread), text, reasons)))
+    own = built[1][2]
+    for metric in ORDER:
+        spread = dispersion({cell: values[metric] for cell, values in found.statistic.items()})
+        note = own_note(found.scored[metric if metric in OWN_METRICS else "LSS_holder_own"], horizon, found.folds)
+        if spread.folds is None:
+            said = "Precision 12" if metric == LSD else "Precision 11"
+            own.append((metric, None, None, f"{note}; undefined: no (fold, group) cell defined ({said})"))
+        else:
+            own.append((metric, spread.folds.mean, spread, note))
+    return Lines(text, built[0][0], built[0][1], built[0][2], own)
+
+
+def hashes(config: tg.TargetConfig, spans: dict, groups: int, weights: dict[str, float],
+           manifest: dict[str, str]) -> tuple[str, str]:
+    """(a)'s and (b)'s config hashes (TKH-22); the weights and every constant of the run are hyperparameters."""
+    common = {"delta": DELTA, "min_past": MIN_PAST, "stratum": list(STRATUM), "quantiles": list(QUANTILES),
+              "min_edge_cells": MIN_EDGE_CELLS, "min_cell_launches": MIN_CELL_LAUNCHES}
+    target, layout = config._asdict(), {"groups": groups, **spans}
+    a = trials.config_hash(inputs=INPUTS, target=target, split=layout, model_name="pooled_hazard",
+                           hyperparameters={**common, "shrink_pooled": weights["pooled"]}, data_manifest=manifest)
+    b = trials.config_hash(inputs=[*INPUTS, "own_chance"], target=target, split=layout, model_name="own_history",
+                           hyperparameters={**common, "shrink_pooled": weights["pooled"], "shrink_own":
+                                            weights["own"], "own_edges": list(OWN_EDGES),
+                                            "shuffle_seeds": list(SHUFFLE_SEEDS)}, data_manifest=manifest)
+    return a, b
+
+
+# Decision: R-052 (B) 2 (both runs checked on a copy first: any clash writes nothing; then each written once)
+def write(path: Path, found: Run, *, day: date, horizon: int, runs: tuple[str, str]) -> list[int]:
+    """(a)'s lines through `write_run`, then (b)'s with `append_all`; every line is first appended to a copy, and
+    a conflict on any refuses both (TrialConflict) and leaves the file byte-identical. Returns (b)'s
+    `trials_so_far`; a clash on the file itself, after the copy took every line, is a broken invariant."""
+    built = lines(found, horizon)
+    with tempfile.TemporaryDirectory() as scratch:
+        copy = Path(scratch) / "trials.tsv"
+        if path.exists():
+            shutil.copyfile(path, copy)
+        else:
+            copy.write_bytes((HEADER + "\n").encode())
+        clashes = trials.append_all(copy, runs[0], day, horizon, built.pooled)[1] + \
+            trials.append_all(copy, runs[1], day, horizon, built.own)[1]
+    if clashes:
+        raise TrialConflict(f"T-08: numbers differ from an earlier line for {clashes}; nothing was written")
+    trials.write_run(path, run=runs[0], day=day, horizon=horizon, found=dict(built.spread), text=built.text,
+                     reasons=built.reasons)
+    counted, clashes = trials.append_all(path, runs[1], day, horizon, built.own)
+    assert not clashes, f"T-08: {clashes} clashed on the file after the copy took them"
+    return counted

@@ -1,6 +1,7 @@
 """T-08 (TODO 10.4 (b)): does a wallet's own history predict its selling? The two models of docs/RESULTS.md's "T-08",
 (a) `pooled_hazard` and (b) `own_history`, run through the frozen token harness, and their trials lines (R-051,
-R-052 (B), Precision 11 of docs/TOKENHARNESS.md as amended). `scripts/t08.py` is the CLI.
+R-052 (B), R-053, Precisions 11 and 12 of docs/TOKENHARNESS.md). `scripts/t08.py` is the CLI; the trials lines are built and
+written in `t08_lines`, the synthetic market's inputs in `t08_synthetic` (the real run imports no synthetic market).
 
 What the run is given (`Inputs`): the market (TKH-03); the sampled wallet-entries (`chain`, `launch_id`,
 `holder_id`, `capped`, `history_from`); each entry's fetched history of trades in other tokens (`chain`,
@@ -9,11 +10,7 @@ Every history row must be strictly earlier than the entry's first buy here and t
 per-row stamp assertion, R-052 (C) 2). Costs come from `neonrain.actors.costbasis`. No clock is read.
 """
 import random
-import shutil
-import tempfile
-from bisect import bisect_left, bisect_right
-from datetime import date
-from pathlib import Path
+from bisect import bisect_right
 from typing import NamedTuple
 
 import numpy as np
@@ -22,10 +19,8 @@ import polars as pl
 from neonrain.actors import costbasis
 from neonrain.harness.dispersion import Dispersion, dispersion
 from neonrain.harness.market import StampRefused
-from neonrain.harness.trials import HEADER, TrialConflict
 from neonrain.tokenharness import price as px
-from neonrain.tokenharness import scoring, split, trials
-from neonrain.tokenharness import synthetic as sy
+from neonrain.tokenharness import scoring, split
 from neonrain.tokenharness import targets as tg
 from neonrain.tokenharness.market import Ledger, TokenMarket, chain_labels, strictly_earlier, transfer_rows
 
@@ -35,20 +30,14 @@ MIN_PAST = 3  # a wallet is scored with at least 3 past positions
 STRATUM = (0.05, 0.95)  # (a)'s probability, both ends included
 OWN_EDGES = (0.25, 0.5, 0.75)  # the own chance's bins
 QUANTILES = (0.2, 0.4, 0.6, 0.8)  # the quintile edges of each base coordinate, from the design slice
-MIN_EDGE_CELLS = 100  # a coordinate with fewer design-slice cells has no edges (one bin)
+MIN_EDGE_CELLS = 100  # a coordinate with fewer non-null design-slice cells stops the run (R-053 (3))
 SHRINK = {"pooled": 2.0, "own": 5.0}  # hyperparameters: (a) toward p̄_h, (b) toward (a)
 MIN_CELL_LAUNCHES = 2  # replaces min_launches for the three metrics (Precision 11)
 OWN_METRICS = {"LSS_holder_own": (False,), "LSS_holder_own_capped": (True,), "LSS_holder_own_all": (False, True)}
 BASE = ("multiple", "held", "share", "age")
 INPUTS = ["unrealized_multiple", "time_held", "position_share", "launch_age"]
-# The synthetic run: the rehearsal's market, target and spans (test/test_tkh_traits.py's WIDE, TARGET, SPANS)
-SYNTHETIC_TARGET = tg.TargetConfig(H=21_600, w=0.1, grid_step=3_600)
-SYNTHETIC_SPANS = {"design": 8 * sy.DAY, "min_train": 2 * sy.DAY, "step": 2 * sy.DAY}
-SYNTHETIC_MARKET = sy.TokenMarketConfig(launches=160, actors=160, span=32 * sy.DAY, age=2 * sy.DAY,
-                                        participants=(8, 16), patience=(SYNTHETIC_TARGET.H / 2, 1.0))
-# The first 8 days' launches are history only, as a real wallet's history reaches before the sample (R-045 (b)): the
-# universe left is the rehearsal's WIDE (120 launches over 24 days), and its design slice has scored wallets
-WARMUP = 8 * sy.DAY
+LSD = "LSD_holder_own"  # S minus the mean of S over the curve shuffles, uncapped (Precision 12)
+SHUFFLE_SEEDS = tuple(range(20))  # the curve shuffles' seeds 0 to 19 (R-053 (2))
 Place = tuple[int, int, int]
 Curve = tuple[list[float], list[float]]
 
@@ -64,7 +53,8 @@ class Inputs(NamedTuple):
 
 class Run(NamedTuple):
     """A run's grid: TKH-23's scores of (a) and (b) and the three statistics by (fold, group) cell, the scored rows
-    of every test cell by metric, the folds, the labels' counts and the report values (R-052 (C) 3, 4)."""
+    of every test cell by metric, the folds, the labels' counts and the report values: the dispersion of each
+    cell's mean shuffled S, and the largest wallet's share of the uncapped scored rows (R-052 (C) 3, 4)."""
 
     pooled: dict[tuple[int, int], dict[str, float | None]]
     own: dict[tuple[int, int], dict[str, float | None]]
@@ -209,13 +199,16 @@ def coordinates(inputs: Inputs, labels: tg.Labels, horizon: int) -> tuple[pl.Dat
 
 
 def edges_of(rows: pl.DataFrame, first: int, design: int) -> dict[str, list[float]]:
-    """Each base coordinate's quintile edges over the design slice's holder cells of scored entries under (iv);
-    none under MIN_EDGE_CELLS cells (R-052 (B) 9)."""
+    """Each base coordinate's quintile edges over the design slice's holder cells of scored entries under (iv); a
+    coordinate with fewer than MIN_EDGE_CELLS non-null cells raises, so there is no run (R-053 (3))."""
     kind = split.design_slice(rows, first, design).filter((pl.col("past") >= MIN_PAST) & ~pl.col("ends_in_window"))
     found = {}
     for name in BASE:
         values = kind[name].drop_nulls().to_numpy()
-        found[name] = [float(q) for q in np.quantile(values, QUANTILES)] if len(values) >= MIN_EDGE_CELLS else []
+        if len(values) < MIN_EDGE_CELLS:
+            raise ValueError(f"T-08: {name} has {len(values)} design-slice cells of scored entries, fewer than "
+                             f"{MIN_EDGE_CELLS}: no run (R-053 (3)); return to the ruling tier")
+        found[name] = [float(q) for q in np.quantile(values, QUANTILES)]
     return found
 
 
@@ -276,25 +269,43 @@ def answer(test: scoring.Frames, clim: scoring.Climatology, sell: dict[tuple, fl
                                                                          keys.iter_rows()], pl.Float64)))
 
 
+def mappings(rows: pl.DataFrame) -> list[dict]:
+    """One curve shuffle per seed of SHUFFLE_SEEDS: each scored entry mapped to another's curve (Precision 12)."""
+    keys = sorted({(r[0], r[1], r[3]) for r in rows.filter(pl.col("past") >= MIN_PAST).iter_rows()})
+    found = []
+    for seed in SHUFFLE_SEEDS:
+        shuffled = keys[:]
+        random.Random(seed).shuffle(shuffled)
+        found.append(dict(zip(keys, shuffled)))
+    return found
+
+
+def lsd(own: float | None, shuffled: list[float | None]) -> tuple[float | None, float | None]:
+    """The cell's LSD_holder_own (S minus the shuffles' mean S) and that mean; None when S or a shuffle is."""
+    if own is None or any(s is None for s in shuffled):
+        return None, None
+    mean = sum(shuffled) / len(shuffled)  # type: ignore[arg-type]
+    return own - mean, mean
+
+
 def run(inputs: Inputs, config: tg.TargetConfig, spans: dict, groups: int = split.GROUPS,
-        weights: dict[str, float] | None = None, shuffle_seed: int = 0) -> Run:
-    """Both models on every (fold, group) cell (TKH-13, TKH-14), and the curve-shuffle check (R-052 (C) 3): (b)
-    again with each scored entry's curve swapped for another's at random."""
+        weights: dict[str, float] | None = None) -> Run:
+    """Both models on every (fold, group) cell (TKH-13, TKH-14), the three statistics, and the curve-shuffle
+    control (R-052 (C) 3, Precision 12): (b) again with each scored entry's curve swapped for another's, once per
+    shuffle seed, its mean subtracted from the uncapped S as LSD_holder_own."""
     weights, market, horizon = weights or SHRINK, inputs.market, config.H
     labels, last_bin = tg.labels(market, config), tg.last_bin(config)
     rows, curves = coordinates(inputs, labels, horizon)
     first, keys = split.first_created(market.launches), split.launch_groups(market.launches, groups)
     edges = edges_of(rows, first, spans["design"])
-    scored_keys = sorted({(r[0], r[1], r[3]) for r in rows.filter(pl.col("past") >= MIN_PAST).iter_rows()})
-    shuffled = scored_keys[:]
-    random.Random(shuffle_seed).shuffle(shuffled)
-    mapping = dict(zip(scored_keys, shuffled))
+    shuffles = mappings(rows)
     pooled, own, stat, swapped = {}, {}, {}, {}
     scored: dict[str, list] = {m: [] for m in OWN_METRICS}
     tested: list[tuple[pl.DataFrame, pl.DataFrame]] = []
     found = split.folds(first, split.last_observed(market.launches), horizon, **spans)
     for fold in found:
         for group in range(groups):
+            at = (fold.number, group)
             (tc, tt), (hc, ht), (rc, rt) = (split.cell(f, fold, horizon, keys, group) for f in
                                             (labels.cells, labels.holders, rows))
             train, test = scoring.Frames(tc, hc), scoring.Frames(tt, ht)
@@ -302,16 +313,15 @@ def run(inputs: Inputs, config: tg.TargetConfig, spans: dict, groups: int = spli
             train_rows, test_rows = rc.to_dicts(), rt.sort(scoring.HOLDER_KEY).to_dicts()
             p = fit_cell(train_rows, test_rows, clim.p_sell, edges, curves, horizon, weights)
             sell = {tuple(r[k] for k in scoring.HOLDER_KEY): q for r, q in zip(test_rows, p)}
-            pooled[(fold.number, group)] = scoring.scores(test, answer(test, clim, {k: q[0] for k, q in sell.items()}),
-                                                          train, last_bin)
-            own[(fold.number, group)] = scoring.scores(test, answer(test, clim, {k: q[1] for k, q in sell.items()}),
-                                                       train, last_bin)
-            stat[(fold.number, group)] = {}
+            pooled[at] = scoring.scores(test, answer(test, clim, {k: q[0] for k, q in sell.items()}), train, last_bin)
+            own[at] = scoring.scores(test, answer(test, clim, {k: q[1] for k, q in sell.items()}), train, last_bin)
+            stat[at] = {}
             for metric, capped in OWN_METRICS.items():
-                stat[(fold.number, group)][metric], kept = statistic(test_rows, p, capped)
+                stat[at][metric], kept = statistic(test_rows, p, capped)
                 scored[metric] += kept
-            q = fit_cell(train_rows, test_rows, clim.p_sell, edges, curves, horizon, weights, mapping)
-            swapped[(fold.number, group)] = statistic(test_rows, q, (False,))[0]
+            again = [statistic(test_rows, fit_cell(train_rows, test_rows, clim.p_sell, edges, curves, horizon,
+                                                   weights, mapping), (False,))[0] for mapping in shuffles]
+            stat[at][LSD], swapped[at] = lsd(stat[at]["LSS_holder_own"], again)
             tested.append((tt, ht))
     uncapped = scored["LSS_holder_own"]
     tallies = [sum(1 for r in uncapped if r["holder_id"] == h) for h in {r["holder_id"] for r in uncapped}]
@@ -319,106 +329,3 @@ def run(inputs: Inputs, config: tg.TargetConfig, spans: dict, groups: int = spli
     every = scoring.Frames(*(pl.concat([t[n] for t in tested]).unique(maintain_order=True) for n in (0, 1)))
     return Run(pooled, own, stat, frames, every, len(found), labels.counts, dispersion(swapped),
                max(tallies) / len(uncapped) if uncapped else None)
-
-
-def own_note(rows: pl.DataFrame, horizon: int, folds: int) -> str:
-    """`launches=N; episodes=N; holders=N; wallets=N` over the scored rows, then `thin_folds=N` (Precision 11)."""
-    episodes = rows.select("chain", "launch_id", (pl.col("age") // horizon).alias("e")).unique().height
-    parts = [f"launches={rows.select('chain', 'launch_id').unique().height}", f"episodes={episodes}",
-             f"holders={rows.height}", f"wallets={rows['holder_id'].n_unique()}"]
-    return "; ".join(parts + ([f"thin_folds={folds}"] if folds < split.FEW_FOLDS else []))
-
-
-class Lines(NamedTuple):
-    """A run's trials lines: (a)'s note, dispersions and undefined reasons for `write_run`, its lines, and (b)'s
-    TKH-23 lines followed by the three statistics in Precision 11's order."""
-
-    text: str
-    spread: dict[str, Dispersion]
-    reasons: dict[str, str]
-    pooled: list[tuple]
-    own: list[tuple]
-
-
-def lines(found: Run, horizon: int) -> Lines:
-    """Every line of both runs, built from the grid."""
-    sample = tg.sample(found.tested.cells, found.tested.holders, horizon)
-    text = trials.note({**found.counts, **sample}, found.folds)
-    built = []
-    for grid in (found.pooled, found.own):
-        spread = scoring.dispersions(grid)
-        reasons = {m: "no (fold, group) cell defined (TKH-21)" for m, s in spread.items() if s.folds is None}
-        built.append((dict(spread), reasons, trials.lines_of(dict(spread), text, reasons)))
-    own = built[1][2]
-    for metric in OWN_METRICS:
-        spread = dispersion({cell: values[metric] for cell, values in found.statistic.items()})
-        note = own_note(found.scored[metric], horizon, found.folds)
-        if spread.folds is None:
-            own.append((metric, None, None, f"{note}; undefined: no (fold, group) cell defined (Precision 11)"))
-        else:
-            own.append((metric, spread.folds.mean, spread, note))
-    return Lines(text, built[0][0], built[0][1], built[0][2], own)
-
-
-def hashes(config: tg.TargetConfig, spans: dict, groups: int, weights: dict[str, float],
-           manifest: dict[str, str]) -> tuple[str, str]:
-    """(a)'s and (b)'s config hashes (TKH-22); the weights and every constant of the run are hyperparameters."""
-    common = {"delta": DELTA, "min_past": MIN_PAST, "stratum": list(STRATUM), "quantiles": list(QUANTILES),
-              "min_edge_cells": MIN_EDGE_CELLS, "min_cell_launches": MIN_CELL_LAUNCHES}
-    target, layout = config._asdict(), {"groups": groups, **spans}
-    a = trials.config_hash(inputs=INPUTS, target=target, split=layout, model_name="pooled_hazard",
-                           hyperparameters={**common, "shrink_pooled": weights["pooled"]}, data_manifest=manifest)
-    b = trials.config_hash(inputs=[*INPUTS, "own_chance"], target=target, split=layout, model_name="own_history",
-                           hyperparameters={**common, "shrink_pooled": weights["pooled"], "shrink_own":
-                                            weights["own"], "own_edges": list(OWN_EDGES)}, data_manifest=manifest)
-    return a, b
-
-
-# Decision: R-052 (B) 2 (both runs checked on a copy first: any clash writes nothing; then each written once)
-def write(path: Path, found: Run, *, day: date, horizon: int, runs: tuple[str, str]) -> list[int]:
-    """(a)'s lines through `write_run`, then (b)'s with `append_all`; every line is first appended to a copy, and
-    a conflict on any refuses both (TrialConflict) and leaves the file byte-identical. Returns (b)'s
-    `trials_so_far`."""
-    built = lines(found, horizon)
-    with tempfile.TemporaryDirectory() as scratch:
-        copy = Path(scratch) / "trials.tsv"
-        if path.exists():
-            shutil.copyfile(path, copy)
-        else:
-            copy.write_bytes((HEADER + "\n").encode())
-        clashes = trials.append_all(copy, runs[0], day, horizon, built.pooled)[1] + \
-            trials.append_all(copy, runs[1], day, horizon, built.own)[1]
-    if clashes:
-        raise TrialConflict(f"T-08: numbers differ from an earlier line for {clashes}; nothing was written")
-    trials.write_run(path, run=runs[0], day=day, horizon=horizon, found=dict(built.spread), text=built.text,
-                     reasons=built.reasons)
-    return trials.append_all(path, runs[1], day, horizon, built.own)[0]
-
-
-def synthetic(seed: int, config: sy.TokenMarketConfig = SYNTHETIC_MARKET, warmup: int = WARMUP) -> Inputs:
-    """The synthetic market as a T-08 run reads it: the launches created in the first `warmup` seconds are history
-    only; every holder address with a buy in a launch after them is a sampled, uncapped wallet-entry, its history
-    its swaps in the chain's other launches strictly before its first buy here, within the lookback L."""
-    built, _ = sy.build(config, seed)
-    swaps = built.swaps.sort("time", "height", "index")
-    by_address: dict[tuple[str, str], list[tuple]] = {}
-    for c, ln, h, *rest in swaps.select("chain", "launch_id", "holder_id", "time", "height", "index", "side",
-                                        "token_amount").iter_rows():
-        by_address.setdefault((c, h), []).append((ln, *rest))
-    kept = built.launches.filter(pl.col("created") >= config.start + warmup).select("chain", "launch_id")
-    market = TokenMarket(*(frame.join(kept, on=["chain", "launch_id"], how="semi") for frame in built[:4]),
-                         built.labels, built.quote_usd, built.observed_until)
-    entries, history = [], []
-    for (c, ln, h), first in sorted(first_buys(market.swaps).items()):
-        entries.append((c, ln, h, False, first[0] - split.LOOKBACK))
-        trades = by_address[(c, h)]
-        for row in trades[:bisect_left([r[1:4] for r in trades], first)]:
-            if row[0] != ln and row[1] >= first[0] - split.LOOKBACK:
-                history.append((c, ln, h, *row))
-    entry_schema = {"chain": pl.String, "launch_id": pl.String, "holder_id": pl.String, "capped": pl.Boolean,
-                    "history_from": pl.Int64}
-    history_schema = {"chain": pl.String, "launch_id": pl.String, "holder_id": pl.String, "token": pl.String,
-                      "time": pl.Int64, "height": pl.Int64, "index": pl.Int64, "side": pl.String,
-                      "token_amount": pl.Float64}
-    return Inputs(market, pl.DataFrame(entries, schema=entry_schema, orient="row"),
-                  pl.DataFrame(history, schema=history_schema, orient="row"), {"synthetic": f"seed={seed}"})
