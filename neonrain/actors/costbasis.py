@@ -3,7 +3,7 @@
 Reads the frames of docs/TOKENHARNESS.md (TKH-01, TKH-03, TKH-04) and the `labels` frame. Amounts are in quote units
 (SOL on Solana); USD is not used. Pure functions of their arguments: no clock (MOD-05), no network.
 
-The rules (decided by Ghost; held by `test/test_actors_costbasis.py`):
+The rules (proposed by the coordinator, 2026-11-13, awaiting Ghost with the module; held by `test/test_actors_costbasis.py`):
 
 - A launch's events are processed in place order: time, then height, then index (TKH-01). A swap comes before a
   transfer of the same key. A swap carries the price, so a transfer that is the token leg of a swap (same launch,
