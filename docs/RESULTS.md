@@ -364,6 +364,56 @@ compare the two models only on the sampled wallets, and equal each other elsewhe
 
 Measured 2026-11-14 by the seeds 3 to 12 probe, run once on the synthetic market (NR-F-16): the real-frame path reproduces the rehearsal by R-053's rule (P1 10 of 10, P2 planted mean S̄ +0.020, A1 0 of 10, A2 absent −0.026, G 1: the guard stands). **The power is 4 of 10:** of the 10 planted seeds, R-051's reading as amended (without the 80-launch floor, the count item 7 reads) gives 1 "adds something", 3 "weak", 6 "adds nothing"; of the 10 absent, 0, 1 and 9. With the floor, 9 planted and 8 absent seeds are "undecided" (power 1). 4 planted seeds have `LSD_holder_own` above its sd. So 4 is under item 7's 5: **a real "adds nothing" does not close patience by itself; it is reported with this power beside it and goes to Ghost.** "Adds something" is read as written. The probe's seeds score 63 to 87 launches (the real run 232) and a median of 5 past positions (the real uncapped 7), so the real sample is larger than the one this power was measured on.
 
+## T-07: do the aggregate features add to crypto momentum on the top and bottom targets? (10.5; written 2026-11-14, before any aggregate feature exists or runs)
+
+**The question** (ROADMAP §6, phase 10's Check; R-040's O1): on held-out launches (TKH-14's group axis), does a
+forecast of `p_top_now` and `p_bot_now` (TKH-08, H = 86,400 s) given crypto momentum and the aggregate features score
+better than the same forecast given crypto momentum alone? The features (TODO 10.5; `docs/GLOSSARY.md`): **supply in
+profit**, **cost distance**, **holder concentration** and **new money**, each stamped (TKH-05); the **unknown-basis
+share** rides beside them as a fifth input, so supply whose cost is unknown is stated, never dropped.
+
+**The two models**, both fitted on training cells only, through the frozen token harness, on the same rows: (a)
+`momentum`: crypto momentum alone; (b) `aggregate`: (a)'s inputs plus the four features and the unknown-basis share.
+One model form for both. **PLACEHOLDER (open, not settled by R-040, R-041 or the roadmap; fixed by Ghost or the ruling
+tier before any run):** the model form, crypto momentum's setting (its lookback, and whether T-07 waits for phase
+11.1's one fixed setting), new money's window *W*, and whether (b) is given the features raw or binned.
+
+**The rows scored:** the test cells TKH-18 scores for the two targets; a cell where an input of (b) is null takes (a)'s
+probability in both lines, so the two are compared on the same rows, and the share of such cells is reported.
+
+**The statistic:** per (fold, group) cell and per target, `S_top = 1 − BS(b) / BS(a)` and `S_bot` likewise, on the same
+test rows (the Brier score, the one TKH-18 gives these targets); reported as mean ± sd [min, max] over folds and over
+groups (TKH-21), with launches, episodes and cells, and each model's REL beside it. The two targets are read apart.
+
+**Adds something** (per target): the group-axis mean of S is at least **θ = PLACEHOLDER** and exceeds its group-axis sd
+(one-sided, as T-08 reads R-014), and the fold-axis mean is above 0. **Adds nothing (the null):** the group-axis mean is
+at or below 0, or at or below its sd. **Weak:** anything between; reported, and Ghost decides. **Undecided, not a
+null:** fewer than 4 folds, a group with no defined cell, or scored rows from fewer than **PLACEHOLDER** launches.
+**PLACEHOLDER (open):** θ and the launch floor; and whether, as T-08's R-053 did, a synthetic probe with a planted
+aggregate effect measures the power before the real run, a null at low power then going to Ghost.
+
+**Expectation** (the 10.5 worker's, for the ruling tier to keep or replace before any run): weak or null on both, S
+between −0.01 and 0.03, the top above the bottom. Supply in profit and cost distance are built from the price path that
+momentum already reads, and in equities the overhang is known to slow a move, not to reverse it (F-12), which says
+little of whether the price is now the top or the bottom. An S above
+0.15 is distrusted first (`docs/GHOST-IN-THE-KERNEL.md`): each feature's stamp, and the price and USD stamps it reads,
+are checked before it is believed.
+
+**What each outcome means, read on its own** (ROADMAP §6, R-041; a null is a finding either way):
+- T-07 adds, T-08 adds: aggregates and individual holders both carry something; T-13's ablation measures what the
+  holder model adds beyond the aggregates.
+- **T-07 null, T-08 adds: the signal is in individual holders, not in aggregates, which is the thesis (R-041)**;
+  phases 14 and 15 continue per holder.
+- T-07 adds, T-08 null: the cohort model of answer 11 has a measured input; per-wallet psychology is closed only as
+  T-08's own reading allows (its power, 4 of 10, sends a real "adds nothing" to Ghost).
+- Both null: no evidence at O1 that holders' state adds to the chart; written as a finding, and phases 12 to 15 are
+  Ghost's call.
+A T-07 null does not remove supply in profit from phase 11.1's baselines, which it is in as the known overhang.
+
+**The trials:** runs (a) and (b) each write their TKH-23 lines under their own config hashes; the statistic is written
+under (b)'s hash once a Precision in `docs/TOKENHARNESS.md` names its metrics (**PLACEHOLDER:** the names, e.g.
+`BSS_top_agg` and `BSS_bot_agg`; no golden moves), and is read on the line whose `trials_so_far` is 0.
+
 ## The network (phase 4)
 
 | Run | Horizon | Period | Metric | Folds | Groups | DSR | Costs | vs. tree | Findings |
