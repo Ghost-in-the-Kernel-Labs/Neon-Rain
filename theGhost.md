@@ -1147,3 +1147,98 @@ it is `in force`.
 - **Status:** in force
 - **See also:** R-045, R-049, R-051, TKH-03, TKH-04
 - **subject:** method
+
+### R-053: T-08's second round: the reproduction rule, LSD_holder_own, B9 corrected, and R-052 (C)
+- **Decision:** The ruling tier's second round for T-08's 10.4 (b); it amends R-051's reading and R-052 (B) 9 and
+  adds R-052 (C); their texts stand as written and are read with this entry. **(1) The reproduction test** is a
+  finding (the next NR-F id, written before the real run, with the power the probe measures), then a rule written
+  before its seeds are measured, never tuning. Seeds 0 to 2 are spent. A one-off probe on seeds 3 to 12, planted
+  and absent, under (4)'s setup, writes to a scratch trials path; planted passes when the group-axis mean of S is
+  above the shuffled mean on at least 8 of 10 seeds and the mean over seeds is above 0; absent passes when at most
+  2 of 10 seeds have a mean beyond their sd and the mean over seeds is below the planted one. If the probe fails,
+  T-08 returns to the ruling tier: no tuning of the market, the weights or the bins. The finding states the power:
+  of the 10 planted seeds and of the 10 absent, how many R-051 reads as "adds something", "weak", "adds nothing".
+  The suite keeps a slow test on seeds 0 to 2: every planted mean above 0 and above the shuffled mean, no absent
+  mean beyond its sd; its comment says the rule was chosen after measuring. **(2) R-051's reading, amended before
+  the run:** the three outcomes and their thresholds stand, read on `LSS_holder_own` at `trials_so_far` 0, and
+  "adds something" is not made easier. What changes is what a null may close. A fourth metric `LSD_holder_own`
+  (Precision 12 of `docs/TOKENHARNESS.md`, no golden moves): per (fold, group) cell, S minus the mean of S over 20
+  curve shuffles (seeds 0 to 19), on the uncapped stratum, written after the three. "Adds nothing" closes patience
+  only when `LSD_holder_own`'s group-axis mean is also at or below its sd; when S reads nothing but LSD is above 0
+  and above its sd, the outcome is "weak": Ghost decides, and the remedy offered is widening the holder windows to
+  every even window (a cost, so his). "Adds something" with LSD at or below 0 is distrusted first (skill without
+  the curve). The probe also reports LSD on its 20 runs; if more than 1 of the 10 absent seeds has LSD beyond its
+  sd, the guard is dropped and this returns to the ruling tier. **(3) R-052 (B) 9 corrected:** "stopping under
+  100" meant stop and return to the ruling tier, not one bin: `edges_of` raises when any base coordinate has fewer
+  than 100 non-null design-slice cells of scored entries, so there is no run and no trials line; the synthetic run
+  is under the same rule. **(4) The synthetic setup:** the history-only warm-up is confirmed in kind; its length is
+  set once, by one count only: among 8, 16 and 24 days, the one whose scored wallets' median past positions is
+  nearest the real uncapped median of 7; never chosen by S; then frozen. The 8-day design slice is confirmed,
+  provided (3)'s floor holds there; if not, return to the ruling tier. **(5) Rows for the standard TKH-23 lines,
+  confirmed:** (a)'s probability on every holder cell of a sampled wallet-entry at or after its first buy; (b) is
+  (a) on unscored wallets; climatology's `p̄_h` elsewhere. **(6) Size:** `scripts/checks/t08.py` (the models, the
+  coordinates, the run), `t08_lines.py` (the notes, the lines, the hashes, the write) and `t08_synthetic.py` (the
+  synthetic inputs and their constants; the real run imports no synthetic market), each in `also_copy` and under 400
+  lines (AGT-04); the clash list of the real file's `append_all` is asserted empty; the shuffle control is the mean
+  of 20 seeds. No leak was found: edges from the design slice, `p̄_h` from training, curves from before the entry.
+  **(7) R-052 (C), final text:** "(C) What is checked before a T-08 result is believed, good or bad. 1. The
+  real-frame path reproduces the rehearsal on the synthetic market by the rule of R-053 (seeds 3 to 12, written
+  before they were measured); its power is stated in RESULTS.md's 'T-08' before the run. 2. Per scored row, every
+  history trade used is strictly earlier than the entry's first buy here and than the cell (StampRefused
+  otherwise), on every run. 3. The curve-shuffle control: (b) again with each scored entry's curve swapped for
+  another's, the mean of 20 seeds, written as LSD_holder_own; S above 0 with LSD at or below 0 is membership, not
+  the curve. 4. The largest wallet's share of the uncapped scored rows is reported beside S, with wallets=N against
+  holders=N; one wallet above a tenth of the rows is said. 5. The mutation sweep has run on neonrain/actors and
+  scripts/checks/t08*.py before a positive is believed (J-106). 6. S is read with its [min, max]: a mean carried by
+  one cell is said. 7. A large negative S is distrusted as a large positive one is (misaligned rows). 8. Every
+  rehearsal writes to a scratch trials path; the real file is written once."
+- **Why:** On the synthetic analogue the real-frame path recovers the planted trait above its shuffled control on
+  every seed, but R-051's rule calls it "weak" on most; three seeds cannot say more (sd 0.05 to 0.16 over five
+  groups: a seed's mean uncertain by about 0.03 to 0.07), so the rule for more seeds is written before they are
+  measured. The null sits at about −0.03 to −0.06, not 0 (absent and shuffled agree), so the raw criterion is
+  conservative and a null would close a direction; the paired control removes that offset and the shared noise. No
+  sample raise, no change to the 3 past positions.
+- **Amended, 2026-11-14 (the ruling tier, third round, the same day; recorded before seeds 3 to 12 are run):**
+  1. **"Beyond its sd" is one-sided everywhere in T-08:** a mean is beyond its sd when mean > sd (as R-014 and
+     R-051 read it); the sd is the group-axis sd that TKH-21's dispersion gives.
+  2. **"Above the shuffled mean"** means `LSD_holder_own`'s group-axis mean > 0 on that seed (S minus the mean of
+     the 20 shuffles' S, per cell). No other comparison.
+  3. **The warm-up:** the worker's reading confirmed, `WARMUP_DAYS` = 24, frozen. The universe after the warm-up
+     stays the rehearsal's WIDE (5 launches a day), the warm-up adding launches at that rate. Chosen on the median
+     count alone (8 days: 4, 4, 4; 16 days: 4, 4, 4; 24 days: 5, 5, 5). The finding states that the synthetic
+     median is 5 against the real uncapped 7.
+  4. **The slow test on seeds 0 to 2, restated;** its comment says the rule was chosen after measuring, a
+     regression pin, not evidence. Planted: the LSD mean > 0 on every seed, and the mean over the three seeds of
+     the S means > 0. Absent: no seed's S mean > its sd, and no seed's LSD mean > its sd. The planted LSD mean over
+     seeds is above the absent one. (Measured: planted LSD 0.115, 0.010, 0.113; planted S mean over seeds 0.054;
+     absent, none beyond.)
+  5. **The probe's rule, final; it replaces (1)'s wording above.** Setup: seeds 3 to 12, planted (π = 0.5) and
+     absent (π = 0), the warm-up 24 days, the design slice 8 days, five groups, 20 shuffles (seeds 0 to 19), a
+     scratch trials path. Per seed: S̄ and its sd are the group-axis mean and sd of `LSS_holder_own`; L̄ and its sd
+     those of `LSD_holder_own`.
+     - **P1:** L̄ > 0 on at least 8 of the 10 planted seeds.
+     - **P2:** the mean over the 10 planted seeds of S̄ is > 0.
+     - **A1:** at most 2 of the 10 absent seeds have S̄ > its sd.
+     - **A2:** the mean over seeds of the absent S̄ is below that of the planted S̄.
+     - **G (the guard's own check):** at most 1 of the 10 absent seeds has L̄ > 0 and L̄ > its sd. If G fails, the
+       LSD guard is dropped and this returns to the ruling tier.
+     - **Undefined:** a seed whose statistic is undefined counts against P1 and is not "beyond" for A1 and G; more
+       than 2 undefined seeds in either arm returns to the ruling tier.
+     - The probe passes when P1, P2, A1 and A2 all hold. A failure stops the work and returns to the ruling tier;
+       nothing is tuned.
+  6. **The finding reports from the probe:** for each arm, how many of the 10 seeds R-051 as amended reads as
+     "adds something", "weak" and "adds nothing", and how many planted seeds have L̄ > its sd.
+  7. **A null at low power is Ghost's to close.** Added to the reading before the run: if fewer than 5 of the 10
+     planted probe seeds read "adds something" or "weak", a real "adds nothing" is reported with that power beside
+     it and goes to Ghost; it does not close patience by itself. At 5 or more, (2)'s reading stands. "Adds
+     something" is unchanged.
+  Why: the rule is fixed while seeds 3 to 12 are unseen; one-sided is the project's existing reading; seeds 0 to 2
+  show the paired control separating planted from absent where raw S does not, and that one planted seed in three
+  can look like a null.
+- **Held by:** `test/test_t08*.py`; Precision 12 in `docs/TOKENHARNESS.md`; `docs/RESULTS.md` ("T-08"); the probe's
+  finding in `docs/FINDINGS.md`.
+- **Source:** Claude Fable (the ruling tier), second round, 2026-11-14, under Ghost's delegation; Ghost may overrule
+  any of these rulings. The amendment: the ruling tier's third round, 2026-11-14, under the same delegation (J-109).
+- **Status:** in force
+- **See also:** R-014, R-045, R-051, R-052, NR-F-13
+- **subject:** method

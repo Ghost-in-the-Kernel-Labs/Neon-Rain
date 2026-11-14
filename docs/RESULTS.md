@@ -341,6 +341,29 @@ written under (b)'s hash as `LSS_holder_own` (uncapped, the criterion), `LSS_hol
 on the line whose `trials_so_far` is 0. The standard `LS_holder` lines will mostly be `undefined` under `min_launches`
 10 (about 6 launches a cell): written as such, not a failure.
 
+**Amended 2026-11-14, before any run (R-053):** what a null closes is guarded by a fourth metric,
+`LSD_holder_own` (Precision 12): per cell, S minus the mean of S over 20 curve shuffles, uncapped, written after the
+three. "Adds nothing" closes patience only when LSD's group-axis mean is also at or below its sd; S reading nothing
+with LSD above 0 and above its sd is "weak" (Ghost decides; the remedy offered is every even holder window). "Adds
+something" with LSD at or below 0 is distrusted first. The criterion's thresholds are unchanged.
+
+**Amended 2026-11-14, again before any run (R-053, as amended by the third round):** "beyond its sd", "exceeds its
+sd" and "above its sd" are one-sided everywhere in T-08: the group-axis mean > the group-axis sd (TKH-21), as R-014
+and R-051 read it. **A null at low power is Ghost's to close:** if fewer than 5 of the 10 planted seeds of the
+seeds 3 to 12 probe read "adds something" or "weak", a real "adds nothing" is reported with that power beside it and
+goes to Ghost; it does not close patience by itself. At 5 or more, the reading above stands. "Adds something" is
+unchanged.
+
+**The rows of the standard TKH-23 lines** (R-053 (5)): both runs hand the harness every holder cell. On a holder
+cell of a sampled wallet-entry at or after its first buy here, (a)'s line carries (a)'s probability; (b)'s line
+carries (b)'s on a scored wallet's cell and (a)'s on an unscored wallet's; every other holder cell, and every part
+of the answer but `p_sell`, carries climatology's (`p̄_h` and the rest, TKH-17) in both. So the standard lines
+compare the two models only on the sampled wallets, and equal each other elsewhere.
+
+### The reproduction's power (R-053 (1); filled by the seeds 3 to 12 probe, before the real run)
+
+Not yet measured.
+
 ## The network (phase 4)
 
 | Run | Horizon | Period | Metric | Folds | Groups | DSR | Costs | vs. tree | Findings |
