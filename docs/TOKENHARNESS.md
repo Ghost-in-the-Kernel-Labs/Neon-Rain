@@ -520,3 +520,24 @@ Each settles a reading the text above left open; each binds the code and the mir
 10. **Summation (TKH-17 to TKH-21):** every sum over rows or bins in a score is exactly rounded (`math.fsum`, or an
     equivalent), so the code and the mirror agree within a relative 1e−12 on a skill: a plain float loop over about
     10⁵ squared terms of an RPS missed it by 1.2e−12 (J-099).
+11. **T-08's statistic as three trials metrics** (R-051; `docs/RESULTS.md`'s "T-08", written before the run):
+    `LSS_holder_own` (the uncapped stratum, the criterion), `LSS_holder_own_capped` and `LSS_holder_own_all`. Per
+    (fold, group) cell (TKH-13, TKH-14), each is `S = 1 − LS(b) / LS(a)`, TKH-21's skill with TKH-18's binary log
+    score, where (a) is `pooled_hazard` and (b) `own_history` as "T-08" defines them, both fitted on the cell's
+    training rows, scored on the same rows: the cell's test holder cells (Precision 7's holder frame, `y_h`) that
+    are (i) of a sampled wallet-entry (`holder_id`, `launch_id`) of the holders' histories (R-045 (b)) whose wallet
+    has at least 3 past positions as "T-08" counts them; (ii) in the metric's stratum by that entry's `capped` flag:
+    false for `LSS_holder_own`, true for `_capped`, either for `_all`; (iii) with (a)'s probability in [0.05, 0.95],
+    both ends included; (iv) not of a launch whose `end` is in the window (`t < end ≤ t + H`, Precision 5), so no
+    cell rugged or dead in its window is in them. Both models' probabilities are strictly inside (0, 1), as TKH-16
+    asks of `p_sell`; sums as Precision 10. A cell is undefined when its rows come from fewer than 2 launches, or
+    when LS(a) is 0; this floor of 2 launches replaces `min_launches` for these three metrics only (R-051), so they
+    can be defined where `LS_holder` is not. Each is reported with TKH-21's dispersion of its cell values; the line's
+    `mean` is the fold-axis mean (HAR-09), and the criterion reads the group axis (mean, sd, `n`) and the fold axis
+    (mean, `n`) from the same line. They are not among TKH-23's metrics: only (b)'s run writes them, under (b)'s
+    config hash, `horizon` *H*, after its TKH-23 lines and in the order above, through the equity `append_trial`
+    (TKH-29), checked for conflicts together with those lines (TKH-23: written whole or not at all). Each one's
+    `note` is `launches=N; episodes=N; holders=N; wallets=N` over its scored rows of every test cell (holders =
+    holder cells, wallets = distinct `holder_id`), then `thin_folds=N` when fewer than 4 folds, then `undefined:
+    <reason>` when no cell is defined. No golden moves for them (TKH-28, R-002); the criterion is read on the
+    `LSS_holder_own` line whose `trials_so_far` is 0.

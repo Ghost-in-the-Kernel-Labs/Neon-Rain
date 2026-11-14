@@ -14,3 +14,9 @@ tier (`docs/rules/tiers.md`). Record the review in the journal, then set the lin
 Last review: ab28865 (2026-11-12, tithe passes 8 and 9, J-101: four debriefs given verdicts, entries wiped)
 
 ## Entries
+
+### 2026-11-14 TODO 10.4 (a): T-08's Precision in docs/TOKENHARNESS.md (strong tier)
+- **Task:** Precision 11 naming `LSS_holder_own`, `_capped`, `_all` by R-051 and RESULTS.md's "T-08"; read-only, what 10.4 (b) still needs.
+- **Opened:** CLAUDE.md's token-harness row, theGhost.md R-045 to R-051, docs/RESULTS.md "T-08", docs/ROADMAP.md 10.4, docs/HANDOFF.md, docs/FINDINGS.md NR-F-13, docs/TOKENHARNESS.md TKH-16 to TKH-29, test/test_tkh_traits.py, neonrain/tokenharness/{scoring,trials}.py, neonrain/harness/{dispersion,trials}.py, scripts/checks/{historyfetch,labelpass,tokenharness_doc,glossary,navigation}.py.
+- **Complaints:** the three names are spelled two ways: R-051 writes `_capped`, `_all` as suffixes, RESULTS.md writes them out (`LSS_holder_own_capped`), and this task's brief read them as `LSS_holder_capped`. No row of CLAUDE.md names the real-data side of T-08 (`scripts/checks/historyfetch.py`'s frames, the labelling pass); found by listing `scripts/chain/`.
+- **Suggestions:** spell the full metric names wherever they are named (R-051 cannot change; HANDOFF step 6 and briefs can); CLAUDE.md's "universe, T-08" row could name `scripts/checks/historyfetch.py` (the `wallets` frame and its `capped` flag) and `scripts/checks/labelpass.py`.
