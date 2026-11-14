@@ -47,6 +47,8 @@ so it ran while 8.2 and 8.3 waited (R-042); phase 8's Check is met, and phase 10
 
 Solana, by R-045's design and R-047: patience first. Nothing here changes the frozen token harness (R-002); each
 trial's expectation is written in `docs/RESULTS.md` before its run.
+T-07's power probe and real run (10.5 is in DONE) are tracked in `docs/RESULTS.md`'s "T-07"; the real run waits
+on the SOL/USD series.
 
 ### 10.1 The universe
 

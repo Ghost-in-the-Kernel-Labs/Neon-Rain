@@ -1301,10 +1301,48 @@ it is `in force`.
   not the form; ridge on quintile indicators needs no search and no dependency. T-08's probe showed a null can be
   read at low power, so the power is measured first. New money over a launch younger than W was diluted by the
   seconds before it existed.
+- **Amended, 2026-11-14 (the ruling tier, sixth round, the same day; recorded before the planted noise is calibrated
+  and before seeds 3 to 12 are run):**
+  1. **The per-cell floor on the synthetic market:** the probe and its calibration use a floor of 2 launches per
+     (fold, group) cell; the real run keeps TKH-21's `min_launches` (10), as (2) 6 says. The floor is an argument of
+     `run` (default 10); the probe and the calibration pass 2 and print it. The finding says the probe's power is
+     measured at 2-launch cells against about 120 launches a cell on the real universe: the synthetic market's
+     power, not the real run's. The reasoning is R-053's fourth round: the floor guards the real sample's size.
+  2. **The real synthetic features (S̄ about 0.24 on the top, 0.55 on the bottom, seen while the code was built) are
+     most likely the synthetic market's construction, not a leak.** TKH-25 builds the market from the thesis: buying
+     stops at a planted top time, after which only selling arrives, and an actor sells when price over its cost
+     reaches its sell point or breakpoint. So after the top new money is exactly 0 and the price only falls (`y_top`
+     1 at every later cell, TKH-08); supply in profit and cost distance say mechanically who is about to sell, and
+     momentum sees neither until the price has moved. No leak was seen on reading t07.py (a reading, not a test).
+     Two checks before that arm is written up, on smoke seed 99 or seeds 0 to 2, never 3 to 12: (i) **truncation**:
+     for a sample of cells, the features rebuilt from the market cut to events with time ≤ t are identical; kept as a
+     unit test; it blocks the real run, not the probe; (ii) **mechanism**: among cells after the truth's planted top
+     time, the share with new money 0 and the share with `y_top` 1; and (b) with each aggregate alone, to see which
+     input carries each target. Neither blocks the probe, whose rule reads only the noise arms. The arm is reported
+     as "by the synthetic market's construction", with (ii)'s numbers, never cited as evidence that aggregates work;
+     the finding says the synthetic market cannot answer T-07's question, only its power.
+  3. **The worker's readings:** (i) both models fit on the training cells where every input of (b) is non-null:
+     confirmed; (ii) all five indicators per input, no reference bin: confirmed; (iii) the probe passes only if the
+     rule holds on both targets: confirmed; (iv) **one planted arm per target, each with its own noise sd, each read
+     on its own target only (two constants); the absent arm read on both**; (v) π = 0.5: confirmed; (vi) the notes
+     `null_momentum=N; null_aggregate=N`: confirmed; (vii) Newton's cap of 50 with the early stop: confirmed; (viii)
+     the calibration writes to the scratch trials file, never the real one: confirmed; (ix) the noise sd unset and
+     the probe refusing until it is set: confirmed. **The calibration, exactly:** for each target, on seeds 0 to 2,
+     sd in 0.5, 1, 2, 4, 8, 16, 32, the one whose mean S̄ is nearest 0.03; both values committed before seeds 3 to 12
+     run. If no rung lands between 0.01 and 0.06, return to the ruling tier.
+  4. **A defect in t07.py's fit:** when a training set's labels are all 0 or all 1 the unpenalised intercept runs
+     off, p(1 − p) → 0, the Hessian is singular (`np.linalg.solve` raises, or the probabilities are exactly 0 or 1).
+     Fix: when the labels are all equal, both models give climatology's probability for that cell, counted in the
+     note; a test. Whether TKH-16 requires `p_top_now` strictly inside (0, 1) is checked (it asks [0, 1]; only
+     `p_sell` is strictly inside).
+  Nothing here waits on Ghost. Why: the floor is the real sample's guard, not the synthetic thresholds'; the real
+  arm's size is what the market's construction predicts, so it is explained and checked rather than believed; a
+  planted arm read on the other target would measure the label's correlation between targets, not the power.
 - **Held by:** `docs/RESULTS.md` ("T-07"); Precision 13 in `docs/TOKENHARNESS.md`; `test/test_t07*.py`,
   `test/test_actors_aggregates.py`; `docs/modules.json` (`actors`).
 - **Source:** Claude Fable (the ruling tier), fifth round, 2026-11-14, under Ghost's delegation; Ghost may overrule
-  any of these rulings (J-113).
+  any of these rulings (J-113). The amendment: the ruling tier's sixth round, 2026-11-14, under the same delegation
+  (J-114).
 - **Status:** in force
 - **See also:** R-014, R-040, R-041, R-051, R-052, R-053
 - **subject:** method
