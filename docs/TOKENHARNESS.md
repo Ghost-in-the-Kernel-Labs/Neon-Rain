@@ -563,3 +563,14 @@ Each settles a reading the text above left open; each binds the code and the mir
     config hash). The quintile edges of the multiple, the time held, the share and the age are those of the
     design-slice holder cells of the same kind (of scored wallet-entries, under (iv)); a coordinate with fewer than
     100 such cells has no edges (one bin).
+12. **T-08's fourth metric, `LSD_holder_own`** (R-053, before any run; no golden moves): per (fold, group) cell,
+    `LSS_holder_own`'s S minus the mean of S over 20 curve shuffles, the shuffles' seeds 0 to 19. A shuffle is (b)
+    fitted and scored again on the same rows with each scored wallet-entry's Kaplan–Meier curve swapped for
+    another's (a permutation of the scored entries, `random.Random(seed).shuffle` of them in sorted order), in
+    training and test alike; (a), the edges and the rows are unchanged. The uncapped stratum only; the cell is
+    undefined when S is. It is written by (b)'s run under (b)'s config hash, after the three of Precision 11 and
+    checked for conflicts with them, with the dispersion of its cell values and the note of `LSS_holder_own`. It
+    guards what a null may close (R-053 (2)); it is never the criterion. **Precision 11's last sentence, corrected
+    (R-053 (3)):** a base coordinate with fewer than 100 non-null design-slice cells of scored wallet-entries (under
+    (iv)) stops the run before any line is written (`ValueError`), on the real data and the synthetic alike; it is
+    not one bin.
