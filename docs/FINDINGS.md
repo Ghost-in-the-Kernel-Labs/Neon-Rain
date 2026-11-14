@@ -20,6 +20,7 @@ depends on it is reported (P-03), and every row of `docs/RESULTS.md` cites the f
 | NR-F-13 | T-08 as designed can miss a real stable trait (the synthetic market's rehearsal, 2026-11-12, before any real run). A trait of *where* an actor sells (its sell point, an exit multiple) barely shows in an unconditional "sells within *H*" event: on the first synthetic market even an oracle given each actor's planted sell point improved the holder log score by 0.00 to 0.03, inside its group dispersion. It shows only through path conditioning, and R-045(b) weakens that: past exits are known at the wallet's own trade prices only, so the multiple a past position reached without selling is unknown (the censoring TKH-26 item 5 shows biases the estimate). Holder rows in a launch's dead phase, where the pooled rate is near 0, dilute an average log score. So: a null T-08 closes time-expressed traits (patience) only, unless the rehearsal recovers a planted level trait under R-045(b)'s own-trade-only information (TKH-26 item 7b); and T-08's kill criterion scores the stratum where the pooled probability is not degenerate. If 7b fails, R-045(b) needs past launches' price paths: a fetch-budget question for Ghost. | the ruling tier's measurement of the generator (J-099); `test/test_tkh_adversarial.py` items 7 and 7b | T-08, 10.4, R-045 |
 | NR-F-14 | The EVM chains from a session, measured 2026-11-12: Avalanche's public RPC (`api.avax.network`) answers `eth_getLogs` for transfers about four months back with no key, and its Data API (`glacier-api.avax.network`) answers per-address transaction history on its unauthenticated tier; Ethereum's public RPC (`ethereum-rpc.publicnode.com`) answers recent blocks only ("Archive requests require a personal token"), and two other public endpoints refused. So Avalanche can be read free and directly; Ethereum's history needs BigQuery (`GCP_SA_KEY_JSON`, from the next session) or a free token. | curl from the session, J-100 | the EVM adapter, after T-08 |
 | NR-F-15 | The sampled universe's first half, measured 2026-11-13 (TODO 10.1; provisional: the even-day windows only, priced to 2026-07-27 where the SOL/USD series then stopped, R-050). 92 windows: 2,279 launches found (about 25 a 64 s window, rising from 227 in May to 562 in October), 2,267 kept; 12 (0.5%) left out because they migrated to a pool in their creation second (TKH-03 wants the pool after the curve), and they are hot launches: one of them alone made 18,867 of May's 19,465 skipped pool events, so the exclusion leans against the fastest tops and is stated with every result. Of the 663 priced launches (May, June, most of July), 659 are dead at age 7 days and 4 alive (0.6%); rugged 0 by construction (R-049 (a)); rugs (R-049 (c)): 22 collapses and 23 insider dumps (5.5%), 15 of the 45 with the insider flag. On the design slice (the first 30 days) collapse fires on 2.4% and insider dump on 3.2% of priced launches, inside R-049 (e)'s 1% to 50%: the thresholds stand. No launch was quoted in another pump coin. The fetch cost about 15,100 requests and 810,000 transactions (about 81,000 credits) in 94 minutes. | the labelling pass (`scripts/chain/label.py`) over the stored windows (index sha256 ae540b068e216394cabf30e5490d7ebc40d7339ed83b2db0245c59c16c8f747e), J-103 | 10.1's Check (with the odd half and the whole quote series), T-08, every token result |
+| NR-F-16 | T-08's reproduction probe (R-053 as amended twice; seeds 3 to 12, planted π = 0.5 and absent, run once 2026-11-14, before any real run) **passes its rule**: P1 holds (L̄ > 0 on 10 of 10 planted seeds), P2 (planted mean of S̄ +0.020 over 10 seeds), A1 (0 of 10 absent seeds with S̄ > its sd), A2 (absent mean −0.026 over 10 seeds, below the planted), G (1 absent seed with L̄ > 0 and > its sd: the guard stands); no seed undefined. **Its power is low:** without R-051's 80-launch floor (the count item 7 reads, R-053's second amendment) the planted arm reads 1 "adds something", 3 "weak", 6 "adds nothing", so 4 of 10 planted seeds, under item 7's 5; with the floor 9 of 10 are "undecided" (power 1). The absent arm reads 0, 1, 9 without the floor (8 undecided with it). 4 planted seeds have L̄ > its sd. So a real "adds nothing" does not close patience by itself: it is reported with this power and goes to Ghost. A seed scores 63 to 87 launches against the real 232, and the synthetic median of past positions is 5 against the real uncapped 7 (R-053 amended, item 3): the real sample is larger and its histories longer, so this power is the synthetic market's, not the real run's. Table below. | `scripts/t08.py probe` (scratch trials path and JSON, not committed), `scripts/checks/t08_probe.py`, J-110 | T-08's reading (RESULTS.md "T-08", its power), R-051, R-053, NR-F-13 |
 
 ## NR-F-03 to NR-F-08: WIKI membership, 2026-10-24 (TODO 2.1 b)
 
@@ -268,3 +269,42 @@ harness's turnover floor, about 1/h in scale. 10 bps, survivor-only / from 2014:
 Decided (Fable, 2026-10-28): zero is reported as the harness computes it. A later baseline is read against these floors, not
 against zero. Possible harness v2, not done now and for Ghost to decide (it would move a golden, HAR-14): a date whose scores
 are all equal opens no sleeve.
+
+## NR-F-16: T-08's reproduction probe, seeds 3 to 12, 2026-11-14 (TODO 10.4; R-053 as amended twice)
+
+Run once, before any real run: `PYTHONPATH=. .venv/bin/python scripts/t08.py probe --trials <scratch> --out <scratch>
+--day 2026-11-14 --workers 3` on 628f7ff; exit 0; 920 trials lines to the scratch path. Setup (R-053 amended, item 5):
+warm-up 24 days, design slice 8 days, five groups, 8 folds, 20 curve shuffles. Per seed, S̄ and its sd are the
+group-axis mean and sd of `LSS_holder_own`, L̄ and its sd those of `LSD_holder_own`; "beyond" is mean > sd. The reading
+is R-051's as amended, without the 80-launch floor (the one item 7 reads), then with it.
+
+| Seed | Planted S̄ (sd) | L̄ (sd) | Launches | Reading (with floor) | Absent S̄ (sd) | L̄ (sd) | Launches | Reading (with floor) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 3 | −0.010 (0.023) | +0.019 (0.026) | 71 | adds nothing (undecided) | −0.022 (0.029) | +0.017 (0.030) | 85 | adds nothing (adds nothing) |
+| 4 | +0.010 (0.064) | +0.044 (0.064) | 79 | adds nothing (undecided) | −0.045 (0.023) | −0.011 (0.020) | 68 | adds nothing (undecided) |
+| 5 | −0.027 (0.029) | +0.001 (0.022) | 75 | adds nothing (undecided) | −0.029 (0.035) | +0.004 (0.034) | 73 | adds nothing (undecided) |
+| 6 | +0.002 (0.015) | +0.023 (0.017) | 79 | weak (undecided) | −0.015 (0.010) | +0.010 (0.005) | 64 | weak (undecided) |
+| 7 | +0.087 (0.102) | +0.123 (0.102) | 67 | weak (undecided) | −0.018 (0.040) | +0.014 (0.046) | 85 | adds nothing (adds nothing) |
+| 8 | −0.003 (0.080) | +0.033 (0.066) | 70 | adds nothing (undecided) | −0.020 (0.027) | +0.013 (0.039) | 68 | adds nothing (undecided) |
+| 9 | +0.028 (0.049) | +0.036 (0.052) | 67 | adds nothing (undecided) | −0.051 (0.027) | −0.018 (0.032) | 63 | adds nothing (undecided) |
+| 10 | +0.040 (0.080) | +0.061 (0.086) | 72 | adds nothing (undecided) | −0.021 (0.026) | +0.010 (0.022) | 79 | adds nothing (undecided) |
+| 11 | +0.055 (0.048) | +0.091 (0.054) | 87 | adds something (adds something) | −0.020 (0.021) | +0.002 (0.025) | 66 | adds nothing (undecided) |
+| 12 | +0.023 (0.042) | +0.055 (0.043) | 64 | weak (undecided) | −0.023 (0.038) | +0.010 (0.033) | 78 | adds nothing (undecided) |
+| Mean | +0.020 (10 seeds) | +0.049 | | | −0.026 (10 seeds) | +0.005 | | |
+
+The rule: P1 10 of 10 (at least 8), P2 +0.020 > 0, A1 0 (at most 2), A2 −0.026 < +0.020, G 1 (absent seed 6, L̄
++0.010 against sd 0.005; at most 1). Undefined seeds: 0 and 0. Every seed has 5 groups and 8 folds; S's fold-axis mean
+is above 0 on 8 planted seeds and on no absent one.
+
+Item 6's counts. Without the floor (item 7 reads these): planted 1 adds something, 3 weak, 6 adds nothing; absent 0,
+1, 9. With the floor: planted 1 adds something, 9 undecided; absent 2 adds nothing, 8 undecided. Planted seeds with L̄
+> its sd: 4 (6, 7, 11, 12). Power for item 7: 4 of 10 (with the floor: 1), below 5, so a real "adds nothing" is
+reported with this power and goes to Ghost.
+
+Reading. The paired control separates the arms on every seed's sign (planted L̄ above 0 on 10 of 10, mean +0.049;
+absent mean +0.005), where R-051's raw criterion sees the planted trait on 1 seed in 10 and 6 planted seeds read as a
+null: the criterion's sd over five groups (0.015 to 0.10) is as large as the effect. The absent arm's L̄ sits a little
+above 0 (8 of 10 seeds, mean +0.005), so L̄ > 0 alone is a weak sign; L̄ > its sd held on 1 absent seed and 4 planted.
+The synthetic seeds score 63 to 87 launches against the real 232, and their wallets' median past positions is 5
+against the real uncapped 7; nothing here says the real run's power, only that the synthetic market's is under item
+7's bar.

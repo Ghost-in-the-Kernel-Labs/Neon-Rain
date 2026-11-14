@@ -1,5 +1,7 @@
 """The seeds 3 to 12 probe's rule (R-053 as amended, items 1 and 5 to 7; scripts/checks/t08_probe.py), on hand-made
 per-seed numbers: P1, P2, A1, A2, G, the undefined-seed rule, the one-sided sd, the readings and their counts."""
+import pytest
+
 from scripts.checks.t08_probe import Seed, beyond, evaluate, reading
 
 
@@ -117,3 +119,31 @@ def test_the_findings_counts_and_the_power_of_a_null() -> None:
     assert found["null_closes_by_itself"] == {"with_launch_floor": False, "without_launch_floor": True}
     assert found["counts"]["without_launch_floor"]["absent"]["adds nothing"] == 10
     assert found["planted_l_beyond_sd"] == 1
+
+
+def test_the_fourth_round_few_folds_or_a_missing_group_is_an_undefined_seed() -> None:
+    few_folds = Seed(0.05, 0.1, 0.05, 0.1, 0.05, 5, 3, 100)
+    no_group = Seed(0.2, 0.1, 0.2, 0.1, 0.05, 4, 8, 100)
+    p1 = evaluate([seed(d=0.01)] * 7 + [few_folds] + [seed(d=0.0)] * 2, good_absent(), 5)
+    assert not p1["checks"]["P1"]  # an undefined seed counts against P1, though its L̄ is above 0
+    assert p1["undefined_seeds"] == {"planted": 1, "absent": 0}
+    absent = [no_group] * 3 + good_absent()[:7]  # S̄ and L̄ beyond their sd, but undefined: not beyond for A1 and G
+    found = evaluate(good_planted(), absent, 5)
+    assert found["checks"]["A1"] and found["checks"]["G"]
+    assert found["undefined_seeds"] == {"planted": 0, "absent": 3} and found["returns_to_ruling_tier"]
+
+
+def test_the_fourth_round_item7_reads_the_counts_without_the_launch_floor() -> None:
+    planted = [seed(s=0.05, s_sd=0.04, launches=50)] * 5 + [seed(s=-0.01, d=0.0, launches=120)] * 5
+    found = evaluate(planted, good_absent(), 5)
+    assert found["item7_reads"] == "without_launch_floor"
+    assert found["power"] == {"with_launch_floor": 0, "without_launch_floor": 5}
+    assert found["item7_null_closes_by_itself"]
+    assert found["launches"]["planted"] == [50] * 5 + [120] * 5 and found["launches"]["absent"] == [100] * 10
+
+
+def test_the_fourth_round_p2_and_a2_average_the_defined_seeds_and_say_how_many() -> None:
+    found = evaluate([seed(s=0.04)] * 7 + [seed(s=None)] * 3, [seed(s=-0.02)] * 9 + [seed(s=None)], 5)
+    assert found["mean_s"]["planted"] == pytest.approx(0.04) and found["mean_s"]["absent"] == pytest.approx(-0.02)
+    assert found["seeds_averaged"] == {"planted": 7, "absent": 9}
+    assert found["checks"]["P2"] and found["checks"]["A2"]

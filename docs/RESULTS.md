@@ -362,7 +362,7 @@ compare the two models only on the sampled wallets, and equal each other elsewhe
 
 ### The reproduction's power (R-053 (1); filled by the seeds 3 to 12 probe, before the real run)
 
-Not yet measured.
+Measured 2026-11-14 by the seeds 3 to 12 probe, run once on the synthetic market (NR-F-16): the real-frame path reproduces the rehearsal by R-053's rule (P1 10 of 10, P2 planted mean S̄ +0.020, A1 0 of 10, A2 absent −0.026, G 1: the guard stands). **The power is 4 of 10:** of the 10 planted seeds, R-051's reading as amended (without the 80-launch floor, the count item 7 reads) gives 1 "adds something", 3 "weak", 6 "adds nothing"; of the 10 absent, 0, 1 and 9. With the floor, 9 planted and 8 absent seeds are "undecided" (power 1). 4 planted seeds have `LSD_holder_own` above its sd. So 4 is under item 7's 5: **a real "adds nothing" does not close patience by itself; it is reported with this power beside it and goes to Ghost.** "Adds something" is read as written. The probe's seeds score 63 to 87 launches (the real run 232) and a median of 5 past positions (the real uncapped 7), so the real sample is larger than the one this power was measured on.
 
 ## The network (phase 4)
 
