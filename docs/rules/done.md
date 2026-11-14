@@ -10,7 +10,7 @@ eighth commit is a tithe (R-012). A finished step is merged to `main` at once. A
 fresh worker at the tier its score allows (`docs/rules/tiers.md`), reviewed before it is pushed (J-027, R-039).
 
 Four rules an agent meets only by running the loops (J-057), so they are here, where the loop is
-run: (a) no function takes `*args` or `**kwargs` (`scripts/checks/readability.py`); (b) no string in
+run: (a) no function takes `*args` or `**kwargs`, and none is over 39 lines (`scripts/checks/readability.py`); (b) no string in
 `neonrain/features/` contains the word "ledger", docstrings included (MOD-04, `scripts/checks/modules.py`);
 (c) CLAUDE.md's "Files a routing row opens" metric counts every backticked path in a Start-here cell (a name with a slash or a dot, or one that exists in the repository; a bare word such as a key opens nothing), and a folder as its files, so a row stays at five or fewer; (d) ruff's ANN rules want type hints on every function,
 test functions included (`def test_x() -> None:`).

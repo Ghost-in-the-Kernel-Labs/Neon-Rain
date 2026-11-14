@@ -72,14 +72,6 @@ Plan: `docs/ROADMAP.md` §6, 10.4; R-047, NR-F-13.
 Check: the kill criterion written before the run; the run, its
 trials lines and the expectation set against it. If (b) adds nothing, per-wallet psychology is closed as a finding.
 
-### 10.5 Aggregate features (T-07)
-
-Plan: `docs/ROADMAP.md` §6, 10.5.
-Check: each feature stamped and a glossary term; T-07's expectation written first.
-Open (J-112): the family is `neonrain/actors/aggregates.py`, its home and its docs/modules.json entryPoints
-for Ghost or the ruling tier; T-07's PLACEHOLDERs in docs/RESULTS.md (model form, crypto momentum's setting, *W*,
-θ, the launch floor, the metric names, a power probe) are fixed before T-07 runs.
-
 ### 10.6 What a top looked like
 
 Plan: `docs/ROADMAP.md` §6, 10.6.

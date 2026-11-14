@@ -383,3 +383,15 @@ the golden (the four slow tests of `test/test_tkh_goldens.py`). ✓
 
 With 8.6, one pass: four debriefs given verdicts and the log wiped; metrics re-measured under R-048 (fast loop 18.68 s,
 the gate 1.72 min); every golden identical. Check: as the rules say (J-101).
+
+## Phase 10: the universe, the falsifying test and the aggregate probe
+
+### 10.5 Aggregate features (T-07) — done 2026-11-14 (J-112, J-113)
+
+`neonrain/actors/aggregates.py` (supply in profit over known-basis tokens, cost distance, holder concentration, new
+money over `min(W, t − created)`, and the unknown-basis share beside them), stamped by TKH-05, each a term of
+`docs/GLOSSARY.md`, `test/test_actors_aggregates.py`. T-07's expectation was written in `docs/RESULTS.md` before any
+feature (f024e61); R-054 fixed its placeholders and the family's home (`actors`, its entry points in
+`docs/modules.json`); T-07's models, lines and power probe are `scripts/checks/t07*.py` with the CLI `scripts/t07.py`
+(Precision 13). Check: each feature stamped and a glossary term; T-07's expectation written first. T-07's probe and
+run are not part of this check (docs/RESULTS.md's "T-07" holds them). ✓
