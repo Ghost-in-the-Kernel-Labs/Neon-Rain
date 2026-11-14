@@ -31,10 +31,15 @@ from scripts.checks.t07 import MOMENTUM, TARGETS, Run
 CALIBRATION_SEEDS = (0, 1, 2)
 PROBE_SEEDS = tuple(range(3, 13))
 # Decision: R-054's second amendment (each planted arm's noise sd, set once on seeds 0 to 2 as the rung of SD_LADDER
-# whose mean planted S̄ is nearest 0.03 inside AIM_BAND, then frozen). Not yet calibrated: `scripts/t07.py
-# calibrate` measures it; the probe refuses to run until both are set.
-PLANTED_NOISE_SD_TOP: float | None = None
-PLANTED_NOISE_SD_BOT: float | None = None
+# whose mean planted S̄ is nearest 0.03 inside AIM_BAND, then frozen). Measured 2026-11-14 with `scripts/t07.py
+# calibrate` (floor 2, scratch trials), before any of seeds 3 to 12 ran; the mean planted S̄ over seeds 0 to 2:
+#   sd     0.5     1       1.25    1.5     1.75    2       4        8        16       32
+#   top    0.2965  0.0690  0.0405  0.0195  0.0123  0.0085  −0.0049  −0.0090  −0.0101  −0.0108
+#   bot    0.3840  0.0977  0.0599  0.0368  0.0232  0.0133  −0.0071  −0.0132  −0.0149  −0.0145
+# Nearest 0.03: top 1.5 (0.01954, |d| 0.010457, against 1.25's 0.010489), bottom 1.5 (0.03677); both in the band, no
+# midpoint needed. Frozen.
+PLANTED_NOISE_SD_TOP: float | None = 1.5
+PLANTED_NOISE_SD_BOT: float | None = 1.5
 CALIBRATION_AIM = 0.03  # the planted S̄'s mean over seeds 0 to 2 the sd is set for
 SD_LADDER = (0.5, 1.0, 1.25, 1.5, 1.75, 2.0, 4.0, 8.0, 16.0, 32.0)  # the rungs tried (R-054's second amendment, 1)
 AIM_BAND = (0.01, 0.06)  # the nearest rung must lie inside, ends included; else a midpoint (at most MIDPOINTS)
