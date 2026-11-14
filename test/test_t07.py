@@ -130,11 +130,11 @@ def test_the_statistic_needs_ten_launches_and_a_brier_of_a_above_zero() -> None:
 
 
 # Training labels all 0 (or all 1): the fit's unpenalised intercept would run off and the Hessian go singular, so
-# both models hand climatology's probability on every test cell, counted as equal_labels; nothing raises.
+# both models hand climatology's probability on every test cell, the (fold, group) cell counted once as equal_labels.
 @pytest.mark.parametrize("value", [0, 1])
 def test_training_labels_all_equal_give_climatology_in_both_and_are_counted(value: int) -> None:
     train = cells(50, 5, {"y_top": [value] * 50})
     a, b, nulls = t07.probabilities(train, cells(5, 1), EDGES, "y_top", 0.3)
     assert a == b == [0.3] * 5
-    assert nulls == {"null_momentum": 0, "null_aggregate": 0, "equal_labels": 5}
+    assert nulls == {"null_momentum": 0, "null_aggregate": 0, "equal_labels": 1}
     assert t07.probabilities(cells(50, 5), cells(5, 1), EDGES, "y_top", 0.3)[2]["equal_labels"] == 0

@@ -40,8 +40,9 @@ TARGETS = {"BSS_top_agg": "y_top", "BSS_bot_agg": "y_bot"}  # Precision 13's ord
 
 class Run(NamedTuple):
     """A run's grid: TKH-23's scores of (a) and (b) and the two statistics by (fold, group) cell, every test cell's
-    frames, the folds, the labels' counts, the test cells carrying climatology's (null momentum, or a training set
-    whose labels are all equal, per target) and (a)'s (a null input of (b)) probability, and the per-cell floor."""
+    frames, the folds, the labels' counts, the test cells carrying climatology's (null momentum) and (a)'s (a null
+    input of (b)) probability, the (fold, group) cells whose training labels were all equal (per target), and the
+    per-cell floor."""
 
     momentum: dict[tuple[int, int], dict[str, float | None]]
     aggregate: dict[tuple[int, int], dict[str, float | None]]
@@ -182,12 +183,12 @@ def probabilities(train: pl.DataFrame, test: pl.DataFrame, edges: dict[str, list
     """(a)'s and (b)'s probability of `target` for each test row, both fitted on the same training cells (every
     input of (b) non-null), with the null rules; and the counts of test cells carrying each fallback. Training
     labels all 0 or all 1 would send the unpenalised intercept off and the Hessian singular: then every test row
-    takes climatology's probability in both, counted as `equal_labels`."""
+    takes climatology's probability in both, and the (fold, group) cell is counted as `equal_labels` (1)."""
     kept = train.drop_nulls(INPUTS["aggregate"])
     y = kept[target].to_numpy().astype(float)
     if len(y) and y.min() == y.max():
         return [clim] * test.height, [clim] * test.height, {"null_momentum": 0, "null_aggregate": 0,
-                                                             "equal_labels": test.height}
+                                                             "equal_labels": 1}
     pa, pb = (predicted(fit(indicators(kept, names, edges), y), test, names, edges) for names in INPUTS.values())
     a = [clim if p is None else p for p in pa]
     b = [x if p is None else p for x, p in zip(a, pb)]

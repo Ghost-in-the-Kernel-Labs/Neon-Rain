@@ -112,13 +112,27 @@ def test_the_probe_refuses_to_run_before_the_noise_sd_is_calibrated(tmp_path: Pa
 
 def test_each_planted_arm_has_its_own_sd_and_the_probe_floor_is_two() -> None:
     assert set(tp.planted_sd()) == set(tp.LABEL) == set(tp.PLANTED.values())
-    assert tp.FLOOR == 2 and tp.SD_LADDER == (0.5, 1.0, 2.0, 4.0, 8.0, 16.0, 32.0)
+    assert tp.FLOOR == 2 and tp.SD_LADDER == (0.5, 1.0, 1.25, 1.5, 1.75, 2.0, 4.0, 8.0, 16.0, 32.0)
 
 
-# The rung nearest 0.03 is taken; no rung inside [0.01, 0.06] returns None (the ruling
-# tier), even when one is nearer 0.03 than the others.
+# The rung nearest 0.03 is taken when it lies in [0.01, 0.06], ends included; a tie takes the larger sd; a nearest
+# rung outside the band gives None even when a farther one is inside (then a midpoint is measured).
 def test_the_calibration_takes_the_rung_nearest_the_aim_inside_the_band() -> None:
     assert tp.chosen({0.5: 0.20, 1.0: 0.05, 2.0: 0.025, 4.0: 0.004}) == 2.0
     assert tp.chosen({1.0: 0.045, 2.0: 0.02}) == 2.0
-    assert tp.chosen({1.0: None, 2.0: 0.059}) == 2.0
-    assert tp.chosen({0.5: 0.07, 1.0: 0.005, 2.0: None}) is None
+    assert tp.chosen({1.0: None, 2.0: 0.06}) == 2.0 and tp.chosen({1.0: 0.01}) == 1.0
+    assert tp.chosen({1.0: 0.059, 2.0: 0.005}) is None  # 0.005 is nearer, and outside
+    assert tp.chosen({0.5: 0.07, 1.0: 0.005, 2.0: None}) is None and tp.chosen({1.0: None}) is None
+
+
+# The next rung is the midpoint of the neighbours whose means straddle 0.03 (the first 0.069 / 0.0085 pair here).
+def test_the_midpoint_is_between_the_neighbours_that_straddle_the_aim() -> None:
+    assert tp.midpoint({0.5: 0.30, 1.0: 0.069, 2.0: 0.0085, 4.0: -0.005}) == 1.5
+    assert tp.midpoint({1.0: 0.069, 1.5: None, 2.0: 0.0085}) == 1.5
+    assert tp.midpoint({1.0: 0.005, 2.0: -0.01}) is None and tp.midpoint({}) is None
+
+
+# Equal distances to the aim take the larger sd (an aim of 0.5 here, so the distances are exact in binary).
+def test_a_tie_takes_the_larger_sd(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(tp, "CALIBRATION_AIM", 0.5)
+    assert tp.nearest({1.0: 0.75, 2.0: 0.25}) == 2.0 and tp.nearest({1.0: 0.25, 2.0: 0.75}) == 2.0

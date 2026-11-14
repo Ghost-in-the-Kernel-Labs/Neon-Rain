@@ -30,14 +30,15 @@ from scripts.checks.t07 import MOMENTUM, TARGETS, Run
 
 CALIBRATION_SEEDS = (0, 1, 2)
 PROBE_SEEDS = tuple(range(3, 13))
-# Decision: R-054 (2), amended 3 (ix) (each planted arm's noise sd, set once on seeds 0 to 2 as the rung of SD_LADDER
-# whose mean planted S̄ is nearest 0.03, then frozen). Not yet calibrated: `scripts/t07.py calibrate` measures it;
-# the probe refuses to run until both are set.
+# Decision: R-054's second amendment (each planted arm's noise sd, set once on seeds 0 to 2 as the rung of SD_LADDER
+# whose mean planted S̄ is nearest 0.03 inside AIM_BAND, then frozen). Not yet calibrated: `scripts/t07.py
+# calibrate` measures it; the probe refuses to run until both are set.
 PLANTED_NOISE_SD_TOP: float | None = None
 PLANTED_NOISE_SD_BOT: float | None = None
 CALIBRATION_AIM = 0.03  # the planted S̄'s mean over seeds 0 to 2 the sd is set for
-SD_LADDER = (0.5, 1.0, 2.0, 4.0, 8.0, 16.0, 32.0)  # the rungs tried (R-054 amended, 3 (ix))
-AIM_BAND = (0.01, 0.06)  # no rung's mean inside it: return to the ruling tier
+SD_LADDER = (0.5, 1.0, 1.25, 1.5, 1.75, 2.0, 4.0, 8.0, 16.0, 32.0)  # the rungs tried (R-054's second amendment, 1)
+AIM_BAND = (0.01, 0.06)  # the nearest rung must lie inside, ends included; else a midpoint (at most MIDPOINTS)
+MIDPOINTS = 3
 FLOOR = t07.SYNTHETIC_CELL_LAUNCHES
 STREAMS = {"absent": 0, "planted_top": 1, "planted_bot": 2, "real": 3}  # each arm's noise stream
 PLANTED = {"BSS_top_agg": "planted_top", "BSS_bot_agg": "planted_bot"}  # the arm planted for each target
@@ -205,14 +206,28 @@ def calibrate(trials: Path, sd: float, day: date, workers: int) -> dict:
             "planted_s": found, "mean": {metric: mean_of(values)[0] for metric, values in found.items()}}
 
 
+def nearest(means: dict[float, float | None]) -> float | None:
+    """The rung whose mean planted S̄ is nearest CALIBRATION_AIM, the larger sd on a tie (R-054's second amendment,
+    2); None when no mean is defined."""
+    kept = [sd for sd in sorted(means, reverse=True) if means[sd] is not None]
+    return min(kept, key=lambda sd: abs(means[sd] - CALIBRATION_AIM)) if kept else None  # type: ignore[operator]
+
+
 def chosen(means: dict[float, float | None]) -> float | None:
-    """The rung whose mean planted S̄ is nearest CALIBRATION_AIM, or None when no rung's
-    mean is inside AIM_BAND: then the calibration returns to the ruling tier (R-054 amended, 3 (ix))."""
-    inside = {sd: m for sd, m in means.items() if m is not None and AIM_BAND[0] <= m <= AIM_BAND[1]}
-    if not inside:
-        return None
-    return min(sorted(means), key=lambda sd: abs(means[sd] - CALIBRATION_AIM) if means[sd] is not None else
-               float("inf"))
+    """The nearest rung when its mean lies in AIM_BAND (ends included), else None: then `midpoint` is measured
+    (R-054's second amendment, 2 and 3)."""
+    sd = nearest(means)
+    return sd if sd is not None and AIM_BAND[0] <= means[sd] <= AIM_BAND[1] else None  # type: ignore[operator]
+
+
+def midpoint(means: dict[float, float | None]) -> float | None:
+    """The midpoint of the two neighbouring rungs (by sd) whose means straddle CALIBRATION_AIM, the next rung to
+    measure (R-054's second amendment, 3); None when no neighbours straddle it."""
+    kept = [(sd, m) for sd, m in sorted(means.items()) if m is not None]
+    for (low, a), (high, b) in zip(kept, kept[1:]):
+        if (a - CALIBRATION_AIM) * (b - CALIBRATION_AIM) < 0:
+            return (low + high) / 2
+    return None
 
 
 def probe(trials: Path, out: Path, day: date, workers: int) -> dict:

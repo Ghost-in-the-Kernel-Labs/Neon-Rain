@@ -37,7 +37,7 @@ def lines(found: Run, horizon: int) -> Lines:
         built.append((dict(spread), reasons, trials.lines_of(dict(spread), text, reasons)))
     own = built[1][2]
     for metric in TARGETS:
-        equal = found.nulls.get(f"equal_labels_{metric}", 0)  # said only when it happened (R-054 amended, 4)
+        equal = found.nulls.get(f"equal_labels_{metric}", 0)  # only when N > 0 (Precision 13, R-054 as amended)
         note = "; ".join([text, *(f"{k}={found.nulls[k]}" for k in ("null_momentum", "null_aggregate")),
                           *([f"equal_labels={equal}"] if equal else [])])
         spread = dispersion({cell: values[metric] for cell, values in found.statistic.items()})
