@@ -102,7 +102,23 @@ def test_the_arms_inputs() -> None:
 
 def test_the_probe_refuses_to_run_before_the_noise_sd_is_calibrated(tmp_path: Path,
                                                                     monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(tp, "PLANTED_NOISE_SD", None)  # as committed: calibrated on seeds 0 to 2 by the next worker
-    with pytest.raises(ValueError, match="not calibrated"):
-        tp.probe(tmp_path / "trials.tsv", tmp_path / "out.json", date(2026, 11, 14), 1)
+    for top, bot in ((None, None), (1.0, None), (None, 1.0)):  # both arms' sds must be set
+        monkeypatch.setattr(tp, "PLANTED_NOISE_SD_TOP", top)
+        monkeypatch.setattr(tp, "PLANTED_NOISE_SD_BOT", bot)
+        with pytest.raises(ValueError, match="not calibrated"):
+            tp.probe(tmp_path / "trials.tsv", tmp_path / "out.json", date(2026, 11, 14), 1)
     assert not (tmp_path / "trials.tsv").exists()
+
+
+def test_each_planted_arm_has_its_own_sd_and_the_probe_floor_is_two() -> None:
+    assert set(tp.planted_sd()) == set(tp.LABEL) == set(tp.PLANTED.values())
+    assert tp.FLOOR == 2 and tp.SD_LADDER == (0.5, 1.0, 2.0, 4.0, 8.0, 16.0, 32.0)
+
+
+# The rung nearest 0.03 is taken; no rung inside [0.01, 0.06] returns None (the ruling
+# tier), even when one is nearer 0.03 than the others.
+def test_the_calibration_takes_the_rung_nearest_the_aim_inside_the_band() -> None:
+    assert tp.chosen({0.5: 0.20, 1.0: 0.05, 2.0: 0.025, 4.0: 0.004}) == 2.0
+    assert tp.chosen({1.0: 0.045, 2.0: 0.02}) == 2.0
+    assert tp.chosen({1.0: None, 2.0: 0.059}) == 2.0
+    assert tp.chosen({0.5: 0.07, 1.0: 0.005, 2.0: None}) is None

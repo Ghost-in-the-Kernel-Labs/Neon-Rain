@@ -106,7 +106,7 @@ def test_a_null_momentum_takes_climatology_and_a_null_feature_takes_a_in_both() 
     a, b, nulls = t07.probabilities(cells(50, 5), test, EDGES, "y_top", 0.3)
     assert a[2] == b[2] == 0.3
     assert b[3] == a[3] != 0.3
-    assert a[4] > a[0] and nulls == {"null_momentum": 1, "null_aggregate": 1}
+    assert a[4] > a[0] and nulls == {"null_momentum": 1, "null_aggregate": 1, "equal_labels": 0}
 
 
 # Training cells with a null input of (b) are left out of both fits: the same rows for (a) and (b).
@@ -125,3 +125,16 @@ def test_the_statistic_needs_ten_launches_and_a_brier_of_a_above_zero() -> None:
     assert t07.statistic(cells(20, 9), a, b, "y_top") is None
     assert t07.statistic(cells(20, 10), a, b, "y_top") == pytest.approx(1 - 0.01 / 0.25)
     assert t07.statistic(cells(20, 10), [float(v) for v in y], b, "y_top") is None
+    assert t07.statistic(cells(20, 2), a, b, "y_top", floor=2) == pytest.approx(1 - 0.01 / 0.25)  # the probe's
+    assert t07.statistic(cells(20, 1), a, b, "y_top", floor=2) is None
+
+
+# Training labels all 0 (or all 1): the fit's unpenalised intercept would run off and the Hessian go singular, so
+# both models hand climatology's probability on every test cell, counted as equal_labels; nothing raises.
+@pytest.mark.parametrize("value", [0, 1])
+def test_training_labels_all_equal_give_climatology_in_both_and_are_counted(value: int) -> None:
+    train = cells(50, 5, {"y_top": [value] * 50})
+    a, b, nulls = t07.probabilities(train, cells(5, 1), EDGES, "y_top", 0.3)
+    assert a == b == [0.3] * 5
+    assert nulls == {"null_momentum": 0, "null_aggregate": 0, "equal_labels": 5}
+    assert t07.probabilities(cells(50, 5), cells(5, 1), EDGES, "y_top", 0.3)[2]["equal_labels"] == 0

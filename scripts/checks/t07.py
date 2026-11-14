@@ -32,6 +32,7 @@ TOLERANCE = 1e-10  # a step whose largest change is below this ends the fit earl
 QUANTILES = (0.2, 0.4, 0.6, 0.8)  # the quintile edges of each input, from the design slice
 MIN_EDGE_CELLS = 100  # an input with fewer non-null design-slice cells stops the run (R-054 (2) 1)
 MIN_CELL_LAUNCHES = scoring.MIN_LAUNCHES  # TKH-21's min_launches (10), not T-08's 2 (R-054 (2) 6)
+SYNTHETIC_CELL_LAUNCHES = 2  # the probe's and the calibration's floor on the synthetic market (R-054 amended, 1)
 MOMENTUM = "momentum"
 INPUTS = {"momentum": [MOMENTUM], "aggregate": [MOMENTUM, *FEATURES]}  # (a)'s, (b)'s
 TARGETS = {"BSS_top_agg": "y_top", "BSS_bot_agg": "y_bot"}  # Precision 13's order
@@ -39,8 +40,8 @@ TARGETS = {"BSS_top_agg": "y_top", "BSS_bot_agg": "y_bot"}  # Precision 13's ord
 
 class Run(NamedTuple):
     """A run's grid: TKH-23's scores of (a) and (b) and the two statistics by (fold, group) cell, every test cell's
-    frames, the folds, the labels' counts, and the test cells carrying climatology's (null momentum) and (a)'s (a
-    null input of (b)) probability."""
+    frames, the folds, the labels' counts, the test cells carrying climatology's (null momentum, or a training set
+    whose labels are all equal, per target) and (a)'s (a null input of (b)) probability, and the per-cell floor."""
 
     momentum: dict[tuple[int, int], dict[str, float | None]]
     aggregate: dict[tuple[int, int], dict[str, float | None]]
@@ -49,6 +50,7 @@ class Run(NamedTuple):
     folds: int
     counts: dict[str, int]
     nulls: dict[str, int]
+    floor: int = MIN_CELL_LAUNCHES
 
 
 def path(launch: px.Launch, times: list[int], prices: list[float], s: int) -> float | None:
@@ -174,24 +176,31 @@ def predicted(beta: np.ndarray, rows: pl.DataFrame, names: list[str], edges: dic
 
 
 # Decision: R-054 (2) 2 (a null input of (b): (a)'s probability in both lines; null momentum: climatology's in both)
+# Decision: R-054 amended, 4 (training labels all equal: climatology's probability in both, counted in the note)
 def probabilities(train: pl.DataFrame, test: pl.DataFrame, edges: dict[str, list[float]], target: str,
                   clim: float) -> tuple[list[float], list[float], dict[str, int]]:
     """(a)'s and (b)'s probability of `target` for each test row, both fitted on the same training cells (every
-    input of (b) non-null), with the null rules; and the counts of test cells carrying each fallback."""
+    input of (b) non-null), with the null rules; and the counts of test cells carrying each fallback. Training
+    labels all 0 or all 1 would send the unpenalised intercept off and the Hessian singular: then every test row
+    takes climatology's probability in both, counted as `equal_labels`."""
     kept = train.drop_nulls(INPUTS["aggregate"])
     y = kept[target].to_numpy().astype(float)
+    if len(y) and y.min() == y.max():
+        return [clim] * test.height, [clim] * test.height, {"null_momentum": 0, "null_aggregate": 0,
+                                                             "equal_labels": test.height}
     pa, pb = (predicted(fit(indicators(kept, names, edges), y), test, names, edges) for names in INPUTS.values())
     a = [clim if p is None else p for p in pa]
     b = [x if p is None else p for x, p in zip(a, pb)]
     nulls = {"null_momentum": sum(p is None for p in pa),
-             "null_aggregate": sum(p is None and q is not None for p, q in zip(pb, pa))}
+             "null_aggregate": sum(p is None and q is not None for p, q in zip(pb, pa)), "equal_labels": 0}
     return a, b, nulls
 
 
-def statistic(test: pl.DataFrame, a: list[float], b: list[float], target: str) -> float | None:
-    """S = 1 − BS(b) / BS(a) on the cell's test cells; None from fewer than MIN_CELL_LAUNCHES launches or with BS(a)
-    0 (Precision 13)."""
-    if scoring.launches_in(test) < MIN_CELL_LAUNCHES:
+def statistic(test: pl.DataFrame, a: list[float], b: list[float], target: str,
+              floor: int = MIN_CELL_LAUNCHES) -> float | None:
+    """S = 1 − BS(b) / BS(a) on the cell's test cells; None from fewer than `floor` launches (MIN_CELL_LAUNCHES on
+    the real run, Precision 13) or with BS(a) 0."""
+    if scoring.launches_in(test) < floor:
         return None
     y = test[target].to_list()
     return scoring.skill(scoring.brier(b, y), scoring.brier(a, y))
@@ -214,8 +223,10 @@ def answer(test: scoring.Frames, clim: scoring.Climatology, top: dict[tuple, flo
 
 
 def grid_cell(train: scoring.Frames, test: scoring.Frames, rows: tuple[pl.DataFrame, pl.DataFrame],
-              edges: dict[str, list[float]], last_bin: int) -> tuple[list[dict], dict[str, int]]:
-    """One (fold, group) cell: (a)'s and (b)'s TKH-23 scores and the two statistics; the fallback counts."""
+              edges: dict[str, list[float]], last_bin: int, floor: int = MIN_CELL_LAUNCHES) -> tuple[list[dict],
+                                                                                             dict[str, int]]:
+    """One (fold, group) cell: (a)'s and (b)'s TKH-23 scores and the two statistics; the fallback counts (the
+    equal-labels count per target)."""
     clim = scoring.climatology(train, last_bin)
     test_rows = rows[1].sort(scoring.CELL_KEY)
     keys = list(test_rows.select(scoring.CELL_KEY).iter_rows())
@@ -225,30 +236,33 @@ def grid_cell(train: scoring.Frames, test: scoring.Frames, rows: tuple[pl.DataFr
     for model in (0, 1):
         top, bot = dict(zip(keys, given["y_top"][model])), dict(zip(keys, given["y_bot"][model]))
         found.append(scoring.scores(test, answer(test, clim, top, bot), train, last_bin))
-    found.append({metric: statistic(test_rows, given[target][0], given[target][1], target)
+    found.append({metric: statistic(test_rows, given[target][0], given[target][1], target, floor)
                   for metric, target in TARGETS.items()})
-    return found, given["y_top"][2]
+    counted = {k: given["y_top"][2][k] for k in ("null_momentum", "null_aggregate")}
+    return found, {**counted, **{f"equal_labels_{m}": given[t][2]["equal_labels"] for m, t in TARGETS.items()}}
 
 
 def run(market: TokenMarket, labels: tg.Labels, inputs: pl.DataFrame, config: tg.TargetConfig, spans: dict,
-        groups: int = split.GROUPS) -> Run:
+        groups: int = split.GROUPS, floor: int = MIN_CELL_LAUNCHES) -> Run:
     """Both models on every (fold, group) cell (TKH-13, TKH-14). `inputs` holds every input of (b) by (chain,
-    launch_id, t): `features` on the real market, or the probe's arms."""
+    launch_id, t): `features` on the real market, or the probe's arms. `floor` is the statistic's per-cell launch
+    floor: TKH-21's 10 on the real run, SYNTHETIC_CELL_LAUNCHES on the probe (R-054 amended, 1)."""
     horizon, last_bin, columns = config.H, tg.last_bin(config), labels.cells.columns
     rows = labels.cells.join(inputs, on=scoring.CELL_KEY, how="left").sort(scoring.CELL_KEY)
     first, keys = split.first_created(market.launches), split.launch_groups(market.launches, groups)
     edges = edges_of(rows, first, spans["design"])
     grids: tuple[dict, dict, dict] = ({}, {}, {})
-    nulls, tested = {"null_momentum": 0, "null_aggregate": 0}, []
+    nulls = {"null_momentum": 0, "null_aggregate": 0, **{f"equal_labels_{m}": 0 for m in TARGETS}}
+    tested = []
     found = split.folds(first, split.last_observed(market.launches), horizon, **spans)
     for fold in found:
         for group in range(groups):
             (rc, rt), (hc, ht) = (split.cell(f, fold, horizon, keys, group) for f in (rows, labels.holders))
             train, test = scoring.Frames(rc.select(columns), hc), scoring.Frames(rt.select(columns), ht)
-            scored, counted = grid_cell(train, test, (rc, rt), edges, last_bin)
+            scored, counted = grid_cell(train, test, (rc, rt), edges, last_bin, floor)
             for grid, value in zip(grids, scored):
                 grid[(fold.number, group)] = value
             nulls = {k: nulls[k] + counted[k] for k in nulls}
             tested.append((test.cells, ht))
     every = scoring.Frames(*(pl.concat([t[n] for t in tested]).unique(maintain_order=True) for n in (0, 1)))
-    return Run(*grids, every, len(found), labels.counts, nulls)
+    return Run(*grids, every, len(found), labels.counts, nulls, floor)

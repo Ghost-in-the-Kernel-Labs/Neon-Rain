@@ -6,8 +6,10 @@
 
 `synthetic` runs one arm (absent, planted_top, planted_bot or real) of one seed of the synthetic market, writes its
 trials lines to PATH and prints the seed's numbers per target. `calibrate` runs the planted arms on seeds 0 to 2 at
-noise sd SD and prints each planted S̄ and their mean beside the aim of 0.03 (R-054 (2)); the sd chosen is then
-written once into `t07_probe.PLANTED_NOISE_SD`. `probe` runs seeds 3 to 12 in every arm at that frozen sd, writes
+noise sd SD (both planted arms, each read on its own target) and prints each planted S̄ and their mean beside the aim
+of 0.03 (R-054 amended, 3 (ix)); each target's chosen sd is then written once into `t07_probe.PLANTED_NOISE_SD_TOP`
+and `_BOT`. Every synthetic run uses the per-cell floor of 2 and prints it. `probe` runs seeds 3 to 12 in every arm
+at those frozen sds, writes
 every run's lines to PATH, and the rule's result to JSON. PATH is a scratch trials file: one under the repository's
 harness/ is refused (R-052 (C) 8). The day is the lines' date, today by default.
 """
@@ -45,15 +47,16 @@ def main(argv: list[str]) -> int:
     args = parser().parse_args(argv)
     trials = t07_lines.scratch(args.trials, ROOT)
     if args.command == "synthetic":
-        [(_, found, manifest)] = t07_probe.measured(args.seed, args.sd, (args.arm,))
+        [(_, found, manifest)] = t07_probe.measured(args.seed, {args.arm: args.sd}, (args.arm,))
         t07_probe.write_seed(trials, found, manifest, args.day)
-        print(json.dumps({m: t07_probe.numbers(found, m)._asdict() for m in t07_probe.TARGETS}))
+        print(json.dumps({"floor": found.floor, **{m: t07_probe.numbers(found, m)._asdict()
+                                                   for m in t07_probe.TARGETS}}))
         return 0
     if args.command == "calibrate":
         print(json.dumps(t07_probe.calibrate(trials, args.sd, args.day, args.workers)))
         return 0
     result = t07_probe.probe(trials, args.out, args.day, args.workers)
-    print(json.dumps({k: result[k] for k in ("passes", "returns_to_ruling_tier", "power")}))
+    print(json.dumps({k: result[k] for k in ("floor", "passes", "returns_to_ruling_tier", "power")}))
     return 0 if result["passes"] else 1
 
 

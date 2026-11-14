@@ -5,9 +5,11 @@ reading "T-07" gives a seed, and the rule over the planted and absent arms, per 
 seeds; the reading and the rule only read numbers, so they are tested on hand-made ones.
 
 The arms: `absent`, the five aggregate inputs replaced by seeded standard normal noise; `planted_top` and
-`planted_bot`, `supply_in_profit` replaced by the target's label plus normal noise of sd PLANTED_NOISE_SD, the other
-four noise; `real`, the synthetic market's own features, reported only. Momentum is the market's own in every arm.
-"Beyond its sd" is one-sided: mean > sd, the group-axis sd of TKH-21's dispersion (R-054 (2) 8, as R-053)."""
+`planted_bot`, `supply_in_profit` replaced by the target's label plus normal noise of that arm's own sd (PLANTED_SD),
+the other four noise, each read on its own target only (R-054 amended, 3 iv); `real`, the synthetic market's own
+features, reported only. Momentum is the market's own in every arm. The statistic's per-cell floor is 2 launches
+here (R-054 amended, 1), the real run's 10. "Beyond its sd" is one-sided: mean > sd, the group-axis sd of TKH-21's
+dispersion (R-054 (2) 8, as R-053)."""
 import json
 import multiprocessing
 from concurrent.futures import ProcessPoolExecutor
@@ -28,13 +30,23 @@ from scripts.checks.t07 import MOMENTUM, TARGETS, Run
 
 CALIBRATION_SEEDS = (0, 1, 2)
 PROBE_SEEDS = tuple(range(3, 13))
-# Decision: R-054 (2) (the planted noise's sd, set once on seeds 0 to 2 so the planted S̄ averages about 0.03, then
-# frozen). Not yet calibrated: `scripts/t07.py calibrate` measures it; the probe refuses to run until it is set.
-PLANTED_NOISE_SD: float | None = None
+# Decision: R-054 (2), amended 3 (ix) (each planted arm's noise sd, set once on seeds 0 to 2 as the rung of SD_LADDER
+# whose mean planted S̄ is nearest 0.03, then frozen). Not yet calibrated: `scripts/t07.py calibrate` measures it;
+# the probe refuses to run until both are set.
+PLANTED_NOISE_SD_TOP: float | None = None
+PLANTED_NOISE_SD_BOT: float | None = None
 CALIBRATION_AIM = 0.03  # the planted S̄'s mean over seeds 0 to 2 the sd is set for
+SD_LADDER = (0.5, 1.0, 2.0, 4.0, 8.0, 16.0, 32.0)  # the rungs tried (R-054 amended, 3 (ix))
+AIM_BAND = (0.01, 0.06)  # no rung's mean inside it: return to the ruling tier
+FLOOR = t07.SYNTHETIC_CELL_LAUNCHES
 STREAMS = {"absent": 0, "planted_top": 1, "planted_bot": 2, "real": 3}  # each arm's noise stream
 PLANTED = {"BSS_top_agg": "planted_top", "BSS_bot_agg": "planted_bot"}  # the arm planted for each target
 LABEL = {"planted_top": "y_top", "planted_bot": "y_bot"}
+
+
+def planted_sd() -> dict[str, float | None]:
+    """Each planted arm's frozen noise sd."""
+    return {"planted_top": PLANTED_NOISE_SD_TOP, "planted_bot": PLANTED_NOISE_SD_BOT}
 # Decision: R-054 (2) (the probe's rule, fixed before seeds 3 to 12 run; nothing tuned on a failure)
 ABSENT_AT_MOST = 2  # absent seeds with S̄ > its sd
 POWER_AT_LEAST = 5  # planted seeds reading "adds something" or "weak" for a real null to close by itself
@@ -145,53 +157,71 @@ def arm_inputs(real: pl.DataFrame, cells: pl.DataFrame, arm: str, seed: int, sd:
         [pl.Series(name, values, pl.Float64) for name, values in columns.items()])
 
 
-def measured(seed: int, sd: float | None, arms: tuple[str, ...]) -> list[tuple[str, Run, dict[str, str]]]:
-    """Each arm's run on one seed of the synthetic market (T-08's setup), and its manifest."""
+def measured(seed: int, sds: dict[str, float | None], arms: tuple[str, ...],
+             floor: int = FLOOR) -> list[tuple[str, Run, dict[str, str]]]:
+    """Each arm's run on one seed of the synthetic market (T-08's setup), a planted arm at its own sd in `sds`, at
+    the per-cell floor `floor`, and its manifest."""
     market = ts.synthetic(seed).market
     labels = tg.labels(market, ts.SYNTHETIC_TARGET)
     real = t07.features(market, labels.cells)
     found = []
     for arm in arms:
+        sd = sds.get(arm)
         said = f"; noise_sd={sd}" if arm in LABEL else ""
         manifest = {"synthetic": f"seed={seed}; warmup_days={ts.WARMUP_DAYS}; t07_arm={arm}{said}"}
         inputs = arm_inputs(real, labels.cells, arm, seed, sd)
-        found.append((arm, t07.run(market, labels, inputs, ts.SYNTHETIC_TARGET, ts.SYNTHETIC_SPANS), manifest))
+        found.append((arm, t07.run(market, labels, inputs, ts.SYNTHETIC_TARGET, ts.SYNTHETIC_SPANS, floor=floor),
+                      manifest))
     return found
 
 
-def measured_all(seeds: tuple[int, ...], sd: float | None, arms: tuple[str, ...], workers: int) -> list:
+def measured_all(seeds: tuple[int, ...], sds: dict[str, float | None], arms: tuple[str, ...], workers: int) -> list:
     """`measured` for each seed, side by side in fresh processes (polars's pool does not survive a fork)."""
     if workers <= 1:
-        return [measured(seed, sd, arms) for seed in seeds]
+        return [measured(seed, sds, arms) for seed in seeds]
     with ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("spawn")) as pool:
-        return list(pool.map(measured, seeds, [sd] * len(seeds), [arms] * len(seeds)))
+        return list(pool.map(measured, seeds, [sds] * len(seeds), [arms] * len(seeds)))
 
 
 def write_seed(path: Path, found: Run, manifest: dict[str, str], day: date) -> list[int]:
-    """A seed's arm's lines, (a)'s and (b)'s under their config hashes, to a scratch trials path."""
-    runs = t07_lines.hashes(ts.SYNTHETIC_TARGET, ts.SYNTHETIC_SPANS, split.GROUPS, manifest)
+    """A seed's arm's lines, (a)'s and (b)'s under their config hashes (the run's floor among them), to a scratch
+    trials path."""
+    runs = t07_lines.hashes(ts.SYNTHETIC_TARGET, ts.SYNTHETIC_SPANS, split.GROUPS, manifest, found.floor)
     return t07_lines.write(path, found, day=day, horizon=ts.SYNTHETIC_TARGET.H, runs=runs)
 
 
 def calibrate(trials: Path, sd: float, day: date, workers: int) -> dict:
-    """The planted arms on seeds 0 to 2 at noise sd `sd`: each seed's planted S̄ per target and their mean, beside
-    the aim of about 0.03 (R-054 (2)). Lines go to the scratch `trials`; nothing here sets the constant."""
-    found = {metric: [] for metric in TARGETS}
-    for runs in measured_all(CALIBRATION_SEEDS, sd, tuple(PLANTED.values()), workers):
+    """Both planted arms on seeds 0 to 2 at noise sd `sd`, each read on its own target: each seed's planted S̄ and
+    their mean, beside the aim of about 0.03 (R-054 amended, 3 (ix)). Lines go to the scratch `trials`; nothing here
+    sets a constant."""
+    found: dict[str, list] = {metric: [] for metric in TARGETS}
+    sds: dict[str, float | None] = {arm: sd for arm in LABEL}
+    for runs in measured_all(CALIBRATION_SEEDS, sds, tuple(PLANTED.values()), workers):
         for arm, run, manifest in runs:
             write_seed(trials, run, manifest, day)
             metric = next(m for m, a in PLANTED.items() if a == arm)
             found[metric].append(numbers(run, metric).s)
-    return {"noise_sd": sd, "aim": CALIBRATION_AIM, "seeds": list(CALIBRATION_SEEDS), "planted_s": found,
-            "mean": {metric: mean_of(values)[0] for metric, values in found.items()}}
+    return {"noise_sd": sd, "floor": FLOOR, "aim": CALIBRATION_AIM, "seeds": list(CALIBRATION_SEEDS),
+            "planted_s": found, "mean": {metric: mean_of(values)[0] for metric, values in found.items()}}
+
+
+def chosen(means: dict[float, float | None]) -> float | None:
+    """The rung whose mean planted S̄ is nearest CALIBRATION_AIM, or None when no rung's
+    mean is inside AIM_BAND: then the calibration returns to the ruling tier (R-054 amended, 3 (ix))."""
+    inside = {sd: m for sd, m in means.items() if m is not None and AIM_BAND[0] <= m <= AIM_BAND[1]}
+    if not inside:
+        return None
+    return min(sorted(means), key=lambda sd: abs(means[sd] - CALIBRATION_AIM) if means[sd] is not None else
+               float("inf"))
 
 
 def probe(trials: Path, out: Path, day: date, workers: int) -> dict:
     """Seeds 3 to 12 in every arm: each run's lines to `trials`, then the rule evaluated and written to `out`."""
-    if PLANTED_NOISE_SD is None:
-        raise ValueError("T-07: PLANTED_NOISE_SD is not calibrated (scripts/t07.py calibrate, seeds 0 to 2)")
+    sds = planted_sd()
+    if None in sds.values():
+        raise ValueError("T-07: the planted noise sds are not calibrated (scripts/t07.py calibrate, seeds 0 to 2)")
     arms: dict[str, dict[str, list[Seed]]] = {a: {m: [] for m in TARGETS} for a in ("planted", "absent", "real")}
-    for runs in measured_all(PROBE_SEEDS, PLANTED_NOISE_SD, tuple(STREAMS), workers):
+    for runs in measured_all(PROBE_SEEDS, sds, tuple(STREAMS), workers):
         for arm, run, manifest in runs:
             write_seed(trials, run, manifest, day)
             for metric in TARGETS:
@@ -200,7 +230,8 @@ def probe(trials: Path, out: Path, day: date, workers: int) -> dict:
                 elif arm in ("absent", "real"):
                     arms[arm][metric].append(numbers(run, metric))
     result = evaluate(arms, split.GROUPS)
-    out.write_text(json.dumps({"seeds": list(PROBE_SEEDS), "noise_sd": PLANTED_NOISE_SD, **result,
+    result = {"floor": FLOOR, **result}
+    out.write_text(json.dumps({"seeds": list(PROBE_SEEDS), "noise_sd": sds, **result,
                                "seeds_numbers": {a: {m: [x._asdict() for x in v] for m, v in by.items()}
                                                  for a, by in arms.items()}}, indent=1) + "\n")
     return result

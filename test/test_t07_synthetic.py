@@ -11,6 +11,7 @@ from neonrain.actors.aggregates import FEATURES
 from neonrain.harness.trials import check_file
 from neonrain.tokenharness import scoring
 from neonrain.tokenharness import targets as tg
+from neonrain.tokenharness.market import TokenMarket
 from scripts.checks import t07
 from scripts.checks import t07_probe as tp
 from scripts.checks import t08_synthetic as ts
@@ -20,8 +21,8 @@ SEED = 99
 
 
 def test_the_real_arm_runs_whole_and_writes_its_lines(tmp_path: Path) -> None:
-    [(arm, found, manifest)] = tp.measured(SEED, None, ("real",))
-    assert arm == "real" and found.folds >= 4
+    [(arm, found, manifest)] = tp.measured(SEED, {}, ("real",))
+    assert arm == "real" and found.folds >= 4 and found.floor == 2
     assert found.nulls["null_momentum"] == 0  # every kept cell has P_t, so momentum is defined
     assert set(found.statistic[(0, 0)]) == {"BSS_top_agg", "BSS_bot_agg"}
     path = tmp_path / "trials.tsv"
@@ -40,3 +41,34 @@ def test_the_cells_frame_feeds_every_feature_on_the_synthetic_market() -> None:
     assert found.height == labels.cells.height
     assert all(found[name].drop_nulls().len() > 0 for name in ("momentum", *FEATURES))
     assert found.filter(pl.col("momentum").is_null()).height == 0
+
+
+def truncated(market: TokenMarket, t: int) -> TokenMarket:
+    """The market as it stood at second t: the events with time ≤ t, the launches created by then, a launch's end
+    unknown before it comes, the venues started by then (R-054 amended, 2 (i))."""
+    kept = market.launches.filter(pl.col("created") <= t).with_columns(
+        pl.when(pl.col("end") <= t).then(pl.col("end")).otherwise(None).alias("end"))
+    keys = kept.select("chain", "launch_id")
+    return market._replace(
+        launches=kept, venues=market.venues.join(keys, on=["chain", "launch_id"], how="semi").filter(
+            pl.col("start") <= t),
+        swaps=market.swaps.join(keys, on=["chain", "launch_id"], how="semi").filter(pl.col("time") <= t),
+        transfers=market.transfers.join(keys, on=["chain", "launch_id"], how="semi").filter(pl.col("time") <= t),
+        quote_usd=market.quote_usd.filter(pl.col("time") <= t))
+
+
+# The truncation check (R-054 amended, 2 (i)): at a sample of cell seconds spread over the sample, every input of (b)
+# rebuilt from the market cut to events with time ≤ t is identical to the one built from the whole market. A
+# difference is a leak: it blocks the real run.
+def test_every_input_rebuilt_from_the_market_cut_at_t_is_identical() -> None:
+    market = ts.synthetic(SEED).market
+    labels = tg.labels(market, ts.SYNTHETIC_TARGET)
+    whole = t07.features(market, labels.cells)
+    seconds = sorted(labels.cells["t"].unique().to_list())
+    sample = [seconds[int(q * (len(seconds) - 1))] for q in (0.1, 0.3, 0.5, 0.7, 0.9)]
+    for t in sample:
+        cells = labels.cells.filter(pl.col("t") == t)
+        cut = t07.features(truncated(market, t), cells)
+        expected = whole.filter(pl.col("t") == t)
+        assert cells.height > 0 and cut.height == expected.height
+        assert cut.equals(expected), f"T-07: an input at t={t} differs when the market is cut at t (a leak)"

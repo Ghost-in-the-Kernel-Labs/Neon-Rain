@@ -79,3 +79,15 @@ def test_a_rehearsal_never_writes_under_harness(tmp_path: Path, root: Path) -> N
     with pytest.raises(ValueError, match="under harness/"):
         t07_lines.scratch(tmp_path / "harness" / "x.tsv", tmp_path)
     assert t07_lines.scratch(tmp_path / "x.tsv", tmp_path) == (tmp_path / "x.tsv").resolve()
+
+
+# The equal-labels count is said on its own target's line, only when it happened (R-054 amended, 4); the run's floor
+# is in both hashes, so the probe's floor-2 lines never share a trial with the real run's.
+def test_the_equal_labels_count_is_said_on_its_targets_line_and_the_floor_is_hashed(tmp_path: Path) -> None:
+    found = hand_run()._replace(nulls={"null_momentum": 1, "null_aggregate": 2, "equal_labels_BSS_top_agg": 0,
+                                       "equal_labels_BSS_bot_agg": 7})
+    built = t07_lines.lines(found, tg.DEFAULTS.H).aggregate
+    assert "equal_labels" not in built[-2][-1] and "null_aggregate=2; equal_labels=7" in built[-1][-1]
+    base = t07_lines.hashes(tg.DEFAULTS, SPANS, 5, {"synthetic": "hand"})
+    assert base == t07_lines.hashes(tg.DEFAULTS, SPANS, 5, {"synthetic": "hand"}, 10)
+    assert set(base).isdisjoint(t07_lines.hashes(tg.DEFAULTS, SPANS, 5, {"synthetic": "hand"}, 2))
