@@ -1105,3 +1105,45 @@ it is `in force`.
 - **Status:** in force
 - **See also:** R-002, R-014, R-045, R-047, NR-F-13
 - **subject:** method
+
+### R-052: The actors module's cost basis, and the rulings for T-08's 10.4 (b)
+- **Decision:** (A) `neonrain/actors` is a new module (`mayImport` `["chain"]`), the cost basis of each raw address
+  (TODO 10.3). Its five choices: 1 a removal takes from known and unknown basis pro rata: confirmed; 2 an oversell is
+  counted in `oversold`, not refused: confirmed (R-045 (c)); 3 no proceeds on the oversold part: overruled, the
+  excess's share of a sell's proceeds goes to `proceeds_unknown_basis`, so every sell's proceeds are fully accounted
+  for; 4 a transfer to a labelled address leaves the position: confirmed (TKH-04); 5 a swap comes before its
+  transfer at the same key: confirmed. Four defects fixed before it ships to `main`, each with a test: with one pool
+  empty the removal takes from the other exactly, and unknown is floored at 0; the oversold tolerance is 1e-9 times
+  the mints strictly earlier than the event (TKH-04 Precision 3; 0 with none), not the launch's lifetime mints; a
+  swap's token leg is any transfer at the swap's key with the swap's holder on one side, whatever the other side
+  (TKH-03); a self-transfer is skipped. `avg_cost` describes the known part only. (B) For 10.4 (b): 1 the models in
+  `scripts/checks/t08.py` with a thin CLI `scripts/t08.py` (in `also_copy`, mutated); 2 (a)'s trials lines with plain
+  `write_run`, (b)'s TKH-23 lines with `lines_of` plus Precision 11's three metrics in its order, appended with
+  `append_all` to a copy first (any clash raises and writes nothing), then to the real file, written once; notes
+  built in `t08.py`; tests that a clash leaves the file byte-identical and the written file passes `check_file`;
+  every rehearsal writes to a scratch path; 3 (a) shrunk with weight 2 toward TKH-17's p̄_h of the fold's training
+  frame, (b) with weight 5 shrinks the (base bins x own bin) rate toward (a)'s rate for the base bins, the KM chance
+  not shrunk, a bin unseen in training taking (a)'s probability, both weights hyperparameters; 4 launches ending in
+  the window are left out, training rows too; 5 wallets = N distinct `holder_id`; 6 multiple = P_t / (usd(t) x
+  avg_cost), usd(t) the last TKH-03 `quote_usd` row at or before t, avg_cost from `position_at(t)`, a null avg_cost
+  its own sixth bin; 7 time held is t minus the wallet's first buy in this launch, never reset, a cell before it not
+  scored (a departure from the rehearsal, recorded in the Precision); 8 a past position per (wallet, other token),
+  opened at its first buy inside the history, its event the first sell of at least 0.01 of the trade-built balance
+  just before it, censored at the first buy here if none; an exit by unseen transfer is censored and reported as a
+  bias toward patience (phase 12); a sell with no buy in the history is ignored; 9 both models fit on the same rows,
+  training holder cells of scored wallet-entries, any stratum, under conditions (i) and (iv); quintile edges from
+  design-slice holder cells of the same kind, stopping under 100; 10 position share balance_h(t)/Q(t) (TKH-04),
+  launch age t − created, own chance 1 − S(τ+H)/S(τ), 1 when S(τ) is 0; 11 T-08 runs only after the SOL/USD series
+  and the labelling pass are complete. Items 6 to 10 go into Precision 11 as an amendment before any run; no golden
+  moves.
+- **Why:** The coordinator's five choices and the module waited on Ghost; the defects were found in review of
+  wip-p10 (a sell of 0.1 of 3.0 left 1.4e-17 unknown and negative unknown proceeds in about 10% of random cases; the
+  lifetime mints looked ahead). Booking the oversold excess's proceeds keeps the sell's money whole. (B) fixes what
+  T-08's run needs and Precision 11 left open, before the run, as R-051 asks.
+- **Held by:** `test/test_actors_costbasis.py`, `docs/modules.json` (`actors`); for (B), Precision 11 in
+  `docs/TOKENHARNESS.md` once amended and T-08's tests.
+- **Source:** Claude Fable (the ruling tier), 2026-11-14, under Ghost's delegation (Ghost in chat, 2026-11-14: questions
+  go to a Fable advisor); Ghost may overrule any of these rulings.
+- **Status:** in force
+- **See also:** R-045, R-049, R-051, TKH-03, TKH-04
+- **subject:** method

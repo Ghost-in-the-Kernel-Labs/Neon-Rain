@@ -260,6 +260,17 @@
     "neonrain.tokenharness.goldens.check"
    ]
   },
+  "actors": {
+   "purpose": "Clusters, labels, positions and cost basis per actor.",
+   "mayImport": [
+    "chain"
+   ],
+   "entryPoints": [
+    "neonrain.actors.costbasis.positions",
+    "neonrain.actors.costbasis.position_at",
+    "neonrain.actors.costbasis.unknown_basis_share"
+   ]
+  },
   "ledger": {
    "purpose": "Readers for the news and prediction ledgers, with the publish-time cut.",
    "mayImport": [],

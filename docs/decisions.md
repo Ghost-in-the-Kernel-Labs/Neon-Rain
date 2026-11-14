@@ -55,3 +55,4 @@ Written by `python3 -I scripts/decisions_index.py` from `theGhost.md`; do not ed
 | R-049 | A pump.fun launch's end: dead or alive at its fixed age; rugs are a separate extract | in force | data |
 | R-050 | SOL's USD series is read on chain, from Orca's SOL/USDC pool, every 300 s | in force | data |
 | R-051 | T-08's kill criterion, written before the run | in force | method |
+| R-052 | The actors module's cost basis, and the rulings for T-08's 10.4 (b) | in force | method |
