@@ -1338,11 +1338,32 @@ it is `in force`.
   Nothing here waits on Ghost. Why: the floor is the real sample's guard, not the synthetic thresholds'; the real
   arm's size is what the market's construction predicts, so it is explained and checked rather than believed; a
   planted arm read on the other target would measure the label's correlation between targets, not the power.
+- **Amended again, 2026-11-14 (the ruling tier, seventh round, the same day; recorded before seeds 3 to 12 are run):**
+  the worker's calibration on the first amendment's ladder found no rung in 0.01 to 0.06 for the top (sd 1: 0.069;
+  sd 2: 0.0085) and stopped, as item 3 (ix) says. **The calibration rule, final; it replaces item 3 (ix)'s:**
+  1. Both targets together: rungs 1.25, 1.5 and 1.75 added; the ladder is 0.5, 1, 1.25, 1.5, 1.75, 2, 4, 8, 16, 32,
+     measured on seeds 0 to 2 at the floor of 2, for the top and the bottom.
+  2. Per target, the rung whose mean S̄ over seeds 0 to 2 is nearest 0.03, provided it lies in 0.01 to 0.06 (ends
+     included); a tie takes the larger sd.
+  3. A target with still no rung in the band: the midpoint of the two neighbouring rungs whose means straddle 0.03
+     is added and measured, and 2 applied again; at most three midpoints per target. Still outside after three: the
+     nearest rung is taken anyway, its mean stated in the finding, and the probe runs (it does not return to the
+     ruling tier).
+  4. Both values frozen in one commit (`PLANTED_NOISE_SD_TOP`, `PLANTED_NOISE_SD_BOT`) with the full table of rungs
+     and means, before any of seeds 3 to 12 runs; nothing else changes between the calibration and the probe.
+  5. The bottom is not frozen at 2 now; it is chosen by the same rule on the same ladder.
+  **Precision 13's note** gains `equal_labels=N`, written only when N > 0: the (fold, group) cells whose training
+  labels were all equal, where both models return climatology's probability; no golden moves. **The finding also
+  states** the null offset on this setup, about −0.01 to −0.015 (the large-sd rungs), so θ = 0.02 on the real run is
+  read against a null slightly below 0; and the mechanism figures (after the planted top, new money 0 on about 0.97
+  of cells, `y_top` 1 on about 0.97): the real-features arm is the synthetic market's construction and is reported
+  as such. Why: the doubling ladder stepped over the band between 1 and 2; finer rungs and a bounded midpoint search
+  find the aim without moving it, and a probe at a stated mean is worth more than another round.
 - **Held by:** `docs/RESULTS.md` ("T-07"); Precision 13 in `docs/TOKENHARNESS.md`; `test/test_t07*.py`,
   `test/test_actors_aggregates.py`; `docs/modules.json` (`actors`).
 - **Source:** Claude Fable (the ruling tier), fifth round, 2026-11-14, under Ghost's delegation; Ghost may overrule
   any of these rulings (J-113). The amendment: the ruling tier's sixth round, 2026-11-14, under the same delegation
-  (J-114).
+  (J-114). The second amendment: the ruling tier's seventh round, 2026-11-14, under the same delegation (J-115).
 - **Status:** in force
 - **See also:** R-014, R-040, R-041, R-051, R-052, R-053
 - **subject:** method
