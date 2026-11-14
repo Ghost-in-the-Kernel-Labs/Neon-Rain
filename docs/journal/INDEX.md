@@ -109,3 +109,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-103 | The universe's first half fetched and labelled; the fetches' long runs, and what stopped them | measurement | `J-101-110.md:24` |
 | J-104 | T-08's uncapped stratum was empty by design: R-045 (b) widened to every fourth window, before any run | decision | `J-101-110.md:35` |
 | J-105 | The night's fetches: the holder sample met, a 13 GB launch, and what is left for the next session | measurement | `J-101-110.md:45` |
+| J-106 | The nightly sweep never ran: its routine cannot reach the repository | failure-caught | `J-101-110.md:56` |
