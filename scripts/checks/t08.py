@@ -154,6 +154,19 @@ def histories(inputs: Inputs) -> dict[tuple[str, str, str], list[tuple]]:
     return found
 
 
+def entry_curves(inputs: Inputs, entries: dict, firsts: dict) -> tuple[dict, dict, dict]:
+    """Each entry with a first buy here: its Kaplan–Meier curve, its past positions' count, and its latest history
+    row's place (None with no history)."""
+    kept = histories(inputs)
+    curves, counts, latest = {}, {}, {}
+    for key in entries:
+        if key in firsts:
+            records = past_positions([r for r in kept.get(key, []) if r[0] != key[1]], firsts[key][0])
+            curves[key], counts[key] = km(records), len(records)
+            latest[key] = tuple(kept[key][-1][1:4]) if kept.get(key) else None
+    return curves, counts, latest
+
+
 def coordinates(inputs: Inputs, labels: tg.Labels, horizon: int) -> tuple[pl.DataFrame, dict]:
     """One row per holder cell of a sampled wallet-entry at or after its first buy here: the label, the stratum,
     the past positions' count, the coordinates of Precision 11 (the multiple null when undefined), whether its
@@ -161,14 +174,8 @@ def coordinates(inputs: Inputs, labels: tg.Labels, horizon: int) -> tuple[pl.Dat
     market = inputs.market
     entries = {(c, ln, h): capped for c, ln, h, capped in
                inputs.entries.select("chain", "launch_id", "holder_id", "capped").iter_rows()}
-    firsts, kept, cost = first_buys(market.swaps), histories(inputs), costs(market)
-    curves, counts, latest = {}, {}, {}
-    for key in entries:
-        if key in firsts:
-            mine = [r for r in kept.get(key, []) if r[0] != key[1]]
-            records = past_positions(mine, firsts[key][0])
-            curves[key], counts[key] = km(records), len(records)
-            latest[key] = tuple(kept[key][-1][1:4]) if kept.get(key) else None
+    firsts, cost = first_buys(market.swaps), costs(market)
+    curves, counts, latest = entry_curves(inputs, entries, firsts)
     launches = {(x.chain, x.launch_id): (x, px.qualifying(x)) for x in px.launches(market)}
     series, rows, ledger = px.usd_series(market.quote_usd), [], None
     for c, ln, t, h, y in labels.holders.sort(scoring.HOLDER_KEY).select(*scoring.HOLDER_KEY, "y_h").iter_rows():
@@ -288,6 +295,12 @@ def lsd(own: float | None, shuffled: list[float | None]) -> tuple[float | None, 
     return own - mean, mean
 
 
+def largest_share(uncapped: list[dict]) -> float | None:
+    """The largest wallet's share of the uncapped scored rows (R-052 (C) 4); None with none."""
+    tallies = [sum(1 for r in uncapped if r["holder_id"] == h) for h in {r["holder_id"] for r in uncapped}]
+    return max(tallies) / len(uncapped) if uncapped else None
+
+
 def run(inputs: Inputs, config: tg.TargetConfig, spans: dict, groups: int = split.GROUPS,
         weights: dict[str, float] | None = None) -> Run:
     """Both models on every (fold, group) cell (TKH-13, TKH-14), the three statistics, and the curve-shuffle
@@ -323,9 +336,7 @@ def run(inputs: Inputs, config: tg.TargetConfig, spans: dict, groups: int = spli
                                                    weights, mapping), (False,))[0] for mapping in shuffles]
             stat[at][LSD], swapped[at] = lsd(stat[at]["LSS_holder_own"], again)
             tested.append((tt, ht))
-    uncapped = scored["LSS_holder_own"]
-    tallies = [sum(1 for r in uncapped if r["holder_id"] == h) for h in {r["holder_id"] for r in uncapped}]
     frames = {m: pl.DataFrame(v, schema=rows.schema) for m, v in scored.items()}
     every = scoring.Frames(*(pl.concat([t[n] for t in tested]).unique(maintain_order=True) for n in (0, 1)))
     return Run(pooled, own, stat, frames, every, len(found), labels.counts, dispersion(swapped),
-               max(tallies) / len(uncapped) if uncapped else None)
+               largest_share(scored["LSS_holder_own"]))
