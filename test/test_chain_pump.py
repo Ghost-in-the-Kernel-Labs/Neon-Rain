@@ -355,3 +355,24 @@ def test_two_mints_in_one_transaction_never_share_a_place() -> None:
     places_a = [op.pos for op in tx.token_ops(both, MINT, Counter())]
     places_b = [op.pos for op in tx.token_ops(both, other, Counter())]
     assert places_a == [0] and places_b == [1]
+
+
+def test_a_launch_fed_a_page_at_a_time_is_the_same_as_whole() -> None:
+    rows = story("buy sell share burn migration pool_buy")
+    whole = pump.extract_launch(rows)
+    ordered = sorted(rows, key=lambda r: (r["slot"], r["transactionIndex"]))
+    for split in range(1, len(ordered)):
+        stream = pump.LaunchStream()
+        stream.feed(ordered[:split])
+        stream.feed(ordered[split:])
+        assert stream.result() == whole, split
+
+
+def test_a_stream_refuses_a_row_out_of_place_order_and_a_launch_without_its_create() -> None:
+    ordered = sorted(story("buy sell"), key=lambda r: (r["slot"], r["transactionIndex"]))
+    stream = pump.LaunchStream()
+    stream.feed(ordered[1:])
+    with pytest.raises(ValueError, match="out of place order"):
+        stream.feed(ordered[:1])
+    with pytest.raises(ValueError, match="no pump.fun create"):
+        pump.LaunchStream().result()

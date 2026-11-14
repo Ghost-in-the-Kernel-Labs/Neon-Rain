@@ -58,7 +58,9 @@ def test_first_three_starts_are_pinned() -> None:
 
 def test_even_and_holder_flags() -> None:
     assert FRAME["even"].to_list() == [i % 2 == 0 for i in range(183)]
-    assert FRAME.filter(pl.col("holder_window"))["day_index"].to_list() == [0, 20, 40, 60, 80, 100, 120, 140, 160, 180]
+    # R-045 (b) as amended 2026-11-13: every fourth window, 46 of them, all even (all in the half fetched first)
+    holders = FRAME.filter(pl.col("holder_window"))["day_index"].to_list()
+    assert holders == list(range(0, 183, 4)) and len(holders) == 46 and all(d % 2 == 0 for d in holders)
 
 
 def test_holder_sampled_is_about_a_quarter() -> None:
