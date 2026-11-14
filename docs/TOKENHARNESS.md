@@ -541,3 +541,25 @@ Each settles a reading the text above left open; each binds the code and the mir
     holder cells, wallets = distinct `holder_id`), then `thin_folds=N` when fewer than 4 folds, then `undefined:
     <reason>` when no cell is defined. No golden moves for them (TKH-28, R-002); the criterion is read on the
     `LSS_holder_own` line whose `trials_so_far` is 0.
+    **Amended 2026-11-14, before any run (R-052 (B) items 6 to 10; no golden moves):** the coordinates of a holder
+    cell at second *t* of a sampled wallet-entry are (a) **the multiple** `P_t / (usd(t) × avg_cost)`, `P_t` the
+    TKH-07 price in USD, `usd(t)` the last TKH-03 `quote_usd` row of the launch's quote asset at or before *t*,
+    `avg_cost` from `neonrain.actors.costbasis.position_at(t)` (quote units a token, the known part only); a null
+    `avg_cost`, or no `usd(t)`, is its own sixth bin after the five of the quintile edges; (b) **time held** `t − f`,
+    *f* the wallet's first buy in this launch, never reset by a later exit or rebuy; a cell before *f* is not
+    scored. This departs from the rehearsal (TKH-26 item 7), which reset the time at each of an actor's buys; (c)
+    **the position share** `balance_h(t) / Q(t)` (TKH-04); (d) **the launch age** `t − created`; (e) for (b) only,
+    **the own chance** `1 − S(τ + H) / S(τ)`, τ the time held and *S* the Kaplan–Meier survival of the wallet's
+    past positions, 1 when `S(τ)` is 0, binned at 0.25, 0.5, 0.75. **A past position** is one per (wallet, other
+    token) of its fetched history, opened at its first buy inside the history; its event is the first sell of at
+    least 0.01 of the balance built from the history's trades just before that sell, its value the time from the
+    opening to that sell; with no such sell it is censored at the wallet's first buy here. An exit by a transfer the
+    history does not show is therefore censored, a bias toward patience reported with the run (phase 12); a sell
+    with no buy before it in the history is ignored. **The training rows:** both models are fitted on the same rows,
+    the training holder cells of scored wallet-entries (at least 3 past positions), of any stratum, under conditions
+    (i) and (iv) above; (a) is shrunk with weight 2 toward TKH-17's `p̄_h` of the cell's training frame, and (b)'s
+    rate of (the base bins × the own bin) with weight 5 toward (a)'s rate for the base bins, the Kaplan–Meier chance
+    itself not shrunk; a bin unseen in training takes (a)'s probability. Both weights are hyperparameters (in the
+    config hash). The quintile edges of the multiple, the time held, the share and the age are those of the
+    design-slice holder cells of the same kind (of scored wallet-entries, under (iv)); a coordinate with fewer than
+    100 such cells has no edges (one bin).
