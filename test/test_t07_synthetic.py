@@ -34,10 +34,16 @@ def test_the_real_arm_runs_whole_and_writes_its_lines(tmp_path: Path) -> None:
     assert len(rows) == 2 * len(scoring.METRICS) + 2
 
 
-def test_the_cells_frame_feeds_every_feature_on_the_synthetic_market() -> None:
+@pytest.fixture(scope="module")
+def built() -> tuple[TokenMarket, tg.Labels, pl.DataFrame]:
+    """Seed 99's market, its labels and every input of (b) at each label cell, built once for the module."""
     market = ts.synthetic(SEED).market
     labels = tg.labels(market, ts.SYNTHETIC_TARGET)
-    found = t07.features(market, labels.cells)
+    return market, labels, t07.features(market, labels.cells)
+
+
+def test_the_cells_frame_feeds_every_feature_on_the_synthetic_market(built: tuple) -> None:
+    _, labels, found = built
     assert found.height == labels.cells.height
     assert all(found[name].drop_nulls().len() > 0 for name in ("momentum", *FEATURES))
     assert found.filter(pl.col("momentum").is_null()).height == 0
@@ -60,10 +66,8 @@ def truncated(market: TokenMarket, t: int) -> TokenMarket:
 # The truncation check (R-054 amended, 2 (i)): at a sample of cell seconds spread over the sample, every input of (b)
 # rebuilt from the market cut to events with time ≤ t is identical to the one built from the whole market. A
 # difference is a leak: it blocks the real run.
-def test_every_input_rebuilt_from_the_market_cut_at_t_is_identical() -> None:
-    market = ts.synthetic(SEED).market
-    labels = tg.labels(market, ts.SYNTHETIC_TARGET)
-    whole = t07.features(market, labels.cells)
+def test_every_input_rebuilt_from_the_market_cut_at_t_is_identical(built: tuple) -> None:
+    market, labels, whole = built
     seconds = sorted(labels.cells["t"].unique().to_list())
     sample = [seconds[int(q * (len(seconds) - 1))] for q in (0.1, 0.3, 0.5, 0.7, 0.9)]
     for t in sample:
