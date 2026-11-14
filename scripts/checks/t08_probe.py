@@ -1,8 +1,10 @@
-"""T-08's reproduction probe (R-053 as amended by the ruling tier's third round, items 5 to 7): one seed's numbers
+"""T-08's reproduction probe (R-053 as amended by the ruling tier's third and fourth rounds): one seed's numbers
 from a run's grid, the reading R-051 (as amended) gives a seed, and the probe's rule over the planted and absent
 arms. `scripts/t08.py probe` runs the seeds; this module only reads numbers, so it is tested on hand-made ones.
 
-"Beyond its sd" is one-sided everywhere (item 1): mean > sd, the group-axis sd of TKH-21's dispersion."""
+"Beyond its sd" is one-sided everywhere (item 1): mean > sd, the group-axis sd of TKH-21's dispersion. The fourth
+round: the 80-launch floor is dropped on the synthetic market (item 7 reads the counts without it), fewer than 4 folds
+or a group with no defined cell makes a seed undefined, and P2 and A2 average the seeds whose S̄ is defined."""
 import json
 import multiprocessing
 from concurrent.futures import ProcessPoolExecutor
@@ -24,6 +26,7 @@ A1_AT_MOST = 2  # absent seeds with S̄ > its sd
 G_AT_MOST = 1  # absent seeds with L̄ > 0 and L̄ > its sd
 UNDEFINED_AT_MOST = 2  # undefined seeds in either arm; more returns to the ruling tier
 POWER_AT_LEAST = 5  # item 7: planted seeds reading "adds something" or "weak" for a null to close by itself
+ITEM7_READS = "without_launch_floor"  # Decision: R-053's second amendment, item 1 (the floor dropped on the probe)
 # R-051's thresholds (docs/RESULTS.md "T-08"), unchanged
 ADDS_AT_LEAST = 0.02
 MIN_LAUNCHES = 80
@@ -50,9 +53,10 @@ def beyond(mean: float | None, sd: float | None) -> bool:
     return mean is not None and sd is not None and mean > sd
 
 
-def undefined(seed: Seed) -> bool:
-    """A seed whose statistic is undefined: S̄, L̄ or either sd missing."""
-    return None in (seed.s, seed.s_sd, seed.d, seed.d_sd)
+def undefined(seed: Seed, groups: int) -> bool:
+    """A seed whose statistic is undefined: S̄, L̄ or either sd missing, or (the fourth round, item 1) R-051's other
+    "undecided" clauses: fewer than 4 folds, or a group with no defined cell."""
+    return None in (seed.s, seed.s_sd, seed.d, seed.d_sd) or seed.folds < MIN_FOLDS or seed.groups < groups
 
 
 def numbers(found: Run, groups: int) -> Seed:
@@ -83,20 +87,28 @@ def mean_of(values: list[float | None]) -> float | None:
     return sum(kept) / len(kept) if kept else None
 
 
+def defined_count(values: list[float | None]) -> int:
+    """How many values a `mean_of` averages (the fourth round, item 3: printed beside each mean)."""
+    return sum(1 for v in values if v is not None)
+
+
 def evaluate(planted: list[Seed], absent: list[Seed], groups: int) -> dict:
     """The probe's rule (item 5) and the finding's counts (items 6 and 7). P2 and A2 average the seeds whose S̄ is
-    defined; an undefined seed counts against P1 and is not beyond for A1 and G."""
+    defined (the fourth round, item 3); an undefined seed counts against P1 and is not beyond for A1 and G."""
     s_planted, s_absent = mean_of([x.s for x in planted]), mean_of([x.s for x in absent])
+    ok_planted = [x for x in planted if not undefined(x, groups)]
+    ok_absent = [x for x in absent if not undefined(x, groups)]
     checks = {
-        "P1": sum(1 for x in planted if x.d is not None and x.d > 0) >= P1_AT_LEAST,
+        "P1": sum(1 for x in ok_planted if x.d is not None and x.d > 0) >= P1_AT_LEAST,
         "P2": s_planted is not None and s_planted > 0,
-        "A1": sum(1 for x in absent if beyond(x.s, x.s_sd)) <= A1_AT_MOST,
+        "A1": sum(1 for x in ok_absent if beyond(x.s, x.s_sd)) <= A1_AT_MOST,
         "A2": s_planted is not None and s_absent is not None and s_absent < s_planted,
-        "G": sum(1 for x in absent if x.d is not None and x.d > 0 and beyond(x.d, x.d_sd)) <= G_AT_MOST}
-    undefined_seeds = {"planted": sum(map(undefined, planted)), "absent": sum(map(undefined, absent))}
+        "G": sum(1 for x in ok_absent if x.d is not None and x.d > 0 and beyond(x.d, x.d_sd)) <= G_AT_MOST}
+    undefined_seeds = {arm: len(seeds) - len(ok) for arm, seeds, ok in
+                       (("planted", planted, ok_planted), ("absent", absent, ok_absent))}
     readings, counts, power = {}, {}, {}
-    # R-051's 80-launch floor was set for the real universe; the synthetic one has 120 launches, so the counts are
-    # given with it and without it (an open choice for the ruling tier, not picked here)
+    # Decision: R-053's second amendment, item 1: the counts are given with R-051's 80-launch floor and without it;
+    # item 7 reads them without it (the floor guards the real result against a thin sample)
     for name, floor in (("with_launch_floor", MIN_LAUNCHES), ("without_launch_floor", 0)):
         readings[name] = {arm: [reading(x, groups, floor) for x in seeds] for arm, seeds in
                           (("planted", planted), ("absent", absent))}
@@ -107,9 +119,14 @@ def evaluate(planted: list[Seed], absent: list[Seed], groups: int) -> dict:
     to_ruling = not passes or not checks["G"] or max(undefined_seeds.values()) > UNDEFINED_AT_MOST
     return {"checks": checks, "passes": passes, "guard_dropped": not checks["G"],
             "undefined_seeds": undefined_seeds, "returns_to_ruling_tier": to_ruling,
-            "mean_s": {"planted": s_planted, "absent": s_absent}, "readings": readings, "counts": counts,
+            "mean_s": {"planted": s_planted, "absent": s_absent},
+            "seeds_averaged": {"planted": defined_count([x.s for x in planted]),
+                               "absent": defined_count([x.s for x in absent])},
+            "readings": readings, "counts": counts,
             "planted_l_beyond_sd": sum(1 for x in planted if beyond(x.d, x.d_sd)),
             "power": power, "null_closes_by_itself": {k: v >= POWER_AT_LEAST for k, v in power.items()},
+            "item7_reads": ITEM7_READS, "item7_null_closes_by_itself": power[ITEM7_READS] >= POWER_AT_LEAST,
+            "launches": {"planted": [x.launches for x in planted], "absent": [x.launches for x in absent]},
             "seeds": {"planted": [x._asdict() for x in planted], "absent": [x._asdict() for x in absent]}}
 
 

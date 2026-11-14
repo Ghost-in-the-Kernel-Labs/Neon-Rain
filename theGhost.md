@@ -1235,10 +1235,26 @@ it is `in force`.
   Why: the rule is fixed while seeds 3 to 12 are unseen; one-sided is the project's existing reading; seeds 0 to 2
   show the paired control separating planted from absent where raw S does not, and that one planted seed in three
   can look like a null.
+- **Amended again, 2026-11-14 (the ruling tier, fourth round, the same day; recorded before seeds 3 to 12 are run):**
+  1. **The 80-launch floor is dropped on the synthetic market.** Item 7 reads the counts without the floor. The
+     floor guards the real result against a thin sample; the probe asks how R-051's thresholds read a known planted
+     or absent trait. R-051's other "undecided" clauses still apply on the synthetic market (fewer than 4 folds, a
+     group with no defined cell): such a seed is "undefined" as item 5 counts it. The finding prints both counts
+     (with and without the floor), says which one item 7 read, and states each seed's scored launches, so the gap
+     to the real 232 launches is visible.
+  2. **also_copy: only `scripts/t08.py`.** (6)'s "each in `also_copy`" is corrected: the three
+     `scripts/checks/t08*.py` files are mutated sources (`source_paths` holds `scripts/checks/`) and the CLI is
+     copied.
+  3. **P2 and A2 average over the seeds whose S̄ is defined**, with the number of seeds averaged printed beside each
+     mean.
+  Why: the floor is about the real sample's size, and the synthetic universe after the warm-up is at most 120
+  launches, so the floor would read the market's size, not the thresholds; the other clauses say a seed's statistic
+  is not there, which item 5 already counts; (6)'s wording contradicted mutmut's configuration.
 - **Held by:** `test/test_t08*.py`; Precision 12 in `docs/TOKENHARNESS.md`; `docs/RESULTS.md` ("T-08"); the probe's
   finding in `docs/FINDINGS.md`.
 - **Source:** Claude Fable (the ruling tier), second round, 2026-11-14, under Ghost's delegation; Ghost may overrule
   any of these rulings. The amendment: the ruling tier's third round, 2026-11-14, under the same delegation (J-109).
+  The second amendment: the ruling tier's fourth round, 2026-11-14, under the same delegation (J-110).
 - **Status:** in force
 - **See also:** R-014, R-045, R-051, R-052, NR-F-13
 - **subject:** method
