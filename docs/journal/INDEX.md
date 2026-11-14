@@ -112,3 +112,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-106 | The nightly sweep never ran: its routine cannot reach the repository | failure-caught | `J-101-110.md:56` |
 | J-107 | The actors module ruled (R-052): four defects fixed, choice 3 overruled | decision | `J-101-110.md:67` |
 | J-108 | T-08's second round ruled (R-053): a reproduction rule written before its seeds, LSD_holder_own | decision | `J-101-110.md:78` |
+| J-109 | T-08's third round ruled (R-053 amended): the probe's final rule, one-sided sd, a null at low power to Ghost | decision | `J-101-110.md:89` |

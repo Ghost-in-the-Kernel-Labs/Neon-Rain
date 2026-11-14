@@ -347,6 +347,13 @@ three. "Adds nothing" closes patience only when LSD's group-axis mean is also at
 with LSD above 0 and above its sd is "weak" (Ghost decides; the remedy offered is every even holder window). "Adds
 something" with LSD at or below 0 is distrusted first. The criterion's thresholds are unchanged.
 
+**Amended 2026-11-14, again before any run (R-053, as amended by the third round):** "beyond its sd", "exceeds its
+sd" and "above its sd" are one-sided everywhere in T-08: the group-axis mean > the group-axis sd (TKH-21), as R-014
+and R-051 read it. **A null at low power is Ghost's to close:** if fewer than 5 of the 10 planted seeds of the
+seeds 3 to 12 probe read "adds something" or "weak", a real "adds nothing" is reported with that power beside it and
+goes to Ghost; it does not close patience by itself. At 5 or more, the reading above stands. "Adds something" is
+unchanged.
+
 **The rows of the standard TKH-23 lines** (R-053 (5)): both runs hand the harness every holder cell. On a holder
 cell of a sampled wallet-entry at or after its first buy here, (a)'s line carries (a)'s probability; (b)'s line
 carries (b)'s on a scored wallet's cell and (a)'s on an unscored wallet's; every other holder cell, and every part

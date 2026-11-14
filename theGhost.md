@@ -1198,10 +1198,47 @@ it is `in force`.
   measured. The null sits at about −0.03 to −0.06, not 0 (absent and shuffled agree), so the raw criterion is
   conservative and a null would close a direction; the paired control removes that offset and the shared noise. No
   sample raise, no change to the 3 past positions.
+- **Amended, 2026-11-14 (the ruling tier, third round, the same day; recorded before seeds 3 to 12 are run):**
+  1. **"Beyond its sd" is one-sided everywhere in T-08:** a mean is beyond its sd when mean > sd (as R-014 and
+     R-051 read it); the sd is the group-axis sd that TKH-21's dispersion gives.
+  2. **"Above the shuffled mean"** means `LSD_holder_own`'s group-axis mean > 0 on that seed (S minus the mean of
+     the 20 shuffles' S, per cell). No other comparison.
+  3. **The warm-up:** the worker's reading confirmed, `WARMUP_DAYS` = 24, frozen. The universe after the warm-up
+     stays the rehearsal's WIDE (5 launches a day), the warm-up adding launches at that rate. Chosen on the median
+     count alone (8 days: 4, 4, 4; 16 days: 4, 4, 4; 24 days: 5, 5, 5). The finding states that the synthetic
+     median is 5 against the real uncapped 7.
+  4. **The slow test on seeds 0 to 2, restated;** its comment says the rule was chosen after measuring, a
+     regression pin, not evidence. Planted: the LSD mean > 0 on every seed, and the mean over the three seeds of
+     the S means > 0. Absent: no seed's S mean > its sd, and no seed's LSD mean > its sd. The planted LSD mean over
+     seeds is above the absent one. (Measured: planted LSD 0.115, 0.010, 0.113; planted S mean over seeds 0.054;
+     absent, none beyond.)
+  5. **The probe's rule, final; it replaces (1)'s wording above.** Setup: seeds 3 to 12, planted (π = 0.5) and
+     absent (π = 0), the warm-up 24 days, the design slice 8 days, five groups, 20 shuffles (seeds 0 to 19), a
+     scratch trials path. Per seed: S̄ and its sd are the group-axis mean and sd of `LSS_holder_own`; L̄ and its sd
+     those of `LSD_holder_own`.
+     - **P1:** L̄ > 0 on at least 8 of the 10 planted seeds.
+     - **P2:** the mean over the 10 planted seeds of S̄ is > 0.
+     - **A1:** at most 2 of the 10 absent seeds have S̄ > its sd.
+     - **A2:** the mean over seeds of the absent S̄ is below that of the planted S̄.
+     - **G (the guard's own check):** at most 1 of the 10 absent seeds has L̄ > 0 and L̄ > its sd. If G fails, the
+       LSD guard is dropped and this returns to the ruling tier.
+     - **Undefined:** a seed whose statistic is undefined counts against P1 and is not "beyond" for A1 and G; more
+       than 2 undefined seeds in either arm returns to the ruling tier.
+     - The probe passes when P1, P2, A1 and A2 all hold. A failure stops the work and returns to the ruling tier;
+       nothing is tuned.
+  6. **The finding reports from the probe:** for each arm, how many of the 10 seeds R-051 as amended reads as
+     "adds something", "weak" and "adds nothing", and how many planted seeds have L̄ > its sd.
+  7. **A null at low power is Ghost's to close.** Added to the reading before the run: if fewer than 5 of the 10
+     planted probe seeds read "adds something" or "weak", a real "adds nothing" is reported with that power beside
+     it and goes to Ghost; it does not close patience by itself. At 5 or more, (2)'s reading stands. "Adds
+     something" is unchanged.
+  Why: the rule is fixed while seeds 3 to 12 are unseen; one-sided is the project's existing reading; seeds 0 to 2
+  show the paired control separating planted from absent where raw S does not, and that one planted seed in three
+  can look like a null.
 - **Held by:** `test/test_t08*.py`; Precision 12 in `docs/TOKENHARNESS.md`; `docs/RESULTS.md` ("T-08"); the probe's
   finding in `docs/FINDINGS.md`.
 - **Source:** Claude Fable (the ruling tier), second round, 2026-11-14, under Ghost's delegation; Ghost may overrule
-  any of these rulings.
+  any of these rulings. The amendment: the ruling tier's third round, 2026-11-14, under the same delegation (J-109).
 - **Status:** in force
 - **See also:** R-014, R-045, R-051, R-052, NR-F-13
 - **subject:** method
