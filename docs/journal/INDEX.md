@@ -111,3 +111,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-105 | The night's fetches: the holder sample met, a 13 GB launch, and what is left for the next session | measurement | `J-101-110.md:45` |
 | J-106 | The nightly sweep never ran: its routine cannot reach the repository | failure-caught | `J-101-110.md:56` |
 | J-107 | The actors module ruled (R-052): four defects fixed, choice 3 overruled | decision | `J-101-110.md:67` |
+| J-108 | T-08's second round ruled (R-053): a reproduction rule written before its seeds, LSD_holder_own | decision | `J-101-110.md:78` |
