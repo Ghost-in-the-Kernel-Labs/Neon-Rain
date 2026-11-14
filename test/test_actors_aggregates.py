@@ -49,9 +49,9 @@ def frames(trades: list[tuple[tuple, tuple]], moves: list[tuple]) -> tuple[pl.Da
 
 
 def cell(t: int, price: float | None, usd: float | None = USD, price_place: tuple = (20, 3, 0),
-         usd_time: int | None = 0) -> tuple:
+         usd_time: int | None = 0, created: int = 0) -> tuple:
     has_price, has_usd = price is not None, usd is not None
-    return ("solana", "L", t, price, *(price_place if has_price else (None, None, None)), usd,
+    return ("solana", "L", t, created, price, *(price_place if has_price else (None, None, None)), usd,
             usd_time if has_usd else None)
 
 
@@ -133,10 +133,13 @@ def test_a_launch_of_unknown_basis_alone_has_no_cost_features_and_a_share_of_one
     assert row["supply_in_profit_stamp_time"] is None
 
 
-# New money in (40 - 3600, 40]: A's 1 SOL and B's 3, both first buys: 4 x 100 USD, an hour's window: 400 USD a hour.
-# A window of 25 s, (15, 40]: B's 3 SOL alone, 300 USD in 25 s: 43,200 USD a hour. A window of 15 s, (25, 40]: none.
+# New money in (40 - 3600, 40]: A's 1 SOL and B's 3, both first buys: 4 x 100 USD. The launch (created at 0) is 40 s
+# old, younger than the window: 400 USD in 40 s, 36,000 USD a hour (R-054 (3) 3). Created 4000 s before, the hour's
+# window is whole: 400 USD a hour. A window of 25 s, (15, 40]: B's 3 SOL alone, 300 USD in 25 s: 43,200 USD a hour.
+# A window of 15 s, (25, 40]: none.
 def test_new_money_is_first_buyers_usd_a_hour_inside_the_window() -> None:
-    assert at(run(), 40)["new_money"] == pytest.approx(400.0)
+    assert at(run(), 40)["new_money"] == pytest.approx(36_000.0)
+    assert at(run(cells=[cell(40, 2.0, created=-3960)]), 40)["new_money"] == pytest.approx(400.0)
     assert at(run(window=25), 40)["new_money"] == pytest.approx(43_200.0)
     assert at(run(window=15), 40)["new_money"] == 0.0
 
@@ -154,6 +157,14 @@ def test_a_labelled_buyer_is_not_new_money() -> None:
     assert at(run(trades=[buy(38, 6, "EXCH", 10, 2.0)], window=20), 40)["new_money"] == 0.0
 
 
+# A 60 s cell (TKH-07's first early offset) with W = 3600: A's and B's 400 USD over the launch's 60 s, not the
+# hour: 24,000 USD a hour; dividing by W would give 400. A cell at its launch's creation is refused.
+def test_a_60_s_cell_divides_by_its_age_not_the_window() -> None:
+    assert at(run(cells=[cell(60, 2.0)]), 60)["new_money"] == pytest.approx(24_000.0)
+    with pytest.raises(ValueError, match="creation"):
+        run(cells=[cell(40, 2.0, created=40)])
+
+
 def test_a_window_of_zero_is_refused() -> None:
     with pytest.raises(ValueError, match="window"):
         run(window=0)
@@ -165,7 +176,7 @@ def test_missing_inputs_null_only_the_features_that_read_them() -> None:
     frame = run(cells=[cell(3, None, usd_time=2), cell(40, None), cell(41, 2.0, usd=None)])
     early, no_price, no_usd = at(frame, 3), at(frame, 40), at(frame, 41)
     assert (no_price["supply_in_profit"], no_price["cost_distance"]) == (None, None)
-    assert no_price["holder_concentration"] == pytest.approx(0.36) and no_price["new_money"] == pytest.approx(400.0)
+    assert no_price["holder_concentration"] == pytest.approx(0.36) and no_price["new_money"] == pytest.approx(36_000.0)
     assert (no_usd["supply_in_profit"], no_usd["cost_distance"], no_usd["new_money"]) == (None, None, None)
     assert (early["holder_concentration"], early["unknown_basis_share"], early["new_money"]) == (None, None, 0.0)
     assert (early["new_money_stamp_time"], early["new_money_stamp_height"]) == (2, None)
@@ -229,7 +240,7 @@ def synthetic_cells(market: TokenMarket, step: int) -> pl.DataFrame:
             times = series.times.get(venue.quote_asset, []) if venue else []
             found = bisect_right(times, t)
             usd, usd_time = (series.usd[venue.quote_asset][found - 1], times[found - 1]) if found else (None, None)
-            rows.append((launch.chain, launch.launch_id, t, value, *place, usd, usd_time))
+            rows.append((launch.chain, launch.launch_id, t, launch.created, value, *place, usd, usd_time))
     return pl.DataFrame(rows, schema=CELLS, orient="row")
 
 

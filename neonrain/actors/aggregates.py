@@ -3,7 +3,8 @@ concentration, new money, and the unknown-basis share beside them. One file for 
 
 Read from the cost basis of `neonrain.actors.costbasis` (`positions`, `position_at`, `unknown_basis_share`), the
 token harness's swaps and labels (TKH-03), and a **cells** frame the caller builds from the token harness's price path:
-one row per grid cell, the columns of CELLS: `chain`, `launch_id`, `t`; `price`, the cell's `P_t` in USD (TKH-06, the
+one row per grid cell, the columns of CELLS: `chain`, `launch_id`, `t`; `created`, the launch's creation (TKH-03,
+before every cell); `price`, the cell's `P_t` in USD (TKH-06, the
 death price included; null when undefined) and its stamp `price_stamp_time`, `price_stamp_height`,
 `price_stamp_index` (the place of the print, or the end's time with a null key for a death price); `usd`, the USD
 price of the launch's quote asset at `t` (R-052 (B) 6: the last TKH-03 `quote_usd` row at or before `t`, of the active
@@ -21,10 +22,13 @@ gives them (unlabelled addresses, their state after their last event with time �
   supply-weighted average cost of the known part): above 0 the price is over holders' cost, −1 at a rug's 0. Null as
   supply in profit is.
 - `holder_concentration`: the Herfindahl index `Σ (b_h / Q)²` of the holders' tokens `b_h` (known and unknown) over
-  their sum `Q`; 1 for one holder, 1/n for n equal ones. Null when nothing is held.
+  their sum `Q`; 1 for one holder, 1/n for n equal ones. Null when nothing is held. It reads the cost basis's
+  balances (`known_qty + unknown_qty`), which equal TKH-04's when the transfers are complete (R-054 (3) 2).
 - `new_money`: the USD a hour put in by new holders: the quote amount of every buy in `(t − W, t]` by an unlabelled
-  address whose first buy in this launch is in that window, times `usd(t)`, times `3600 / W`. 0 with no such buy;
-  null with no `usd`. *W*, the window in seconds, is the caller's (T-07's config, not settled here).
+  address whose first buy in this launch is in that window, times `usd(t)`, times `3600 / min(W, t − created)`, so a
+  launch younger than W is not diluted by the seconds before it existed (R-054 (3) 3). 0 with no such buy; null with
+  no `usd`. *W*, the window in seconds, is the caller's (T-07's: 3600, R-054 (2) 4). A fresh address is not proven
+  new money until phase 12's actors: one wallet's second address looks new here.
 - `unknown_basis_share`: `costbasis.unknown_basis_share` of the cell's holders. Null when nothing is held.
 
 **Stamps** (TKH-05): each feature carries `_stamp_time`, `_stamp_height`, `_stamp_index`, the place of the latest
@@ -42,7 +46,7 @@ from neonrain.actors import costbasis
 
 FEATURES = ("supply_in_profit", "cost_distance", "holder_concentration", "new_money", "unknown_basis_share")
 STAMPS = ("_stamp_time", "_stamp_height", "_stamp_index", "_stamp_from")  # the token harness's (TKH-05)
-CELLS = {"chain": pl.String, "launch_id": pl.String, "t": pl.Int64, "price": pl.Float64,
+CELLS = {"chain": pl.String, "launch_id": pl.String, "t": pl.Int64, "created": pl.Int64, "price": pl.Float64,
          "price_stamp_time": pl.Int64, "price_stamp_height": pl.Int64, "price_stamp_index": pl.Int64,
          "usd": pl.Float64, "usd_stamp_time": pl.Int64}
 HOUR = 3600
@@ -98,16 +102,20 @@ def holder_concentration(state: pl.DataFrame) -> float | None:
     return sum((b / total) ** 2 for b in held) if total > 0 else None
 
 
-def new_money(buys: list[tuple[int, str, float]], first: dict[str, int], t: int, window: int,
+# Decision: R-054 (3) 3 (new money a hour over min(W, t − created), not W)
+def new_money(buys: list[tuple[int, str, float]], first: dict[str, int], t: int, window: int, created: int,
               usd: float | None) -> float | None:
-    """USD a hour bought in (t − window, t] by holders whose first buy is in that window. `buys` are (time, holder,
-    quote) in place order, `first` each holder's first buy time; None with no usd."""
+    """USD a hour bought in (t − window, t] by holders whose first buy is in that window, over min(window,
+    t − created) seconds. `buys` are (time, holder, quote) in place order, `first` each holder's first buy time; None
+    with no usd. A cell at or before its launch's creation is refused."""
+    if t <= created:
+        raise ValueError(f"a cell at {t} is not after its launch's creation at {created}")
     if usd is None:
         return None
     times = [b[0] for b in buys]
     start, end = bisect_right(times, t - window), bisect_right(times, t)
     quote = sum(q for _, who, q in buys[start:end] if first[who] > t - window)
-    return quote * usd * HOUR / window
+    return quote * usd * HOUR / min(window, t - created)
 
 
 def last_place(rows: list[tuple[int, int, int]], t: int) -> Place | None:
@@ -147,7 +155,7 @@ def launch_rows(cells: pl.DataFrame, held: pl.DataFrame, buys: pl.DataFrame, win
                     *stamped(supply_in_profit(state, price, usd), valued),
                     *stamped(cost_distance(state, price, usd), valued),
                     *stamped(holder_concentration(state), position),
-                    *stamped(new_money(bought, first, t, window, usd), latest([last_place(swaps, t), usd_place])),
+                    *stamped(new_money(bought, first, t, window, row["created"], usd), latest([last_place(swaps, t), usd_place])),
                     *stamped(None if share != share else share, position)])
     return out
 

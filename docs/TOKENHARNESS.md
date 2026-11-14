@@ -574,3 +574,16 @@ Each settles a reading the text above left open; each binds the code and the mir
     (R-053 (3)):** a base coordinate with fewer than 100 non-null design-slice cells of scored wallet-entries (under
     (iv)) stops the run before any line is written (`ValueError`), on the real data and the synthetic alike; it is
     not one bin.
+13. **T-07's statistic as two trials metrics, `BSS_top_agg` and `BSS_bot_agg`** (R-054 (2) 7; `docs/RESULTS.md`'s
+    "T-07", before any run; no golden moves). Per (fold, group) cell (TKH-13, TKH-14) and per target, `S = 1 −
+    BS(b) / BS(a)`, TKH-18's Brier score of `p_top_now` (for `_top_agg`) or `p_bot_now` (for `_bot_agg`) over the
+    cell's test cells (Precision 7's cell frame), where (a) is `momentum` and (b) `aggregate` as "T-07" defines them,
+    both fitted on the cell's training cells and scored on the same rows: a cell with null momentum carries TKH-17's
+    climatology in both, a cell with a null input of (b) carries (a)'s probability in both. A cell is undefined when
+    its test cells come from fewer than `min_launches` (10, TKH-21) launches, or when BS(a) is 0. Each is reported
+    with TKH-21's dispersion of its cell values; the line's `mean` is the fold-axis mean (HAR-09). They are not
+    among TKH-23's metrics: only (b)'s run writes them, under (b)'s config hash, `horizon` *H*, after its TKH-23
+    lines and in the order above, through the equity `append_trial` (TKH-29), checked for conflicts together with
+    those lines and (a)'s (written whole or not at all). Each one's `note` is TKH-23's note of the run, then
+    `null_momentum=N; null_aggregate=N` (test cells carrying climatology's, and (a)'s, probability), then
+    `undefined: <reason>` when no cell is defined. The criterion is read on the line whose `trials_so_far` is 0.

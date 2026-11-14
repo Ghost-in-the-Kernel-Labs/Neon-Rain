@@ -374,23 +374,30 @@ share** rides beside them as a fifth input, so supply whose cost is unknown is s
 
 **The two models**, both fitted on training cells only, through the frozen token harness, on the same rows: (a)
 `momentum`: crypto momentum alone; (b) `aggregate`: (a)'s inputs plus the four features and the unknown-basis share.
-One model form for both. **PLACEHOLDER (open, not settled by R-040, R-041 or the roadmap; fixed by Ghost or the ruling
-tier before any run):** the model form, crypto momentum's setting (its lookback, and whether T-07 waits for phase
-11.1's one fixed setting), new money's window *W*, and whether (b) is given the features raw or binned.
+One model form for both (R-054 (2), the ruling tier's fifth round, before any run): **one ridge logistic regression
+per target** (`y_top`, `y_bot`), each input entering as the indicators of its quintile bin, the edges the quintiles
+of the input's non-null design-slice cells (an input with fewer than 100 stops the run before any line: return to
+the ruling tier); penalty λ = 1 on the indicators, the intercept unpenalised; a numpy Newton fit with a fixed
+iteration cap; no search. Both are fitted on the same training cells, those with every input of (b) non-null.
+**Crypto momentum** is `ln(P_t / P(t − 3600))`, `P(t − 3600)` the price path at that second (TKH-06) or, when the
+launch has no print by then, its first qualifying print; one setting, the one phase 11.1 uses. **New money's
+window** W = 3600 s, divided by `min(W, t − created)` (R-054 (3) 3). The code: `scripts/checks/t07*.py`, the CLI
+`scripts/t07.py`; the features `neonrain/actors/aggregates.py`.
 
 **The rows scored:** the test cells TKH-18 scores for the two targets; a cell where an input of (b) is null takes (a)'s
-probability in both lines, so the two are compared on the same rows, and the share of such cells is reported.
+probability in both lines, and a cell with null momentum takes climatology's (TKH-17) in both, so the two are compared
+on the same rows, and the share of such cells is reported. Every other part of the answer is climatology's.
 
 **The statistic:** per (fold, group) cell and per target, `S_top = 1 − BS(b) / BS(a)` and `S_bot` likewise, on the same
 test rows (the Brier score, the one TKH-18 gives these targets); reported as mean ± sd [min, max] over folds and over
 groups (TKH-21), with launches, episodes and cells, and each model's REL beside it. The two targets are read apart.
 
-**Adds something** (per target): the group-axis mean of S is at least **θ = PLACEHOLDER** and exceeds its group-axis sd
+**Adds something** (per target): the group-axis mean of S is at least **θ = 0.02** and exceeds its group-axis sd
 (one-sided, as T-08 reads R-014), and the fold-axis mean is above 0. **Adds nothing (the null):** the group-axis mean is
 at or below 0, or at or below its sd. **Weak:** anything between; reported, and Ghost decides. **Undecided, not a
-null:** fewer than 4 folds, a group with no defined cell, or scored rows from fewer than **PLACEHOLDER** launches.
-**PLACEHOLDER (open):** θ and the launch floor; and whether, as T-08's R-053 did, a synthetic probe with a planted
-aggregate effect measures the power before the real run, a null at low power then going to Ghost.
+null:** fewer than 4 folds, a group with no defined cell, or scored rows from fewer than **80** launches. A (fold,
+group) cell is defined when its test cells come from at least TKH-21's `min_launches` (10) launches (not T-08's 2)
+and BS(a) is above 0. θ is fixed; the probe below states the power and never moves it.
 
 **Expectation** (the 10.5 worker's, for the ruling tier to keep or replace before any run): weak or null on both, S
 between −0.01 and 0.03, the top above the bottom. Supply in profit and cost distance are built from the price path that
@@ -411,8 +418,24 @@ are checked before it is believed.
 A T-07 null does not remove supply in profit from phase 11.1's baselines, which it is in as the known overhang.
 
 **The trials:** runs (a) and (b) each write their TKH-23 lines under their own config hashes; the statistic is written
-under (b)'s hash once a Precision in `docs/TOKENHARNESS.md` names its metrics (**PLACEHOLDER:** the names, e.g.
-`BSS_top_agg` and `BSS_bot_agg`; no golden moves), and is read on the line whose `trials_so_far` is 0.
+under (b)'s hash, after its TKH-23 lines, as `BSS_top_agg` and `BSS_bot_agg` (Precision 13 of
+`docs/TOKENHARNESS.md`; no golden moves), and is read on the line whose `trials_so_far` is 0. Both runs' lines are
+appended to a copy first (any clash writes nothing), then to the file, once.
+
+**The power probe (R-054 (2); its rule written here before any seed runs).** On the synthetic market, the frozen
+synthetic code untouched, set up as T-08's probe: the warm-up 24 days, the design slice 8 days, five groups, a
+scratch trials path. Per target and seed, S̄ and its sd are the group-axis mean and sd of `BSS_top_agg` or
+`BSS_bot_agg`. Three arms: **absent**, the five inputs replaced by seeded standard normal noise; **planted**,
+`supply_in_profit` replaced by the target's label plus normal noise of one sd, the other four noise, that sd set once
+on seeds 0 to 2 so the planted S̄ averages about 0.03, then frozen; **real**, the synthetic market's own features,
+reported only. Momentum is the market's own in every arm. **The rule, on seeds 3 to 12, per target:** at most 2 of
+the 10 absent seeds have S̄ > its sd, and the planted mean of S̄ over the seeds is above the absent mean (the means
+over the seeds whose S̄ is defined, their number printed beside them; an undefined seed is never beyond its sd).
+The probe passes when both hold on both targets; a failure returns to the ruling tier, and nothing is tuned.
+**Reported:** per arm and target, how many seeds the reading above gives as "adds something", "weak" and "adds
+nothing" without the 80-launch floor (the folds and groups clauses still apply). **The power:** if fewer than 5 of
+the 10 planted seeds of a target read "adds something" or "weak", a real "adds nothing" on that target goes to Ghost
+with that power beside it and closes nothing by itself.
 
 ## The network (phase 4)
 
