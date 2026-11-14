@@ -1258,3 +1258,53 @@ it is `in force`.
 - **Status:** in force
 - **See also:** R-014, R-045, R-051, R-052, NR-F-13
 - **subject:** method
+
+### R-054: T-07's rulings (the ruling tier's fifth round): the code's home, the placeholders, the probe, the definitions
+- **Decision:** The ruling tier's fifth round, for T-07 (TODO 10.5), recorded before any T-07 run. **(1) Where the
+  code lives: in `actors`.** `neonrain/actors/aggregates.py` stays; its entry points go into `docs/modules.json` (a
+  new file in an existing module, no new import, the price path handed in). T-07's two models, the momentum input
+  and the run go in `scripts/checks/t07.py` with a thin CLI `scripts/t07.py`, as T-08's (only the CLI in
+  `also_copy`); the caller builds the cells frame from the token harness. No new module or import now; phase 11's
+  `tokenbaselines` decides its import of `actors` then. Mandatory context is 1398 of 1400 words: no new row in
+  CLAUDE.md (the feature-family row is edited in place or left to tithe 10.7), and no existing file near the
+  400-line limit grows. **(2) T-07's placeholders, fixed:** 1 the model form: one ridge logistic regression per
+  target, the same form for (a) and (b); each input enters as indicators of its quintile bin, the edges from
+  design-slice cells (under 100 cells: stop and return to the ruling tier); penalty λ = 1 on the indicators, the
+  intercept unpenalised, a numpy Newton fit with a fixed iteration cap; no search, no new dependency. 2 Nulls: a
+  cell with a null input of (b) takes (a)'s probability in both lines; a cell with null momentum takes
+  climatology's in both. 3 Crypto momentum: `ln(P_t / P(t − 3600))`, `P(t − 3600)` the price path at that second
+  (TKH-06) or, when the launch has no print by then, its first qualifying print; one setting, and phase 11.1 uses the
+  same. 4 New money's window W = 3600 s. 5 θ = 0.02, fixed now; the probe states the power and never moves θ. 6
+  Floors: 80 launches over the scored rows, 4 folds, and TKH-21's own `min_launches` (10) per cell, not T-08's 2. 7
+  Metric names `BSS_top_agg` and `BSS_bot_agg`, a Precision 13 in `docs/TOKENHARNESS.md`, written under (b)'s hash
+  after its TKH-23 lines, no golden moved. 8 The expectation stays the worker's (weak or null, S −0.01 to 0.03, top
+  above bottom; above 0.15 distrusted first); "beyond its sd" is one-sided, as R-053. **The power probe:** before the
+  real run, on the synthetic market, without touching the frozen synthetic code; set up as T-08's probe (warm-up 24
+  days, design 8 days, five groups, a scratch trials path); per target and seed, S̄ and its sd are the group-axis
+  mean and sd. The absent arm: the five inputs replaced by seeded standard normal noise. The planted arm:
+  `supply_in_profit` replaced by the target's label plus normal noise, the others noise; the noise's sd set once on
+  seeds 0 to 2 so that the planted S̄ averages about 0.03, then frozen. The rule, on seeds 3 to 12: at most 2 of 10
+  absent seeds have S̄ > its sd, and the planted mean over seeds is above the absent mean; a failure returns to the
+  ruling tier, nothing tuned. Reported: per arm, how many seeds read "adds something", "weak", "adds nothing"
+  (without the 80-launch floor), and a third arm with the real synthetic features, reported only. If fewer than 5 of
+  10 planted seeds read "adds something" or "weak", a real "adds nothing" goes to Ghost with that power and closes
+  nothing by itself. **(3) The four definitions:** 1 supply in profit over known-basis tokens only, the
+  unknown-basis share a fifth input: confirmed. 2 Concentration as Herfindahl: confirmed; its docstring states it
+  reads the cost basis's balances, equal to TKH-04's when transfers are complete. 3 New money: confirmed with one
+  change: divided by `min(W, t − created)`, not W; the cells frame gains `created`; a test at a 60 s cell. Valuing
+  at usd(t) confirmed. A fresh address is not proven new money until phase 12's actors, and the docstring says so.
+  4 Cost distance `P_t / (usd(t) × C / K) − 1`: confirmed (R-052 (B) 6). No defect was found in aggregates.py.
+  **Waits for Ghost:** T-07's real run waits with the labelling pass, T-08's real run and 10.6 (the credits); T-07
+  is not run on the partial sample.
+- **Why:** J-112 left the home and every open choice of RESULTS.md's "T-07" to the ruling tier; they are fixed
+  before any feature runs, as R-051 and R-053 were for T-08. One model form for both runs keeps S about the inputs,
+  not the form; ridge on quintile indicators needs no search and no dependency. T-08's probe showed a null can be
+  read at low power, so the power is measured first. New money over a launch younger than W was diluted by the
+  seconds before it existed.
+- **Held by:** `docs/RESULTS.md` ("T-07"); Precision 13 in `docs/TOKENHARNESS.md`; `test/test_t07*.py`,
+  `test/test_actors_aggregates.py`; `docs/modules.json` (`actors`).
+- **Source:** Claude Fable (the ruling tier), fifth round, 2026-11-14, under Ghost's delegation; Ghost may overrule
+  any of these rulings (J-113).
+- **Status:** in force
+- **See also:** R-014, R-040, R-041, R-051, R-052, R-053
+- **subject:** method
