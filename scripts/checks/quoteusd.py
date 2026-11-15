@@ -120,13 +120,10 @@ def request_body(start: int, step: int = STEP) -> bytes:
 
 def transactions_of(reply: bytes) -> list[dict]:
     """The transactions of a reply, else QuoteError (a JSON-RPC error, or a body that is not one)."""
-    try:
-        decoded = json.loads(reply)
-    except ValueError as error:
-        raise QuoteError(f"not JSON: {reply[:200]!r}") from error
-    if not isinstance(decoded, dict) or "error" in decoded or not isinstance(decoded.get("result"), dict):
+    result = result_of(reply)
+    if not isinstance(result, dict):
         raise QuoteError(f"no result: {reply[:200]!r}")
-    return decoded["result"].get("data") or []
+    return result.get("data") or []
 
 
 NETWORK = 599
@@ -134,33 +131,38 @@ RETRY = frozenset({429, 502, 503, 504, NETWORK})
 
 
 class Client:
-    """Requests at most MAX_PER_SECOND a second; on a passing failure (RETRY: 429, a gateway's 502 to 504, or the
-    transport's NETWORK status for a dropped connection) backs off and retries, MAX_TRIES tries a request."""
+    """Requests at most `per_second` a second (MAX_PER_SECOND for Helius); on a passing failure (RETRY: 429, a
+    gateway's 502 to 504, or the transport's NETWORK status for a dropped connection) backs off and retries, `tries`
+    tries a request (MAX_TRIES for Helius)."""
 
-    def __init__(self, transport: Transport, clock: Callable[[], float], sleep: Callable[[float], None]) -> None:
+    def __init__(self, transport: Transport, clock: Callable[[], float], sleep: Callable[[float], None],
+                 url: str = URL, per_second: float = MAX_PER_SECOND, tries: int = MAX_TRIES) -> None:
         self.transport = transport
         self.clock = clock
         self.sleep = sleep
+        self.url = url
+        self.per_second = per_second
+        self.tries = tries
         self.requests = 0
         self._next = 0.0
 
     def post(self, body: bytes) -> bytes:
         """One call's reply body; every try counts as a request."""
         headers = {"Content-Type": "application/json"}
-        for attempt in range(MAX_TRIES):
+        for attempt in range(self.tries):
             wait = self._next - self.clock()
             if wait > 0:
                 self.sleep(wait)
-            self._next = self.clock() + 1 / MAX_PER_SECOND
+            self._next = self.clock() + 1 / self.per_second
             self.requests += 1
-            status, data = self.transport("POST", URL, headers, body)
+            status, data = self.transport("POST", self.url, headers, body)
             if status in RETRY:
                 self.sleep(2.0 ** attempt)
                 continue
             if not 200 <= status < 300:
-                raise QuoteError(f"POST {URL} answered {status}: {data[:200]!r}")
+                raise QuoteError(f"POST {self.url} answered {status}: {data[:200]!r}")
             return data
-        raise QuoteError(f"POST {URL} answered {status} {MAX_TRIES} times")
+        raise QuoteError(f"POST {self.url} answered {status} {self.tries} times")
 
 
 def read_checkpoint(path: Path) -> dict[int, tuple[Row | None, int]]:
@@ -236,3 +238,161 @@ def rows_from(checkpoint: Path, points: list[int]) -> list[Row]:
     """The deduplicated rows of the finished points among `points`, before the continuity check."""
     done = read_checkpoint(checkpoint)
     return dedupe(done[p][0] for p in points if p in done and done[p][0] is not None)
+
+
+# Decision: R-050 (amended 2026-11-15). The public route: the same rule through Solana's public RPC (no key, no
+# getTransactionsForAddress): the pool's signatures paged backward from an anchor block, candidates read one by one.
+
+PUBLIC_URL = "https://api.mainnet-beta.solana.com"
+PUBLIC_PER_SECOND = 2  # the endpoint allows more; 2 is polite (measured 2026-11-15)
+PUBLIC_MAX_TRIES = 8  # back-off 1, 2, ..., 64 s: about two minutes before a run stops
+PAGE = 1000  # getSignaturesForAddress's largest page
+CHUNK = 288  # grid points paged backward from one anchor (a day at 300 s)
+SLOTS_PER_SECOND = 2.5  # a slot's 400 ms, to aim the anchor search; corrected by each block's own blockTime
+ANCHOR_SLACK = 60  # an anchor block's blockTime is in [when, when + ANCHOR_SLACK]
+ANCHOR_TRIES = 20
+SKIPPED = frozenset({-32007, -32009})  # getBlock: the slot was skipped, or is missing from long-term storage
+
+
+class Skipped(QuoteError):
+    """getBlock named a slot that holds no block."""
+
+
+def rpc_body(method: str, params: list) -> bytes:
+    """A JSON-RPC call."""
+    return json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode()
+
+
+def result_of(reply: bytes) -> object:
+    """A reply's `result`, else QuoteError (Skipped for a skipped slot); a null result is QuoteError."""
+    try:
+        decoded = json.loads(reply)
+    except ValueError as error:
+        raise QuoteError(f"not JSON: {reply[:200]!r}") from error
+    if not isinstance(decoded, dict):
+        raise QuoteError(f"no result: {reply[:200]!r}")
+    error = decoded.get("error")
+    if isinstance(error, dict) and error.get("code") in SKIPPED:
+        raise Skipped(str(error))
+    if error is not None or decoded.get("result") is None:
+        raise QuoteError(f"no result: {reply[:200]!r}")
+    return decoded["result"]
+
+
+def call(client: Client, method: str, params: list) -> object:
+    """One JSON-RPC call through the client: its result."""
+    return result_of(client.post(rpc_body(method, params)))
+
+
+def latest(client: Client) -> tuple[int, int]:
+    """(slot, blockTime) of the newest finalized slot: where the anchor search starts."""
+    slot = int(call(client, "getSlot", [{"commitment": "finalized"}]))
+    return slot, int(call(client, "getBlockTime", [slot]))
+
+
+def aim(slot: int, time: int, when: int) -> int:
+    """The slot estimated to have blockTime when + ANCHOR_SLACK / 2, from a block's (slot, time); never `slot` itself
+    when the block is outside [when, when + ANCHOR_SLACK], so the search always moves."""
+    target = slot + round((when + ANCHOR_SLACK / 2 - time) * SLOTS_PER_SECOND)
+    if time < when:
+        return max(target, slot + 1)
+    return min(target, slot - 1)
+
+
+def anchor(client: Client, when: int, near: tuple[int, int]) -> tuple[int, int, str]:
+    """(slot, blockTime, first signature) of a block whose blockTime is in [when, when + ANCHOR_SLACK], searched from
+    a known (slot, blockTime): every signature of the pool timed before `when` is older than the anchor."""
+    slot = aim(near[0], near[1], when)
+    options = {"encoding": "json", "transactionDetails": "signatures", "rewards": False,
+               "maxSupportedTransactionVersion": 0, "commitment": "finalized"}
+    for _ in range(ANCHOR_TRIES):
+        try:
+            block = call(client, "getBlock", [slot, options])
+        except Skipped:
+            slot += 1
+            continue
+        time = int(block["blockTime"])
+        if when <= time <= when + ANCHOR_SLACK and block["signatures"]:
+            return slot, time, block["signatures"][0]
+        slot = aim(slot, time, when) if not when <= time <= when + ANCHOR_SLACK else slot + 1
+    raise QuoteError(f"no anchor block for {when} in {ANCHOR_TRIES} tries")
+
+
+def window(signatures: Iterable[dict], start: int, step: int = STEP) -> list[dict]:
+    """The first LIMIT successful signatures timed in [start, start + step), ascending by (slot, index in the block):
+    the transactions Helius's call returns for the window."""
+    inside = [s for s in signatures if s.get("err") is None and start <= (s.get("blockTime") or -1) < start + step]
+    return sorted(inside, key=lambda s: (s["slot"], s.get("transactionIndex", 0)))[:LIMIT]
+
+
+class Pager:
+    """The pool's signatures paged backward from an anchor signature, handed out one window at a time, newest
+    window first."""
+
+    def __init__(self, client: Client, before: str) -> None:
+        self.client = client
+        self.before = before
+        self.buffer: list[dict] = []
+        self.exhausted = False
+
+    def down_to(self, start: int) -> list[dict]:
+        """Every signature timed at or after `start` not yet handed out; pages until one older than `start` is seen."""
+        while not self.exhausted and (not self.buffer or self.buffer[-1].get("blockTime", 0) >= start):
+            page = call(self.client, "getSignaturesForAddress", [POOL, {"before": self.before, "limit": PAGE,
+                                                                       "commitment": "finalized"}])
+            if not page:
+                self.exhausted = True
+                break
+            self.buffer.extend(page)
+            self.before = page[-1]["signature"]
+        taken = [s for s in self.buffer if s.get("blockTime", 0) >= start]
+        self.buffer = [s for s in self.buffer if s.get("blockTime", 0) < start]
+        return taken
+
+
+def runs(points: list[int], step: int, size: int) -> list[list[int]]:
+    """Ascending points cut into runs of consecutive grid points (one step apart), at most `size` a run."""
+    chunks: list[list[int]] = []
+    for point in points:
+        if chunks and point - chunks[-1][-1] == step and len(chunks[-1]) < size:
+            chunks[-1].append(point)
+        else:
+            chunks.append([point])
+    return chunks
+
+
+def fetch_public(client: Client, points: list[int], checkpoint: Path, limit_requests: int | None = None,
+                 step: int = STEP) -> dict[str, int]:
+    """`fetch` through the public route, into the same checkpoint: each run of unfinished points is paged backward
+    from an anchor just after its last window, newest point first; a point's line is written when it finishes."""
+    done = read_checkpoint(checkpoint)
+    counts = {"requests": client.requests, "transactions": 0}
+    near: tuple[int, int] | None = None
+    with checkpoint.open("a") as out:
+        for chunk in runs([p for p in points if p not in done], step, CHUNK):
+            if limit_requests is not None and client.requests - counts["requests"] >= limit_requests:
+                break
+            near = near or latest(client)
+            slot, time, first = anchor(client, chunk[-1] + step, near)
+            near = (slot, time)
+            pager = Pager(client, first)
+            for point in reversed(chunk):
+                if limit_requests is not None and client.requests - counts["requests"] >= limit_requests:
+                    break
+                done[point] = public_point(client, pager, point, step, counts)
+                out.write(json.dumps({"g": point, "row": done[point][0], "tx": done[point][1]}) + "\n")
+                out.flush()
+    return {"requests": client.requests - counts["requests"], "transactions": counts["transactions"],
+            "points_done": sum(1 for p in points if p in done), "points_total": len(points)}
+
+
+def public_point(client: Client, pager: Pager, point: int, step: int, counts: dict[str, int]) -> tuple[Row | None, int]:
+    """(row, candidates) of one grid point: its window's candidates read in order until one has a price."""
+    found = window(pager.down_to(point), point, step)
+    options = {"encoding": "json", "maxSupportedTransactionVersion": 0, "commitment": "finalized"}
+    for signature in found:
+        counts["transactions"] += 1
+        row = row_for([call(client, "getTransaction", [signature["signature"], options])])
+        if row is not None:
+            return row, len(found)
+    return None, len(found)

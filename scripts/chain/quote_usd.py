@@ -1,11 +1,14 @@
-"""SOL's USD series from Orca's SOL/USDC pool through Helius (R-050).
+"""SOL's USD series from Orca's SOL/USDC pool through Helius or Solana's public RPC (R-050).
 
     python scripts/chain/quote_usd.py fetch --from FIRST --to LAST [--step 300] --out FILE [--limit-requests N]
+        [--route helius|public]
 
 Writes FILE, a Parquet file (`quote_asset` String "SOL", `time` Int64, `usd` Float64, strictly ascending), and
 FILE.ckpt beside it, one line per finished grid point, so an interrupted or limited run resumes where it stopped.
 FILE must be outside the repository (chain data never enters it). Prints the summary, the requests made and the
-transactions returned. The logic is `scripts/checks/quoteusd.py`; the session's proxy injects Helius's key.
+transactions returned. The logic is `scripts/checks/quoteusd.py`; the session's proxy injects Helius's key. `--route
+public` (R-050 as amended 2026-11-15) reads the same rule through https://api.mainnet-beta.solana.com, which needs
+no key, into the same checkpoint; Helius stays the default.
 """
 import argparse
 import sys
@@ -56,6 +59,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--step", type=int, default=quoteusd.STEP)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--limit-requests", type=int, default=None)
+    parser.add_argument("--route", choices=["helius", "public"], default="helius")
     args = parser.parse_args(argv)
     out = args.out.resolve()
     if ROOT in out.parents:
@@ -64,10 +68,15 @@ def main(argv: list[str]) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     points = quoteusd.grid(args.first, args.last, args.step)
     checkpoint = out.with_name(out.name + ".ckpt")
-    client = quoteusd.Client(transport, time.monotonic, time.sleep)
+    if args.route == "public":
+        client = quoteusd.Client(transport, time.monotonic, time.sleep, quoteusd.PUBLIC_URL,
+                                 quoteusd.PUBLIC_PER_SECOND, quoteusd.PUBLIC_MAX_TRIES)
+        fetch = quoteusd.fetch_public
+    else:
+        client, fetch = quoteusd.Client(transport, time.monotonic, time.sleep), quoteusd.fetch
     began = time.monotonic()
     try:
-        counts = quoteusd.fetch(client, points, checkpoint, args.limit_requests, args.step)
+        counts = fetch(client, points, checkpoint, args.limit_requests, args.step)
     except quoteusd.QuoteError as error:
         print(error, file=sys.stderr)
         return 1

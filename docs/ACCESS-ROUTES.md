@@ -163,3 +163,33 @@ EVM
 - BigQuery Blockchain Analytics is Preview with no SLA; Solana and Avalanche dataset schemas and completeness
   are not yet checked.
 - Volume and archive-size figures are from memory.
+
+## 7. SOL's USD series (R-050)
+
+Orca's SOL/USDC Whirlpool `Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE`, one row per 300 s grid second by R-050's
+rule; the code is `scripts/checks/quoteusd.py`, the command `scripts/chain/quote_usd.py fetch`. Two routes write the
+same checkpoint (`FILE.ckpt`, one line per grid point) and the same rows; the series and its object in R2 are
+described in `data/MANIFEST.md` when 10.1 closes.
+
+- **Helius (`--route helius`, the default):** `getTransactionsForAddress` (succeeded, ascending, `blockTime` filter,
+  limit 5), one request a grid point; the key is injected by the session's proxy. It fetched 2026-05-06 to
+  2026-08-15 (29,189 points) and stopped when the free month's credits were spent ("max usage reached", HTTP 429).
+- **Solana's public RPC (`--route public`, R-050 as amended 2026-11-15):** https://api.mainnet-beta.solana.com, no
+  key, no `getTransactionsForAddress`. Per run of at most 288 grid points: an anchor block just after the run's last
+  window (`getBlock`, signatures only, its blockTime within 60 s after the window's end; a skipped slot is passed
+  over); the pool's signatures paged backward from it (`getSignaturesForAddress`, 1000 a page, each with slot,
+  index in the block, blockTime and error); a window's candidates are its first 5 succeeded signatures by (slot,
+  index), read with `getTransaction` (`json`, `maxSupportedTransactionVersion` 0) until one prices.
+  Measured 2026-11-15 [V]: history back to at least 2026-07 is served by all three methods; at 2 requests a second
+  about 1 request in 10 was answered HTTP 429 "Too many requests for a specific RPC call" (body a JSON-RPC error
+  429), all on retry served; a 4-a-second burst of 120 drew 4. The pool's signatures per 300 s window, sampled
+  twice a week from 2026-08-15 to 2026-11-11: mean 2.8 pages of 1000 (median 2.5, largest 12; about 0.6 in July
+  and August, 1.3 to 5.5 from September); in July 75 to 85% of the signatures were failed transactions. One July day
+  (288 points) took 1,299 requests (387 signature pages, 906 transaction reads with retries, 5 for the anchors),
+  4.5 a point, 965 s.
+- **The overlap check (2026-11-15):** 2026-07-15's 288 grid points, already in the Helius checkpoint, refetched by
+  the public route: 288 of 288 rows identical (the same transaction's time, the price equal to the last bit; 64
+  with no row on both) and the same candidate count on every point.
+- **Terms:** chain data needs no licence (R-041). Solana's public endpoints are offered for development and are
+  rate-limited; this use is a polite, resumable, one-off backfill. Not verified this session: a published terms
+  page for api.mainnet-beta.solana.com.
