@@ -1078,7 +1078,21 @@ it is `in force`.
   2026-08-26) license its data CC BY-NC-SA 4.0 and extend to models and derived indicators, excluding commercial use
   and signal distribution: a licence that would follow the models to phase 17. Kraken has no six-month minute
   history from here; CoinGecko answered 429. A 300 s step of SOL is about 0.2%, against ε of at least 1%.
-- **Held by:** the quote fetcher (`scripts/chain/`), `data/MANIFEST.md`, `docs/ACCESS-ROUTES.md`.
+- **Amended, 2026-11-15 (Ghost):** a second route to the same series, the rule unchanged. Helius's free month is
+  spent ("max usage reached", HTTP 429); Ghost, asked in chat whether to fetch the rest through Solana's public RPC,
+  answered "Yes, go ahead". `scripts/chain/quote_usd.py fetch --route public` reads https://api.mainnet-beta.solana.com
+  (no key; no `getTransactionsForAddress`): for each run of grid points (at most 288), an anchor block whose
+  blockTime is at or within 60 s after the run's last window end is found with `getBlock`; the pool's signatures are
+  paged backward from its first signature (`getSignaturesForAddress`, 1000 a page, each with its slot, index and
+  blockTime); a window's candidates are its first 5 succeeded signatures timed in [g, g + 300), ascending by (slot,
+  index), read one by one with `getTransaction` until one prices. That is the set and the order Helius's call
+  returns, so the row is the same: on 2026-07-15 (288 grid points the Helius checkpoint already held), the public
+  route chose the same transaction for all 288 (64 with no row on both), the same time and the same price to the
+  last bit, and the same candidate count. The same checkpoint is resumed, not redone; Helius stays the default. At
+  most 2 requests a second (the endpoint answered about 1 in 10 with "Too many requests for a specific RPC call" at
+  that rate), back-off doubling from 1 s, 8 tries a request.
+- **Held by:** the quote fetcher (`scripts/chain/`), `data/MANIFEST.md`, `docs/ACCESS-ROUTES.md`; the public route
+  by `test/test_quoteusd_public.py`.
 - **Source:** Claude Fable (the ruling tier), 2026-11-13, under Ghost's delegation (J-102).
 - **Status:** in force
 - **See also:** R-041, R-043, R-044, TKH-03, TKH-06
