@@ -36,8 +36,10 @@ def lines(found: Run, horizon: int) -> Lines:
         reasons = {m: "no (fold, group) cell defined (TKH-21)" for m, s in spread.items() if s.folds is None}
         built.append((dict(spread), reasons, trials.lines_of(dict(spread), text, reasons)))
     own = built[1][2]
-    note = "; ".join([text, *(f"{k}={v}" for k, v in found.nulls.items())])
     for metric in TARGETS:
+        equal = found.nulls.get(f"equal_labels_{metric}", 0)  # only when N > 0 (Precision 13, R-054 as amended)
+        note = "; ".join([text, *(f"{k}={found.nulls[k]}" for k in ("null_momentum", "null_aggregate")),
+                          *([f"equal_labels={equal}"] if equal else [])])
         spread = dispersion({cell: values[metric] for cell, values in found.statistic.items()})
         if spread.folds is None:
             own.append((metric, None, None, f"{note}; undefined: no (fold, group) cell defined (Precision 13)"))
@@ -46,11 +48,13 @@ def lines(found: Run, horizon: int) -> Lines:
     return Lines(text, built[0][0], built[0][1], built[0][2], own)
 
 
-def hashes(config: tg.TargetConfig, spans: dict, groups: int, manifest: dict[str, str]) -> tuple[str, str]:
-    """(a)'s and (b)'s config hashes (TKH-22); every constant of the run is a hyperparameter."""
+def hashes(config: tg.TargetConfig, spans: dict, groups: int, manifest: dict[str, str],
+           floor: int = MIN_CELL_LAUNCHES) -> tuple[str, str]:
+    """(a)'s and (b)'s config hashes (TKH-22); every constant of the run is a hyperparameter, the per-cell floor
+    the run's own."""
     common = {"lookback": LOOKBACK, "window": WINDOW, "penalty": PENALTY, "iterations": ITERATIONS,
               "tolerance": TOLERANCE, "quantiles": list(QUANTILES), "min_edge_cells": MIN_EDGE_CELLS,
-              "min_cell_launches": MIN_CELL_LAUNCHES}
+              "min_cell_launches": floor}
     target, layout = config._asdict(), {"groups": groups, **spans}
     return tuple(trials.config_hash(inputs=names, target=target, split=layout, model_name=name,  # type: ignore
                                     hyperparameters=common, data_manifest=manifest) for name, names in INPUTS.items())

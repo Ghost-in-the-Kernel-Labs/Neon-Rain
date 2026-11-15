@@ -586,4 +586,6 @@ Each settles a reading the text above left open; each binds the code and the mir
     lines and in the order above, through the equity `append_trial` (TKH-29), checked for conflicts together with
     those lines and (a)'s (written whole or not at all). Each one's `note` is TKH-23's note of the run, then
     `null_momentum=N; null_aggregate=N` (test cells carrying climatology's, and (a)'s, probability), then
-    `undefined: <reason>` when no cell is defined. The criterion is read on the line whose `trials_so_far` is 0.
+    `equal_labels=N`, written only when N > 0: the (fold, group) cells whose training labels were all equal, where
+    both models return climatology's probability (R-054 as amended), then `undefined: <reason>` when no cell is
+    defined. The criterion is read on the line whose `trials_so_far` is 0.

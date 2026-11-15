@@ -437,6 +437,21 @@ nothing" without the 80-launch floor (the folds and groups clauses still apply).
 the 10 planted seeds of a target read "adds something" or "weak", a real "adds nothing" on that target goes to Ghost
 with that power beside it and closes nothing by itself.
 
+**The power, measured (NR-F-17; run once on seeds 3 to 12, 2026-11-14, before any real run; R-054 as amended
+twice).** Each target has its own planted arm and noise sd, both 1.5, frozen on seeds 0 to 2; the statistic's
+per-cell floor on the synthetic market is 2 launches, the real run's TKH-21's 10. **The rule holds on both targets:
+the probe passes** (absent seeds beyond their sd: 0 and 0; planted mean above absent: top +0.005 against −0.027,
+bottom +0.034 against −0.019). Without the 80-launch floor: planted top 0 "adds something", 0 "weak", 10 "adds
+nothing"; planted bottom 5, 0, 5; absent 0, 0, 10 on both. **Power: top 0 of 10, so a real "adds nothing" on
+`BSS_top_agg` goes to Ghost with that power and closes nothing by itself; bottom 5 of 10, so a real "adds nothing" on
+`BSS_bot_agg` stands by its reading.** This is the synthetic market's power at 2-launch cells against about 120
+launches a cell on the real universe, not the real run's. The null on this setup sits slightly below 0 (absent
+S̄ about −0.02 to −0.03; the calibration's large-sd rungs −0.01 to −0.015), so θ = 0.02 is read against it. The real
+synthetic features read "adds something" on 9 and 10 seeds (S̄ about 0.19 top, 0.41 bottom) **by the synthetic
+market's construction** (after its planted top, new money is 0 on about 0.97 of cells and `y_top` 1 on about 0.97):
+never evidence that aggregates work; the synthetic market answers T-07's power only. The real run waits on the
+SOL/USD series and R-054's other waits, and the truncation test (seed 99) holds.
+
 ## The network (phase 4)
 
 | Run | Horizon | Period | Metric | Folds | Groups | DSR | Costs | vs. tree | Findings |
