@@ -24,7 +24,7 @@ from typing import NamedTuple
 
 import polars as pl
 
-from neonrain.chain import ends, rugs
+from neonrain.chain import ends, labels, rugs
 from neonrain.chain.windows import SAMPLE_FIRST_DAY, SECONDS_PER_DAY
 from scripts.checks import launchfetch, r2store
 
@@ -66,7 +66,8 @@ def finished_days(folder: Path) -> list[int]:
 
 
 def read_windows(folder: Path, days: list[int] | None = None) -> Frames:
-    """The finished windows of `folder` (those of `days` when given), their frames concatenated in day order."""
+    """The finished windows of `folder` (those of `days` when given), their frames concatenated in day order; every
+    address minted a launch's tokens other than its curve labelled `contract` (R-057 (1)) unless already labelled."""
     chosen = [d for d in finished_days(folder) if days is None or d in days]
     parts: dict[str, list[pl.DataFrame]] = {name: [] for name in NAMES}
     counts = {}
@@ -77,7 +78,11 @@ def read_windows(folder: Path, days: list[int] | None = None) -> Frames:
             parts[name].append(pl.read_parquet(where / f"{name}.parquet"))
     joined = {name: pl.concat(parts[name]) if parts[name] else pl.DataFrame(schema=launchfetch.SCHEMAS[name])
               for name in NAMES}
-    joined["labels"] = joined["labels"].unique(maintain_order=True)
+    mints = joined["transfers"].filter(pl.col("from_id").is_null())
+    named = joined["labels"].unique(maintain_order=True)
+    known = set(named["address"].to_list())
+    found = [r for r in labels.mint_labels(mints.to_dicts(), joined["venues"].to_dicts()) if r["address"] not in known]
+    joined["labels"] = pl.concat([named, pl.DataFrame(found, schema=launchfetch.SCHEMAS["labels"])])
     return Frames(**joined, counts=counts)
 
 

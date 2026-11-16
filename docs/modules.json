@@ -152,6 +152,8 @@
     "neonrain.chain.pump.find_migration",
     "neonrain.chain.pump.extract_launch",
     "neonrain.chain.pump.merge",
+    "neonrain.chain.labels.mint_labels",
+    "neonrain.chain.labels.caught",
     "neonrain.chain.tx.token_ops",
     "neonrain.chain.tx.decode_events",
     "neonrain.chain.ends.ends",

@@ -10,7 +10,8 @@ only with `--run` and a trials path (R-052 (C) 8: the real file is written once)
   last `observed_until` plus the pass's `QUOTE_SLACK`), it refuses (NotReady): T-08 runs only after the series and
   the labelling pass are complete (R-052 (B) 11).
 - The entries (R-045 (b) as amended): every fetched wallet of a holder window (`day_index % 4 == 0`) whose launch
-  is in the market, with `capped` and `history_from` as fetched. A wallet from another window, outside the hashed
+  is in the market and whose address is not labelled (R-057 (1): the `contract` is left out, counted
+  `labelled_address`, never refused), with `capped` and `history_from` as fetched. A wallet from another window, outside the hashed
   subsample, or whose `first_buy_time` is not the second of its first buy in the market's swaps is refused
   (ValueError: misaligned frames); a wallet whose launch the market left out is counted, not kept.
 - The history: each entry's own trades (`wallet_trades` rows of its `entry_launch_id`) from its `history_from` on,
@@ -42,6 +43,9 @@ HISTORY = {"chain": pl.String, "launch_id": pl.String, "holder_id": pl.String, "
 NO_LABELS = ("no launches_labelled.parquet: the labelling pass (scripts/chain/label.py) has not run, so the launches "
              "have no end labels (R-052 (B) 11)")
 Key = tuple[str, str, str]
+# R-057 (4): exactly these under --run: the two index files, the --quote and --labels files (hashed by the CLI) and
+# the market's labels frame (hashed here, `labels_hash`)
+MANIFEST_KEYS = ("universe_index", "histories_index", "quote_usd", "launches_labelled", "address_labels")
 
 
 class NotReady(Exception):
@@ -69,29 +73,50 @@ def read_histories(folder: Path) -> Histories:
     return Histories(pl.concat(wallets), pl.concat(trades))
 
 
-def entries(wallets: pl.DataFrame, swaps: pl.DataFrame) -> tuple[pl.DataFrame, dict[str, int]]:
-    """The wallet-entries (ENTRY's columns) of the fetched wallets whose launch has swaps in `swaps`, in the
-    wallets' order, and the count of those left out; refusals as the module docstring says."""
+def entries(wallets: pl.DataFrame, swaps: pl.DataFrame,
+            labelled: frozenset[str] = frozenset()) -> tuple[pl.DataFrame, dict[str, int]]:
+    """The wallet-entries (ENTRY's columns) of the fetched wallets whose launch has swaps in `swaps` and whose
+    address is not in `labelled` (R-057 (1): a labelled address is no holder, TKH-04), in the wallets' order, and the
+    counts of those left out; refusals as the module docstring says."""
     holder_days = set(windows().filter(pl.col("holder_window"))["day_index"].to_list())
     chain_of = dict(swaps.select("launch_id", "chain").unique().iter_rows())
     firsts = first_buys(swaps)
-    rows, left = [], 0
+    rows, left = [], {"launch_not_in_market": 0, "labelled_address": 0}
     for day, who, launch, first_time, start, capped in wallets.select(
             "day_index", "wallet", "launch_id", "first_buy_time", "history_from", "capped").iter_rows():
         if day not in holder_days:
             raise ValueError(f"T-08: window {day} is not a holder window (R-045 (b): day_index % 4 == 0)")
         if not holder_sampled(who):
             raise ValueError(f"T-08: {who} (window {day}) is not in the hashed subsample of holders (R-045 (b))")
+        if who in labelled:
+            left["labelled_address"] += 1
+            continue
         chain = chain_of.get(launch)
         if chain is None:
-            left += 1
+            left["launch_not_in_market"] += 1
             continue
         first = firsts.get((chain, launch, who))
         if first is None or first[0] != first_time:
             raise ValueError(f"T-08: {who} in {launch}: its first buy in the market is {first}, the history was "
                              f"fetched before {first_time}")
         rows.append((chain, launch, who, capped, start))
-    return pl.DataFrame(rows, schema=ENTRY, orient="row"), {"launch_not_in_market": left}
+    return pl.DataFrame(rows, schema=ENTRY, orient="row"), left
+
+
+def addresses(labels: pl.DataFrame) -> frozenset[str]:
+    """The labelled addresses, any class."""
+    return frozenset(labels["address"].to_list())
+
+
+def contract_swaps(swaps: pl.DataFrame, labels: pl.DataFrame, launches: pl.DataFrame) -> dict:
+    """R-057 (1) item 5: the swaps whose holder is labelled `contract` (kept in `swaps`: real prints), their share of
+    all swaps, and the latest age of one (its time minus its launch's `created`; None when there is none)."""
+    contracts = labels.filter(pl.col("class") == "contract").select("chain", pl.col("address").alias("holder_id"))
+    mine = swaps.join(contracts, on=["chain", "holder_id"]).join(launches.select("chain", "launch_id", "created"),
+                                                                  on=["chain", "launch_id"])
+    ages = mine["time"] - mine["created"]
+    return {"swaps": mine.height, "of": swaps.height, "share": mine.height / swaps.height if swaps.height else 0.0,
+            "latest_age": int(ages.max()) if mine.height else None}  # type: ignore[arg-type]
 
 
 def history(trades: pl.DataFrame, found: pl.DataFrame, swaps: pl.DataFrame) -> pl.DataFrame:
@@ -142,10 +167,40 @@ def market(frames: labelpass.Frames, labelled: pl.DataFrame | None, quote: pl.Da
 
 def real_inputs(frames: labelpass.Frames, held: Histories, labelled: pl.DataFrame | None, quote: pl.DataFrame,
                 manifest: dict[str, str]) -> Inputs:
-    """What T-08's real run reads: the market, the entries in it and their histories."""
+    """What T-08's real run reads: the market, the entries in it and their histories; the manifest given, with
+    `address_labels` (the market's labels frame, `labels_hash`) added."""
     built = market(frames, labelled, quote)
-    found, _ = entries(held.wallets, built.swaps)
-    return Inputs(built, found, history(held.trades, found, built.swaps), manifest)
+    found, _ = entries(held.wallets, built.swaps, addresses(built.labels))
+    return Inputs(built, found, history(held.trades, found, built.swaps),
+                  {**manifest, "address_labels": labels_hash(built.labels)})
+
+
+def manifest_problems(keys: list[str]) -> list[str]:
+    """Why `keys` is not exactly MANIFEST_KEYS (R-057 (4)): each key missing, given twice or extra; empty when it is."""
+    missing = [f"missing manifest key {k}" for k in MANIFEST_KEYS if k not in keys]
+    twice = [f"manifest key {k} given twice" for k in MANIFEST_KEYS if keys.count(k) > 1]
+    return missing + twice + [f"extra manifest key {k}" for k in keys if k not in MANIFEST_KEYS]
+
+
+def labels_hash(labels: pl.DataFrame) -> str:
+    """SHA-256 of the labels frame as sorted `chain,address,class` lines, each ended by a newline (R-057 (4))."""
+    lines = sorted(f"{c},{a},{k}\n" for c, a, k in labels.select("chain", "address", "class").iter_rows())
+    return hashlib.sha256("".join(lines).encode()).hexdigest()
+
+
+def verify(folder: Path, index_path: Path, files: tuple[str, ...]) -> None:
+    """Every file of every finished window under `folder` against its SHA-256 in `index_path` (day, file, hash
+    lines); NotReady on the first with no row or another hash (R-057 (4): checked before the run, refused on a
+    mismatch)."""
+    index = launchfetch.read_index(index_path)
+    for day in labelpass.finished_days(folder):
+        for name in files:
+            path = launchfetch.window_folder(folder, day) / name
+            want = index.get(day, {}).get(name)
+            if want is None:
+                raise NotReady(f"T-08: {path} has no row in the index {index_path}")
+            if sha256(path) != want:
+                raise NotReady(f"T-08: {path} does not match its hash in the index {index_path}")
 
 
 def past_counts(found: pl.DataFrame, rows: pl.DataFrame, swaps: pl.DataFrame) -> dict[Key, int]:
@@ -159,7 +214,8 @@ def past_counts(found: pl.DataFrame, rows: pl.DataFrame, swaps: pl.DataFrame) ->
 
 def summary(found: pl.DataFrame, rows: pl.DataFrame, swaps: pl.DataFrame) -> dict:
     """The counts before a run, by stratum: entries, scored (at least MIN_PAST past positions), their launches,
-    their distinct wallets and their median past positions (R-053 (4) cites the uncapped 7)."""
+    their distinct wallets and their median past positions (R-053 (4) cites the uncapped 7; corrected 2026-11-16,
+    R-057 (2): a scratch count with no command, and this rule gives 20)."""
     past = past_counts(found, rows, swaps)
     capped = {(c, ln, h): flag for c, ln, h, flag in found.select("chain", "launch_id", "holder_id", "capped").iter_rows()}
     out: dict = {"launches": found["launch_id"].n_unique(), "entries": found.height, "history_rows": rows.height}
@@ -177,30 +233,43 @@ def sha256(path: Path) -> str:
 
 
 def assemble(windows_dir: Path, histories_dir: Path, quote_path: Path, labels_path: Path | None,
-             manifest: dict[str, str]) -> tuple[dict, Inputs | None]:
+             manifest: dict[str, str], indexes: tuple[Path | None, Path | None] = (None, None)
+             ) -> tuple[dict, Inputs | None]:
     """The dry assembly's report (the counts over every window's launches, what it refuses on) and the inputs when
-    nothing is refused. A missing series file is an empty series."""
+    nothing is refused. A missing series file is an empty series. With `indexes` (the universe's, the histories'),
+    the window files are first checked against them (`verify`)."""
+    for folder, index, files in zip((windows_dir, histories_dir), indexes, (launchfetch.FILES, historyfetch.FILES)):
+        if index is not None:
+            verify(folder, index, files)
     frames, held = labelpass.read_windows(windows_dir), read_histories(histories_dir)
     quote = labelpass.read_quote(quote_path) if quote_path.exists() else pl.DataFrame(schema=QUOTE_USD)
     labelled = pl.read_parquet(labels_path) if labels_path is not None and labels_path.exists() else None
-    found, left = entries(held.wallets, frames.swaps)
+    found, left = entries(held.wallets, frames.swaps, addresses(frames.labels))
     report = {"windows": len(frames.counts), "history_windows": int(held.wallets["day_index"].n_unique()),
               "all_launches": frames.launches.height, "left_out": left,
+              "contract_swaps": contract_swaps(frames.swaps, frames.labels, frames.launches),
               "before_labels": summary(found, history(held.trades, found, frames.swaps), frames.swaps),
               "refused": readiness(frames, labelled, quote)}
     if report["refused"]:
         return report, None
     inputs = real_inputs(frames, held, labelled, quote, manifest)
     report["market"] = summary(inputs.entries, inputs.history, inputs.market.swaps)
+    report["market_contract_swaps"] = contract_swaps(inputs.market.swaps, inputs.market.labels, inputs.market.launches)
     return report, inputs
 
 
-# Decision: R-051, R-053: the real run takes the token harness's documented defaults (TKH-08's H, TKH-13's spans)
+# R-051, R-053: the real run takes the token harness's documented defaults (TKH-08's H, TKH-13's spans); the
+# settings named in Precision 11 and pinned by test_t08_real (TargetConfig() and these; E = H, no embargo key)
+# Decision: R-057 (3)
 REAL_SPANS = {"design": split.DESIGN, "min_train": split.MIN_TRAIN, "step": split.STEP}
 
 
 def run_once(inputs: Inputs, trials: Path, day: date) -> list[int]:
-    """T-08's real run, once: both models, then their lines written to `trials` (`t08_lines.write`)."""
+    """T-08's real run, once: both models, then their lines written to `trials` (`t08_lines.write`); ValueError
+    when the manifest's keys are not exactly MANIFEST_KEYS (R-057 (4))."""
+    problems = manifest_problems(list(inputs.manifest))
+    if problems:
+        raise ValueError("T-08: " + "; ".join(problems))
     config = tg.TargetConfig()
     found = t08.run(inputs, config, REAL_SPANS)
     runs = t08_lines.hashes(config, REAL_SPANS, split.GROUPS, t08.SHRINK, inputs.manifest)

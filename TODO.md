@@ -69,6 +69,19 @@ Check: the kill criterion written before the run; the run, its
 trials lines and the expectation set against it. If (b) adds nothing, per-wallet psychology is closed as a finding.
 The real-data assembler is built (`scripts/checks/t08_real.py`, `scripts/t08.py real`, J-122); its dry assembly
 refuses on the missing labels and the partial SOL/USD series, as R-052 (B) 11 asks. The run waits on both.
+R-057's order (the ruling tier, 2026-11-16):
+- [x] 1. R-057 recorded; the `contract` label rule (`neonrain/chain/labels.py`): over 183 windows one address, 1,166
+  launches (J-123).
+- [x] 2. `t08_real.entries` leaves out a labelled address (`labelled_address` 290): capped 6,997 (6,932 scored on 561
+  launches), uncapped 2,219; the contract's swap share (0.102) and latest age (69,263 s) in the summary.
+- [x] 3. The manifest's five keys under `--run` (exit 2 otherwise), window files checked against their index hashes;
+  `data/MANIFEST.md`'s Solana rows.
+- [x] 4. Precision 11's sentence naming the real run's settings; R-057 cited at `REAL_SPANS`; the pin test.
+- [x] 5. The dated corrections (R-053, NR-F-16, NR-F-20, RESULTS "T-08", `t08_synthetic.py`, `t08_real.py`).
+- [ ] 6. The labelling pass when the SOL/USD series is whole (then the series' and labels' manifest hashes).
+- [ ] 7. The dry assembly for the counts of record (the uncapped median of record).
+- [ ] 8. The scoped mutation sweep (`neonrain.actors.*`, `scripts.checks.t08*`, `neonrain.chain.labels`) on that commit.
+- [ ] 9. `--run` once, with the five manifest keys.
 
 ### 10.6 What a top looked like
 

@@ -126,3 +126,5 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-120 | Avalanche's pilot: every check run, two decoder errors fixed, no check failed (NR-F-19) | measurement | `J-111-120.md:93` |
 | J-121 | Avalanche's bulk-fetch commands built and tested; their smoke run: the quote costs about 5.5 requests a point | measurement | `J-121-130.md:3` |
 | J-122 | 10.3's Check measured on the real universe; T-08's real-data assembler built and run dry | measurement | `J-121-130.md:13` |
+| J-123 | The ruling tier's T-08 real-run rulings recorded (R-057); the `contract` label rule built and its catch counted | decision | `J-121-130.md:23` |
+| J-124 | The navigation log reviewed after R-057's steps 1 to 5: eleven debriefs given verdicts, entries wiped | decision | `J-121-130.md:33` |

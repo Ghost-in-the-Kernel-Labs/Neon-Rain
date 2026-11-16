@@ -10,13 +10,17 @@ JSON. PATH is a scratch trials file: one under the repository's harness/ is refu
 lines' date, today by default.
 
     PYTHONPATH=. .venv/bin/python scripts/t08.py real --windows DIR --histories DIR --quote FILE [--labels FILE]
-        [--manifest NAME=FILE ...] [--run --trials PATH [--day YYYY-MM-DD]]
+        [--universe-index FILE] [--histories-index FILE] [--manifest NAME=FILE ...]
+        [--run --trials PATH [--day YYYY-MM-DD]]
 
 `real` assembles the real inputs (`scripts/checks/t08_real.py`: the universe's windows, the holders' histories, the
 SOL/USD series, the labelling pass's `launches_labelled.parquet`), checks them, and prints the counts and what it
 refuses on as JSON. It runs T-08 only with both `--run` and `--trials` (the real file is written once, R-052 (C) 8);
-`--run` alone is a usage error. `--manifest` names each data file whose SHA-256 goes into the run's data manifest.
-Exit 1 when the assembly refuses.
+`--run` alone is a usage error. The data manifest (R-057 (4)): `universe_index` and `histories_index` (the index
+files, which also check every window file read against its hash, refused on a mismatch), `quote_usd` (`--quote`) and
+`launches_labelled` (`--labels`), each the file's SHA-256, and `address_labels`, computed by the assembler;
+`--manifest` adds a key by name. Under `--run` the keys must be exactly these five: a missing, repeated or extra one
+exits 2 before anything is read; a dry assembly may have none. Exit 1 when the assembly refuses.
 """
 import argparse
 import json
@@ -42,7 +46,8 @@ def main(argv: list[str]) -> int:
     real = commands.add_parser("real")
     for name in ("--windows", "--histories", "--quote"):
         real.add_argument(name, type=Path, required=True)
-    real.add_argument("--labels", type=Path, default=None)
+    for name in ("--labels", "--universe-index", "--histories-index"):
+        real.add_argument(name, type=Path, default=None)
     real.add_argument("--manifest", nargs="*", default=[], metavar="NAME=FILE")
     real.add_argument("--run", action="store_true")
     for sub in (one, every, real):
@@ -68,8 +73,21 @@ def real_command(args: argparse.Namespace) -> int:
     if args.run and args.trials is None:
         print("refused: --run needs --trials, the trials file T-08 writes once (R-052 (C) 8)", file=sys.stderr)
         return 2
-    manifest = {name: t08_real.sha256(Path(path)) for name, path in (m.split("=", 1) for m in args.manifest)}
-    report, inputs = t08_real.assemble(args.windows, args.histories, args.quote, args.labels, manifest)
+    files = {"universe_index": args.universe_index, "histories_index": args.histories_index, "quote_usd": args.quote,
+             "launches_labelled": args.labels}
+    named = [(k, p) for k, p in files.items() if p is not None and p.exists()]
+    named += [(name, Path(path)) for name, path in (m.split("=", 1) for m in args.manifest)]
+    problems = t08_real.manifest_problems([k for k, _ in named] + ["address_labels"])
+    if args.run and problems:
+        print("refused: the run's manifest (R-057 (4)): " + "; ".join(problems), file=sys.stderr)
+        return 2
+    manifest = {name: t08_real.sha256(path) for name, path in named}
+    try:
+        report, inputs = t08_real.assemble(args.windows, args.histories, args.quote, args.labels, manifest,
+                                           (args.universe_index, args.histories_index))
+    except t08_real.NotReady as refused:
+        print(f"refused: {refused}", file=sys.stderr)
+        return 1
     print(json.dumps(report, sort_keys=True))
     if inputs is None:
         return 1

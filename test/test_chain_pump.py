@@ -376,3 +376,21 @@ def test_a_stream_refuses_a_row_out_of_place_order_and_a_launch_without_its_crea
         stream.feed(ordered[:1])
     with pytest.raises(ValueError, match="no pump.fun create"):
         pump.LaunchStream().result()
+
+
+def test_a_second_mint_in_the_create_labels_its_receiver_contract() -> None:
+    # R-057 (1): the create mints to the curve and to another address (NR-F-20's "vault"); that address is a contract
+    vault, vault_ata = addr(20), addr(21)
+    create = create_row()
+    create["transaction"]["message"]["instructions"].insert(2, mint_to(vault_ata, SUPPLY))
+    keys = create["transaction"]["message"]["accountKeys"]
+    keys.append({"pubkey": vault_ata})
+    create["meta"]["postTokenBalances"].append({"accountIndex": len(keys) - 1, "mint": MINT, "owner": vault,
+                                                "uiTokenAmount": {"amount": str(SUPPLY), "decimals": 6}})
+    create["meta"]["preBalances"].append(5)
+    create["meta"]["postBalances"].append(5)
+    got = pump.extract_launch([create])
+    assert any(t["from_id"] is None and t["to_id"] == vault for t in got.transfers)
+    assert got.labels == [{"chain": "solana", "address": CURVE, "class": "pool"},
+                          {"chain": "solana", "address": vault, "class": "contract"}]
+    check_token_market(frames(got, 2000))

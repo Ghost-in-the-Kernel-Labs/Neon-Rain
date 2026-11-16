@@ -362,7 +362,7 @@ compare the two models only on the sampled wallets, and equal each other elsewhe
 
 ### The reproduction's power (R-053 (1); filled by the seeds 3 to 12 probe, before the real run)
 
-Measured 2026-11-14 by the seeds 3 to 12 probe, run once on the synthetic market (NR-F-16): the real-frame path reproduces the rehearsal by R-053's rule (P1 10 of 10, P2 planted mean S̄ +0.020, A1 0 of 10, A2 absent −0.026, G 1: the guard stands). **The power is 4 of 10:** of the 10 planted seeds, R-051's reading as amended (without the 80-launch floor, the count item 7 reads) gives 1 "adds something", 3 "weak", 6 "adds nothing"; of the 10 absent, 0, 1 and 9. With the floor, 9 planted and 8 absent seeds are "undecided" (power 1). 4 planted seeds have `LSD_holder_own` above its sd. So 4 is under item 7's 5: **a real "adds nothing" does not close patience by itself; it is reported with this power beside it and goes to Ghost.** "Adds something" is read as written. The probe's seeds score 63 to 87 launches (the real run 232) and a median of 5 past positions (the real uncapped 7), so the real sample is larger than the one this power was measured on.
+Measured 2026-11-14 by the seeds 3 to 12 probe, run once on the synthetic market (NR-F-16): the real-frame path reproduces the rehearsal by R-053's rule (P1 10 of 10, P2 planted mean S̄ +0.020, A1 0 of 10, A2 absent −0.026, G 1: the guard stands). **The power is 4 of 10:** of the 10 planted seeds, R-051's reading as amended (without the 80-launch floor, the count item 7 reads) gives 1 "adds something", 3 "weak", 6 "adds nothing"; of the 10 absent, 0, 1 and 9. With the floor, 9 planted and 8 absent seeds are "undecided" (power 1). 4 planted seeds have `LSD_holder_own` above its sd. So 4 is under item 7's 5: **a real "adds nothing" does not close patience by itself; it is reported with this power beside it and goes to Ghost.** "Adds something" is read as written. The probe's seeds score 63 to 87 launches (the real run 232) and a median of 5 past positions (the real uncapped 7), so the real sample is larger than the one this power was measured on. **Corrected 2026-11-16 (R-057 (2)):** the real uncapped 7 was a scratch count of 2026-11-13 with no command behind it; the rule as built gives 20 (quartiles 9 and 27), so the gap is synthetic 5 against real 20; the warm-up (24 days) and this power (4 of 10) stand, and the probe is not rerun.
 
 ### The real inputs, assembled dry (2026-11-16, J-122; counts only, no run)
 
@@ -375,6 +375,13 @@ counts above except the uncapped median: **R-053 (4) chose the synthetic warm-up
 7, and the rule as built gives 20** (20 on the first 10 holder windows too; 16 closed positions); the 7 is not
 reproduced, and whether the warm-up stands is the ruling tier's. Refused, as R-052 (B) 11 asks: no
 `launches_labelled.parquet`; the series does not cover the launches (to 1786818069, the launches to 1794427433).
+
+**Amended 2026-11-16 (R-057 (1)), the sample's capped counts:** the address `BwWK17cb…` (NR-F-20) is labelled
+`contract` and is no wallet-entry: `t08_real.entries` leaves out its 290 entries, all capped, counted
+`labelled_address`. The dry assembly then gives 9,216 wallet-entries on 623 launches: capped **6,997, 6,932 scored on
+561 launches** (5,629 wallets, median 43); uncapped unchanged, 2,219, 1,796 scored on 232 launches (median 20). Its
+swaps stay in `swaps`: 71,539 of 698,642 (0.102), the latest at age 69,263 s; that share and age are reported
+beside T-08's and T-07's numbers.
 
 ## T-07: do the aggregate features add to crypto momentum on the top and bottom targets? (10.5; written 2026-11-14, before any aggregate feature exists or runs)
 

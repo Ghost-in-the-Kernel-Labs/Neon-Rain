@@ -178,3 +178,17 @@ def test_fetch_windows_downloads_a_whole_window_by_hash(tmp_path: Path) -> None:
     assert labelpass.fetch_windows(bucket, "acct", index, target) == [3]
     assert labelpass.read_windows(target).launches.height == 5
     assert labelpass.fetch_windows(bucket, "acct", index, target) == []
+
+
+def test_read_windows_labels_a_minted_address_other_than_the_curve_contract(tmp_path: Path) -> None:
+    # R-057 (1): stored windows are labelled on reading (the R2 files are not rewritten); the curve's mint is not
+    frames = made()
+    plain = {name: getattr(frames, name) for name in launchfetch.SCHEMAS}
+    plain["transfers"] = frame([move(JUNE_START, 1, None, "VB", 1e9, launch="B"),
+                                move(JUNE_START, 2, None, "VAULT", 1e9, launch="B"),
+                                move(JUNE_START + 20, 1, None, "VAULT", 1e9, launch="E")],
+                               launchfetch.SCHEMAS["transfers"])
+    plain["labels"] = frame([("solana", "VB", "pool")], launchfetch.SCHEMAS["labels"])
+    launchfetch.write_window(launchfetch.window_folder(tmp_path, 2), launchfetch.Window(plain, {"launches_found": 5}))
+    read = labelpass.read_windows(tmp_path)
+    assert read.labels.rows() == [("solana", "VB", "pool"), ("solana", "VAULT", "contract")]
