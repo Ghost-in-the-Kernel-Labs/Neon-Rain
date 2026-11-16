@@ -44,7 +44,25 @@ def test_entries_are_the_holder_windows_sampled_wallets_in_the_market() -> None:
                                             wallet(8, SAMPLED[2], "L9", CREATED + 40)]), swaps())
     assert found.rows() == [("sol", "L1", SAMPLED[0], False, CREATED + 10 - 1000),
                             ("sol", "L1", SAMPLED[1], True, CREATED + 20 - 1000)]
-    assert left == {"launch_not_in_market": 1}
+    assert left == {"launch_not_in_market": 1, "labelled_address": 0}
+
+
+def test_a_labelled_address_is_left_out_and_counted_never_refused() -> None:
+    # R-057 (1): the `contract` (NR-F-20's "vault") is no wallet-entry; counted labelled_address
+    found, left = t08_real.entries(wallets([wallet(0, SAMPLED[0], "L1", CREATED + 10),
+                                            wallet(4, SAMPLED[1], "L1", CREATED + 20, capped=True)]), swaps(),
+                                   labelled=frozenset({SAMPLED[1]}))
+    assert found["holder_id"].to_list() == [SAMPLED[0]]
+    assert left == {"launch_not_in_market": 0, "labelled_address": 1}
+
+
+def test_the_contract_swaps_share_and_latest_age_are_reported() -> None:
+    # R-057 (1) item 5: its swaps stay in swaps; their share and the latest age of one (time - created) are said
+    marked = pl.DataFrame([("sol", SAMPLED[0], "contract"), ("sol", "L1-curve", "pool")], schema=LABELS, orient="row")
+    assert t08_real.contract_swaps(swaps(), marked, frames().launches) == {
+        "swaps": 2, "of": 4, "share": 0.5, "latest_age": 30}
+    assert t08_real.contract_swaps(swaps(), pl.DataFrame(schema=LABELS), frames().launches) == {
+        "swaps": 0, "of": 4, "share": 0.0, "latest_age": None}
 
 
 def test_an_entry_outside_a_holder_window_or_the_subsample_or_misaligned_is_refused() -> None:

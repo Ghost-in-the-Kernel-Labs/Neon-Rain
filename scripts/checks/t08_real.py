@@ -10,7 +10,8 @@ only with `--run` and a trials path (R-052 (C) 8: the real file is written once)
   last `observed_until` plus the pass's `QUOTE_SLACK`), it refuses (NotReady): T-08 runs only after the series and
   the labelling pass are complete (R-052 (B) 11).
 - The entries (R-045 (b) as amended): every fetched wallet of a holder window (`day_index % 4 == 0`) whose launch
-  is in the market, with `capped` and `history_from` as fetched. A wallet from another window, outside the hashed
+  is in the market and whose address is not labelled (R-057 (1): the `contract` is left out, counted
+  `labelled_address`, never refused), with `capped` and `history_from` as fetched. A wallet from another window, outside the hashed
   subsample, or whose `first_buy_time` is not the second of its first buy in the market's swaps is refused
   (ValueError: misaligned frames); a wallet whose launch the market left out is counted, not kept.
 - The history: each entry's own trades (`wallet_trades` rows of its `entry_launch_id`) from its `history_from` on,
@@ -69,29 +70,50 @@ def read_histories(folder: Path) -> Histories:
     return Histories(pl.concat(wallets), pl.concat(trades))
 
 
-def entries(wallets: pl.DataFrame, swaps: pl.DataFrame) -> tuple[pl.DataFrame, dict[str, int]]:
-    """The wallet-entries (ENTRY's columns) of the fetched wallets whose launch has swaps in `swaps`, in the
-    wallets' order, and the count of those left out; refusals as the module docstring says."""
+def entries(wallets: pl.DataFrame, swaps: pl.DataFrame,
+            labelled: frozenset[str] = frozenset()) -> tuple[pl.DataFrame, dict[str, int]]:
+    """The wallet-entries (ENTRY's columns) of the fetched wallets whose launch has swaps in `swaps` and whose
+    address is not in `labelled` (R-057 (1): a labelled address is no holder, TKH-04), in the wallets' order, and the
+    counts of those left out; refusals as the module docstring says."""
     holder_days = set(windows().filter(pl.col("holder_window"))["day_index"].to_list())
     chain_of = dict(swaps.select("launch_id", "chain").unique().iter_rows())
     firsts = first_buys(swaps)
-    rows, left = [], 0
+    rows, left = [], {"launch_not_in_market": 0, "labelled_address": 0}
     for day, who, launch, first_time, start, capped in wallets.select(
             "day_index", "wallet", "launch_id", "first_buy_time", "history_from", "capped").iter_rows():
         if day not in holder_days:
             raise ValueError(f"T-08: window {day} is not a holder window (R-045 (b): day_index % 4 == 0)")
         if not holder_sampled(who):
             raise ValueError(f"T-08: {who} (window {day}) is not in the hashed subsample of holders (R-045 (b))")
+        if who in labelled:
+            left["labelled_address"] += 1
+            continue
         chain = chain_of.get(launch)
         if chain is None:
-            left += 1
+            left["launch_not_in_market"] += 1
             continue
         first = firsts.get((chain, launch, who))
         if first is None or first[0] != first_time:
             raise ValueError(f"T-08: {who} in {launch}: its first buy in the market is {first}, the history was "
                              f"fetched before {first_time}")
         rows.append((chain, launch, who, capped, start))
-    return pl.DataFrame(rows, schema=ENTRY, orient="row"), {"launch_not_in_market": left}
+    return pl.DataFrame(rows, schema=ENTRY, orient="row"), left
+
+
+def addresses(labels: pl.DataFrame) -> frozenset[str]:
+    """The labelled addresses, any class."""
+    return frozenset(labels["address"].to_list())
+
+
+def contract_swaps(swaps: pl.DataFrame, labels: pl.DataFrame, launches: pl.DataFrame) -> dict:
+    """R-057 (1) item 5: the swaps whose holder is labelled `contract` (kept in `swaps`: real prints), their share of
+    all swaps, and the latest age of one (its time minus its launch's `created`; None when there is none)."""
+    contracts = labels.filter(pl.col("class") == "contract").select("chain", pl.col("address").alias("holder_id"))
+    mine = swaps.join(contracts, on=["chain", "holder_id"]).join(launches.select("chain", "launch_id", "created"),
+                                                                  on=["chain", "launch_id"])
+    ages = mine["time"] - mine["created"]
+    return {"swaps": mine.height, "of": swaps.height, "share": mine.height / swaps.height if swaps.height else 0.0,
+            "latest_age": int(ages.max()) if mine.height else None}  # type: ignore[arg-type]
 
 
 def history(trades: pl.DataFrame, found: pl.DataFrame, swaps: pl.DataFrame) -> pl.DataFrame:
@@ -144,7 +166,7 @@ def real_inputs(frames: labelpass.Frames, held: Histories, labelled: pl.DataFram
                 manifest: dict[str, str]) -> Inputs:
     """What T-08's real run reads: the market, the entries in it and their histories."""
     built = market(frames, labelled, quote)
-    found, _ = entries(held.wallets, built.swaps)
+    found, _ = entries(held.wallets, built.swaps, addresses(built.labels))
     return Inputs(built, found, history(held.trades, found, built.swaps), manifest)
 
 
@@ -183,15 +205,17 @@ def assemble(windows_dir: Path, histories_dir: Path, quote_path: Path, labels_pa
     frames, held = labelpass.read_windows(windows_dir), read_histories(histories_dir)
     quote = labelpass.read_quote(quote_path) if quote_path.exists() else pl.DataFrame(schema=QUOTE_USD)
     labelled = pl.read_parquet(labels_path) if labels_path is not None and labels_path.exists() else None
-    found, left = entries(held.wallets, frames.swaps)
+    found, left = entries(held.wallets, frames.swaps, addresses(frames.labels))
     report = {"windows": len(frames.counts), "history_windows": int(held.wallets["day_index"].n_unique()),
               "all_launches": frames.launches.height, "left_out": left,
+              "contract_swaps": contract_swaps(frames.swaps, frames.labels, frames.launches),
               "before_labels": summary(found, history(held.trades, found, frames.swaps), frames.swaps),
               "refused": readiness(frames, labelled, quote)}
     if report["refused"]:
         return report, None
     inputs = real_inputs(frames, held, labelled, quote, manifest)
     report["market"] = summary(inputs.entries, inputs.history, inputs.market.swaps)
+    report["market_contract_swaps"] = contract_swaps(inputs.market.swaps, inputs.market.labels, inputs.market.launches)
     return report, inputs
 
 
