@@ -1618,6 +1618,30 @@ it is `in force`.
   Why: the batches carry the place of a log but not its transaction, so the only structural reading left is the
   block; the token cannot be bought before its create, so the block reading misses no create buyer and can only add
   a same-block buyer, which the second count bounds.
+- **Amended, 2026-11-16 (the ruling tier, the same day; answers J-133, which found the stored history rows carry no
+  logs; recorded before the decoder is built; the text above stands as written):**
+  1. **Option (a), narrowed. The decoder is built.** A trade is the wallet's mint (buy) or burn (sell) in a
+     successful transaction sent to the launchpad or with an internal call to it; `venue_kind` `curve`. No refetch
+     ((b) not ordered); (c), ruling the decoder out, stays Ghost's.
+  2. **The quote is not part of the required shape:** `HISTORY` and `past_positions` read token, time, height,
+     index, side and amount only. `quote_amount` is kept as a null column. The fee ratio is not used (96 buys miss
+     it; it would pass an estimate off as the event's word).
+  3. **Unmarked legs are not trades:** the 7,491 mints, 6,043 burns and 12,056 PoolManager legs are left out (the
+     rows cannot show the token is the launchpad's), each group counted and recorded with the decoder's run. The
+     difference from Solana stated: a position closed in the pool reads as censored.
+  4. **The census match proves the marked reading's precision** on census tokens inside their spans (31,661 match,
+     0 differ); not recall, nothing on tokens outside the census. The builder adds one count: unmarked legs whose
+     key matches a census swap (routed curve trades missed).
+  5. **Scored rows bracketed.** A missed buy can only remove a past position, so (5)(v) runs twice, no model: the
+     lower reading is item 1; the upper adds every unmarked mint and burn and every PoolManager leg as a trade. Both
+     under 80: "undecided" recorded, 10.8 step 7 closes. Both at or over 80, or straddling: returns to the ruling
+     tier.
+  6. **A fetch is not worth it now;** considered only if item 5 straddles 80, and then it goes to Ghost.
+  (5)(v) can run once the decoder is built on fixtures, tested and mutated, as item 5 says. Left unchecked by the
+  ruling tier, for the builder: that the committed count command has no rule under which a missed trade could raise
+  the scored-row count; any such rule returns here.
+  Why: T-08 reads no quote, the marked reading is exact where it can be checked, and the bracket decides the floor
+  without logs.
 - **Held by:** `neonrain/chain/labels.py` (`unpaired_mints`) and `test/test_chain_labels.py`;
   `scripts/checks/labelpass.py` (`read_batches`), `scripts/chain/label.py` (`--chain avalanche`),
   `test/test_label_avalanche.py`; TODO.md 10.8 step 7. As built (J-129): the frames carry no transaction hash, so
@@ -1625,9 +1649,14 @@ it is `in force`.
   migration block second); on the 8 stored batches the catch is 0. The amendment's item 2:
   `scripts/checks/labelpass.py` (`create_block_buyers`, `buyers_by_chain`, `create_block_counts`, the
   `create_block` key of `month_counts.json`) and `test/test_create_block.py`; on the 8 stored batches (617 launches)
-  90 have a create-block buy and 0 more than one create-block buyer (J-130).
+  90 have a create-block buy and 0 more than one create-block buyer (J-130). The second amendment:
+  `neonrain/chain/arena_history.py` and `test/test_chain_arena_history.py`; the builder's check of its unchecked
+  point: `t08_real.summary` scores an entry with at least `MIN_PAST` past positions, and `past_positions` opens one
+  per other token at its first buy (a sell never adds or removes one), so a missed trade can only lower or keep the
+  count; nothing else in the count reads the history (J-134).
 - **Source:** Claude Fable (the ruling tier), 2026-11-16, under Ghost's delegation (R-052's); Ghost may overrule any
-  of these rulings (J-129). The amendment: the ruling tier, 2026-11-16, under the same delegation (J-130).
+  of these rulings (J-129). The amendment: the ruling tier, 2026-11-16, under the same delegation (J-130). The
+  second amendment: the ruling tier, 2026-11-16, under the same delegation (J-133, J-134).
 - **Status:** in force
 - **See also:** R-049, R-051, R-056, R-057, NR-F-21
 - **subject:** data

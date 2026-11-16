@@ -141,8 +141,13 @@ chain, no trial, model or score on its frames before T-08's criterion line on So
     recorded with the pass; dead and alive counts, and `create_block`'s two counts, as a dated amendment to NR-F-21,
     rugs on Avalanche stated "insider set by create block"; the manifest rows.
     A stop in `rugs.in_place_order` (a raw time stepping back, J-132) goes to the ruling tier.
-  - [ ] (iv) The decoder (R-058 (4)): history rows to the wallet's trades, pure, offline, in `neonrain/chain`, fixtures
+  - [x] (iv) The decoder (R-058 (4)): history rows to the wallet's trades, pure, offline, in `neonrain/chain`, fixtures
     and mutation; no refetch; a stored row lacking what a trade needs returns to the ruling tier. Ghost may rule it out.
+    The rows carry no logs (J-133); built as R-058's second amendment reads it: `arena_history.decode`, a trade the
+    wallet's mint or burn in a successful transaction sent to the launchpad or with an internal call to it, quote
+    null, unmarked legs counted (`test/test_chain_arena_history.py`, mutated; J-134). On the local histories: 62,092
+    trades (39,529 buys, 22,563 sells); left out 7,491 unmarked mints, 6,881 unmarked burns (446 at a census swap's
+    key), 12,056 PoolManager legs. (v) reads twice, the bracket of the amendment's item 5.
   - [ ] (v) The scored-row count by the committed command, no model, as a further amendment (R-058 (3): the floors
     read on scored rows). Under 80 launches, or a group with no cell at 10: "undecided" recorded and step 7 closes.
 Check: the census's counts in `docs/FINDINGS.md` (launches, dead, alive, migrated, liquidity removals, missing ids),

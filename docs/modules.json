@@ -172,7 +172,9 @@
     "neonrain.chain.evm.disagreements",
     "neonrain.chain.arena.decode_launchpad",
     "neonrain.chain.arena.extract_launch",
-    "neonrain.chain.arena_pool.pool_swaps"
+    "neonrain.chain.arena_pool.pool_swaps",
+    "neonrain.chain.arena_history.decode",
+    "neonrain.chain.arena_history.decode_all"
    ]
   },
   "tokenharness": {
