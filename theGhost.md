@@ -1381,3 +1381,25 @@ it is `in force`.
 - **Status:** in force
 - **See also:** R-014, R-040, R-041, R-051, R-052, R-053
 - **subject:** method
+
+### R-055: The EVM chains one at a time: Avalanche's C-Chain first, then Ethereum
+- **Decision:** The EVM chains are taken one at a time, Avalanche's C-Chain first and then Ethereum. This amends
+  R-041's amendment ("one EVM adapter (Ethereum and Avalanche's C-Chain together) follows T-08's answer") as far as
+  Ghost's words go:
+  - **Changed:** the order (Avalanche, then Ethereum, not both together); and Avalanche's plan and its measurements
+    start now, before T-08's real run (`docs/ROADMAP.md` §6, "Avalanche's C-Chain"; NR-F-18).
+  - **Not changed:** the data layer, the harness and the actor model stay chain-neutral (TKH-03's frames, every
+    record carrying its chain); the EVM adapter stays one adapter, written for Avalanche and reused by Ethereum
+    (only its routes and launchpad reader differ); T-08 runs on Solana first (R-047); free routes first (R-043).
+  - **Not decided here** (Ghost's words leave it open; it goes to the ruling tier): whether building and running
+    Avalanche's extractor waits for T-08's answer, and Avalanche's universe rule (NR-F-18: the launchpad made
+    about 600 launches in R-045's six months, so R-045's one window a day would take almost none).
+- **Why:** Ghost, 2026-11-15, after hearing which chains have free routes (NR-F-14: Avalanche's public RPC and Data
+  API answer history with no key; Ethereum's public RPC does not): "Avalanche should go first I think. then eth."
+  and "try to develop as much as we can without user input".
+- **Held by:** docs/ROADMAP.md (§1's chains line, §3.7, 8.1, §6 "Avalanche's C-Chain"); docs/ACCESS-ROUTES.md §8;
+  docs/FINDINGS.md NR-F-18.
+- **Source:** Ghost, 2026-11-15, in chat (J-118).
+- **Status:** in force
+- **See also:** R-041, R-043, R-045, R-047, R-050
+- **subject:** data

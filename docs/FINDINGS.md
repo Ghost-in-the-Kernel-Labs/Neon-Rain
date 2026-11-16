@@ -22,6 +22,7 @@ depends on it is reported (P-03), and every row of `docs/RESULTS.md` cites the f
 | NR-F-15 | The sampled universe's first half, measured 2026-11-13 (TODO 10.1; provisional: the even-day windows only, priced to 2026-07-27 where the SOL/USD series then stopped, R-050). 92 windows: 2,279 launches found (about 25 a 64 s window, rising from 227 in May to 562 in October), 2,267 kept; 12 (0.5%) left out because they migrated to a pool in their creation second (TKH-03 wants the pool after the curve), and they are hot launches: one of them alone made 18,867 of May's 19,465 skipped pool events, so the exclusion leans against the fastest tops and is stated with every result. Of the 663 priced launches (May, June, most of July), 659 are dead at age 7 days and 4 alive (0.6%); rugged 0 by construction (R-049 (a)); rugs (R-049 (c)): 22 collapses and 23 insider dumps (5.5%), 15 of the 45 with the insider flag. On the design slice (the first 30 days) collapse fires on 2.4% and insider dump on 3.2% of priced launches, inside R-049 (e)'s 1% to 50%: the thresholds stand. No launch was quoted in another pump coin. The fetch cost about 15,100 requests and 810,000 transactions (about 81,000 credits) in 94 minutes. | the labelling pass (`scripts/chain/label.py`) over the stored windows (index sha256 ae540b068e216394cabf30e5490d7ebc40d7339ed83b2db0245c59c16c8f747e), J-103 | 10.1's Check (with the odd half and the whole quote series), T-08, every token result |
 | NR-F-16 | T-08's reproduction probe (R-053 as amended twice; seeds 3 to 12, planted π = 0.5 and absent, run once 2026-11-14, before any real run) **passes its rule**: P1 holds (L̄ > 0 on 10 of 10 planted seeds), P2 (planted mean of S̄ +0.020 over 10 seeds), A1 (0 of 10 absent seeds with S̄ > its sd), A2 (absent mean −0.026 over 10 seeds, below the planted), G (1 absent seed with L̄ > 0 and > its sd: the guard stands); no seed undefined. **Its power is low:** without R-051's 80-launch floor (the count item 7 reads, R-053's second amendment) the planted arm reads 1 "adds something", 3 "weak", 6 "adds nothing", so 4 of 10 planted seeds, under item 7's 5; with the floor 9 of 10 are "undecided" (power 1). The absent arm reads 0, 1, 9 without the floor (8 undecided with it). 4 planted seeds have L̄ > its sd. So a real "adds nothing" does not close patience by itself: it is reported with this power and goes to Ghost. A seed scores 63 to 87 launches against the real 232, and the synthetic median of past positions is 5 against the real uncapped 7 (R-053 amended, item 3): the real sample is larger and its histories longer, so this power is the synthetic market's, not the real run's. Table below. | `scripts/t08.py probe` (scratch trials path and JSON, not committed), `scripts/checks/t08_probe.py`, J-110 | T-08's reading (RESULTS.md "T-08", its power), R-051, R-053, NR-F-13 |
 | NR-F-17 | T-07's power probe (R-054 as amended twice; seeds 3 to 12, run once 2026-11-14, before any real run) **passes its rule on both targets**: no absent seed has S̄ > its sd on either (0 of 10, at most 2), and the planted mean of S̄ is above the absent (top +0.005 against −0.027, bottom +0.034 against −0.019, each over 10 seeds); no seed undefined. **Its power differs by target.** Without the 80-launch floor the planted top arm reads 0 "adds something", 0 "weak", 10 "adds nothing" (power 0 of 10), the planted bottom arm 5, 0, 5 (power 5 of 10); absent 0, 0, 10 on both. So a real "adds nothing" on the top closes nothing by itself and goes to Ghost with power 0; on the bottom the bar of 5 is met. The power is the synthetic market's at a per-cell floor of 2 launches (R-054 amended, 1), against about 120 launches a cell on the real universe: not the real run's. The null sits below 0 on this setup (absent S̄ −0.027 top, −0.019 bottom; the calibration's large-sd rungs −0.01 to −0.015), so θ = 0.02 is read against a null slightly below 0. The real-synthetic-features arm (S̄ +0.12 to +0.24 top, +0.30 to +0.50 bottom) is **by the synthetic market's construction** (after the planted top, new money is 0 on about 0.97 of cells and y_top 1 on about 0.97), never evidence that aggregates work: the synthetic market answers T-07's power only. Table below. | `scripts/t07.py probe` (scratch trials path and JSON, not committed), `scripts/checks/t07_probe.py` (sds frozen at b5d476b), J-115, J-116 | T-07's reading (RESULTS.md "T-07", its power), R-054, NR-F-16 |
+| NR-F-18 | Avalanche's C-Chain from a session, measured 2026-11-15/16 with no key (R-055): pump.fun's analogue is one bonding-curve launchpad, `0x8315f1eb449dd4b779495c3a0b05e5d194446c6e` (a proxy, deployed 2025-05-05; its shape matches Arena Launch's published description, its name is not read from chain), and it is small now: by its sequential token ids about 570 launches a day in 2025-05 to 2025-10, 10 a day from then to 2026-05, then 5.1, 3.7 and 1.6 a day; about 600 in R-045's six months (2026-05-06 to 2026-11-04) against pump.fun's 45,000 a day, and about 1.4% migrate (4 in 2026-07-12 to 2026-11-15). Two chain-wide censuses of new Ownable tokens (6 h each, 2026-05 and 2026-08) found no other launchpad (the busiest owner was an account cloning spam tokens), and Token Mill's `0x501ee2d4…` had 100 transactions in 16 months. The curve mints the token on a buy and burns it on a sell (no curve balance); at about 503 AVAX it migrates to a Uniswap V4 WAVAX pool (fee 0.3%) and renounces the token. Both free routes serve full history (the RPC to 2021, the Data API to 2020-12) and agree exactly; the RPC's `eth_getLogs` is capped at 100 blocks (about 106 s) and answered 8% of requests at 2 a second with Cloudflare's 429. AVAX's USD price is read directly from Uniswap v3's WAVAX/USDC 0.05% pool's Swap events (9.29 on 2026-05-05, 7.30 on 2026-11-15). So Avalanche's universe is a census, not a sample (R-045's one window a day would take almost none), and its whole six months is about 150,000 requests (about 21 hours at 2 a second). Tables below. | curl-equivalent Python from the session (scratch scripts; raw responses in `/home/user/nr-data/avax/`, outside git), J-118 | R-055, ROADMAP §6 "Avalanche's C-Chain", ACCESS-ROUTES §8, the EVM adapter |
 
 ## NR-F-03 to NR-F-08: WIKI membership, 2026-10-24 (TODO 2.1 b)
 
@@ -375,3 +376,99 @@ planted trait (mean S̄ 0.0195 on calibration, 0.005 here) never clears its grou
 over five 2-launch-floor groups is larger than a 0.02 effect, as T-08's was (NR-F-16). The bottom, calibrated nearer the
 aim, reads at 5 of 10. The power is the synthetic market's, at 75 to 97 scored launches and 2-launch cells, against
 about 120 launches a cell on the real universe; it is not the real run's, and nothing was tuned on seeds 3 to 12.
+
+## NR-F-18: Avalanche's C-Chain, its launchpad, one launch and the routes, 2026-11-15/16 (R-055)
+
+Read from the session with no key, at most 2 requests a second: Avalanche's public RPC
+(`https://api.avax.network/ext/bc/C/rpc`, chain id 43114) and the Avalanche Data API
+(`https://glacier-api.avax.network`, unauthenticated), 862 requests from 2026-11-15 23:53 to 2026-11-16 00:08 UTC
+(head block 100,430,779). Raw responses are in `/home/user/nr-data/avax/raw/`, outside git; every address and
+number below is from one of them.
+
+**Finding the launchpad.** Candidates were taken from chain data, then checked: (1) the new tokens of two 6-hour
+windows (20,000 blocks each from blocks 86,480,000 (2026-05-27) and 92,410,779 (2026-08-09)), by the address each
+new token's `OwnershipTransferred(0, owner)` names: 74 and 20 new tokens; the busiest owner, `0x7ae58cd5…` (64 in
+May), is an account with no code calling `createClone` and `airdrop` (spam clones, no curve); the others own 1 to
+3 each; `0x8315f1eb…` owns 1 in May. (2) The most active contracts of the last 1,000 blocks: DEX pairs, no
+launchpad. (3) Two named from the web, checked on chain: `0x8315f1eb449dd4b779495c3a0b05e5d194446c6e` (from memory
+as Arena's launch contract) is a bonding-curve launchpad (below); `0x501ee2d4aa611c906f785e10cc868e145183fce4`
+(LFJ's Token Mill, per a third-party dashboard) had 100 transactions from 2025-06-13 to 2026-10-12. So the C-Chain
+has one live pump.fun analogue, `0x8315f1eb…`, an EIP-1967 proxy (implementation `0x820d685ed07eb8651c56d9da69641626c8cdad83`)
+deployed 2025-05-05 09:18 UTC (block 61,473,123) by `0x74917a7960a010862335d92b3ced199d779acfed`. Its shape (a
+bonding curve, then an AMM pool against AVAX) matches Arena Launch's published description; that name is not read
+from chain. A launchpad that writes no `OwnershipTransferred` would be missed by (1); none showed in (2).
+
+**Launches a day.** Each launch has a token id in the create event, read at six creates:
+
+| Create (UTC) | Token id | Launches a day since the row before |
+| --- | --- | --- |
+| 2025-05-22 08:34 | 26,327 | (about 1,550 a day from the deployment, if ids started at 0) |
+| 2025-10-16 22:43 | 110,794 | 572 |
+| 2026-05-05 18:03 | 112,883 | 10.4 |
+| 2026-07-12 05:03 | 113,227 | 5.1 |
+| 2026-08-18 21:36 | 113,366 | 3.7 |
+| 2026-11-15 17:00 | 113,505 | 1.6 |
+
+So R-045's six months (2026-05-06 to 2026-11-04) hold about 600 launches (ids 112,884 to about 113,488), if every id
+is one launch (the three ids read in the 2026 rows are consistent with it; gaps were not checked). The launchpad's
+own transactions (Data API, 6,000 rows, 2026-07-12 to 2026-11-15): 1,528 in July (from the 12th), 1,793, 1,883, 594
+and 202 (November to the 15th); 4 of them move WAVAX out, the migrations, so about 4 of about 280 launches (1.4%).
+
+**How a launch shows in logs.** The create (methods `0xa9b3f3e5` and `0x30f51a46`) deploys the token, whose first
+log is `OwnershipTransferred(0, 0x8315…)`, and the launchpad logs `0x9d75ceea…` (12 words: the token id, two curve
+parameters 232,210,432,401 and 901 the same in every create read, the creator, the token, and 10^28, a cap of 10
+billion tokens of 18 decimals). No token exists at the create: a **buy** (`0x9fce6295`, AVAX sent as value) mints the
+tokens to the buyer (`Transfer` from 0x0) and the launchpad logs `0xeb68657f…` (8 words: the caller, the token id,
+the tokens in whole units, the AVAX in wei, then four words not read); a **sell** (`sell(uint256,uint256)`) burns them
+(`Transfer` to 0x0) and logs `0x7c4bd1ad…`. The curve never holds the token and its AVAX is the launchpad's native
+balance, so the curve's price is in the launchpad's events only; the event's caller may be a router or a smart
+account, so the holder is the token transfer's own party. A fee goes to `0x0ab4def8…` through `0x98ddcaec…`
+(`0x3d0ce9bf…`). Every token transfer is logged twice, as `Transfer` and as a second event `0xb8b26cb1…` with the
+same topics and value. **Migration** comes in the buy that fills the curve: the launchpad mints 2.45 billion tokens
+to itself and 250 million to `0x568289b3f3ba28042c5fc527b31cd37fa138e131`, wraps 503.14 AVAX, initializes a Uniswap V4
+pool on the PoolManager `0x06380c0e0912312b5150364b9dc4542ba0dbbc85` (WAVAX and the token, fee 3000, tick spacing 200,
+hook `0xe32a5d788c568fc5a671255d17b618e70552e044`), adds the liquidity through the PositionManager
+`0xb74b1f14d2754acfcbbe1a221023a5cf50ab8acd` (its NFT minted to `0xf04b01e471cd32fdec2a638f89d9d29d9ac84542`),
+renounces the token's ownership, and logs `0xdcc4fdba…` (token id, tokens, AVAX). Pool trades are the PoolManager's
+`Swap` (`0x40e9cecb…`), filterable by the pool id (topic 1); its amounts are the swapper's and give the price directly.
+
+**One launch measured as NR-F-12 measured one.** Two launches, each over its first 7 days (R-045 (c)'s *A*), through
+the Data API's token transfers:
+
+| | Migrated: LIKE, id 113,417, `0x614ed0c4ad48d3c38d0e401c728eafa20ac3ee31` | Dead: id 113,366, `0x5655f7c64c490ee6a946a991a7781cc4fd6afb1a` |
+| --- | --- | --- |
+| Created | first trade 2026-09-20 20:15:31 | 2026-08-18 21:36:43, first trade 13 s later |
+| Migration | 2026-09-20 20:53:13 (block 95,778,714), 2,262 s after the first trade; pool id `0x196e1f84…a743160` | none |
+| Transfers, transactions (7 days) | 2,858, 782 (2,944 to 2026-11-13) | 138, 138 (the last 2026-08-24 01:13) |
+| Curve buys (mints), buyers | 132, 22 (plus the reserve's mint at migration) | 111, 13 |
+| Curve sells (burns), sellers | 24, 9 | 25, 11 |
+| Pool | 1,312 transfers to or from the PoolManager; 642 token transfers and 48 swaps in the 100 blocks after migration | none |
+| Holders at 7 days (positive balance) | 556 of 751 addresses | 6 of 14 |
+| Supply at 7 days | 10 billion (2.45 billion pooled, 250 million reserved) | 196 million |
+
+No balance went negative in either (the transfers are complete). One pool swap read: 9.9 AVAX for 49,229,767 tokens,
+2.01e-7 AVAX a token, against the swap's post-trade sqrtPrice of 2.045e-7. Failed transactions are not in either
+route's transfers (NR-F-12's 74% failed on Solana is not counted here).
+
+**The routes, as served.**
+
+| | Public RPC | Data API (unauthenticated) |
+| --- | --- | --- |
+| History | `eth_getLogs` answered at every depth tried: block 1,000,000 (2021-04-07), and 4, 8, 16, 30 and 60 million blocks back (to 2024-01) | WAVAX's first transaction (2020-12-11, block 820); the launchpad's transactions to 2025-05; `startBlock`/`endBlock` filters work |
+| Range | 100 blocks a `eth_getLogs` (about 106 s; 10,000 blocks took 10,587 s): "block range too large: total block range in this request exceeds the maximum of 100 blocks" (JSON-RPC -32602), at every depth, with or without an address | pages of 100 (address transactions, token transfers) |
+| Rate | 61 of 756 requests (8%) HTTP 429 at about 1.8 a second, Cloudflare "error code: 1015", `Retry-After: 60`; every one served on a retry 1 to 2 s later; 39 of the 61 in one 200-request `eth_getLogs` loop | 106 of 106 HTTP 200 at about 1.8 a second; each response carries `x-execution-weight: 20` and no rate-limit header; no limit reached (documented: 6,000 units a minute, 1,200,000 a day, so 300 and 60,000 requests at weight 20, not tested) |
+| Agreement | the token's `Transfer` logs in four 100-block windows: 3, 642, 136, 80 | the same four windows: 3, 642, 136, 80 |
+
+**AVAX's USD price.** Uniswap v3's WAVAX/USDC pool `0xfae3f424a0a47706811521e3ee268f00cfb5c45e` (token0 WAVAX, token1
+USDC `0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e` with 6 decimals, fee 500): 7 swaps in the 100 blocks from 2026-05-05
+06:19 UTC at |ΔUSDC| / |ΔWAVAX| 9.2826 to 9.2869, and 17 from 2026-11-15 23:49 at 7.2987 to 7.3009; the swap's own
+sqrtPrice gives the same price within 0.05% (it is the price after the trade). So the Swap event gives the price
+directly, as amounts, with no transaction read (R-050 needed the pool's token balances); the Data API showed WAVAX at
+7.29 USD the same evening.
+
+**Reading.** Avalanche is free to read whole: every launch of the six months is a few hundred, so the universe is a
+census, and R-045 (a)'s one 64 s window a day (about 0.0001 of a day's launches here) cannot be mirrored as written; a
+rule for it is the ruling tier's (ROADMAP §6, "Avalanche's C-Chain"). The C-Chain's launches are about 1/30,000 of
+pump.fun's and migrate about half as often (1.4% against 3%); the 2025 boom (about 570 a day) is outside R-043's
+six months. The pool's LP NFT went to `0xf04b01e4…`, not to a burn address; whether liquidity can be pulled, which
+decides R-049 (a)'s "rugged 0 by construction" here, is not read.

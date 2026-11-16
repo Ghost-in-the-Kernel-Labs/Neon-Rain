@@ -117,7 +117,8 @@ provider's own page, "[M]" = from my memory, not verified.
 ### EVM
 - BigQuery [V]: Ethereum Mainnet, Avalanche, Base, Arbitrum, Optimism, Polygon in Blockchain Analytics (Preview).
   "customers are not charged for storage of the data, only for querying" and first 1 TB of queries per month free.
-  Whether Avalanche C-Chain logs and balances are complete: not checked.
+  Whether Avalanche C-Chain logs and balances are complete in BigQuery: not checked (Avalanche's own free routes
+  serve whole history, §8).
 - Avalanche Data API [V]: free-tier CU limits per minute/day: Unauthenticated 6,000/1,200,000; Free 8,000/2,000,000;
   Base 10,000/3,750,000; Growth 14,000/11,200,000; Pro 20,000/25,000,000; shared across Data API and Webhooks.
   Includes endpoints such as tokens/{address}/transfers and addresses/{address}/transactions. eth_getLogs counts
@@ -193,3 +194,31 @@ described in `data/MANIFEST.md` when 10.1 closes.
 - **Terms:** chain data needs no licence (R-041). Solana's public endpoints are offered for development and are
   rate-limited; this use is a polite, resumable, one-off backfill. Not verified this session: a published terms
   page for api.mainnet-beta.solana.com.
+
+## 8. Avalanche's C-Chain, measured (R-055, NR-F-18)
+
+Measured 2026-11-15/16 from a session, no key, at most 2 requests a second (862 requests; raw responses outside git).
+Avalanche goes before Ethereum (R-055); both of its routes are free and public, so BigQuery is not needed for it.
+
+- **Public RPC [V]:** `https://api.avax.network/ext/bc/C/rpc`, chain id 43114 (`0xa86a`), blocks about 1.06 s apart.
+  `eth_getLogs` is capped at 100 blocks a request ("block range too large: total block range in this request exceeds
+  the maximum of 100 blocks", JSON-RPC -32602), with or without an address, at every depth; it answered at block
+  1,000,000 (2021-04-07) and at every depth to the head, so history is whole. Receipts, transactions, blocks,
+  `eth_call` and `eth_getStorageAt` answer at `latest` and by hash. At about 1.8 requests a second 61 of 756 were HTTP
+  429 from Cloudflare ("error code: 1015", `Retry-After: 60`), mostly in tight `eth_getLogs` loops; each was served on
+  a retry 1 to 2 s later.
+- **Avalanche Data API [V]:** `https://glacier-api.avax.network`, unauthenticated. Used:
+  `/v1/chains/43114/addresses/{address}/transactions` (pages of 100, `sortOrder`, `startBlock`/`endBlock`; each row the
+  transaction with its method hash and internal transactions, and ERC-20 transfers where the address is a party),
+  `/v1/chains/43114/tokens/{address}/transfers` (pages of 100, every transfer of a token with block, time, log index),
+  `/v1/chains/43114/addresses/{address}` (deployment transaction and deployer). 106 of 106 requests HTTP 200; each
+  response carries `x-execution-weight: 20` and no rate-limit header; no limit was reached. The documented
+  unauthenticated limits (§3: 6,000 units a minute, 1,200,000 a day) would be 300 and 60,000 requests at weight 20:
+  documented, not served or tested here. History to 2020-12-11 (WAVAX's first transaction). A token's transfers
+  matched the RPC's logs exactly on four 100-block windows.
+- **AVAX's USD price [V]:** Uniswap v3's WAVAX/USDC 0.05% pool `0xfae3f424a0a47706811521e3ee268f00cfb5c45e` (token0
+  WAVAX `0xb31f66aa3c1e785363f0875a1b74e27b85fd66c7`, token1 USDC `0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e`); its
+  `Swap` event (`0xc42079f9…`) carries both amounts, so the price is read from logs alone: 7 to 17 swaps per 100 blocks,
+  9.29 USD on 2026-05-05, 7.30 on 2026-11-15.
+- **Terms:** chain data needs no licence (R-041). The RPC is Avalanche's public endpoint, rate-limited by Cloudflare;
+  the Data API's terms are still NOT FOUND (§2). Not verified this session: a published terms page for either.

@@ -91,7 +91,9 @@ Each is a rule the project enforces by a test or a document, not advice. P-12 is
 - **P-04 One shape until it is proven.** One network, one horizon, one chain family at a time, until the
   network beats the baselines on held-out tokens (R-009, R-037). The chains are Solana and the EVM chains
   Ethereum and Avalanche (R-041, amended): everything is chain-neutral from the start, T-08 runs on Solana
-  first, and one EVM adapter for Ethereum and Avalanche together follows T-08's answer.
+  first, and the EVM chains come one at a time, Avalanche's C-Chain first and then Ethereum, through one EVM
+  adapter that Ethereum reuses (R-055, which amends R-041's "together, after T-08's answer"; Avalanche's plan is
+  §6, "Avalanche's C-Chain").
 - **P-05 Decisions numbered, with supersession checked by a test.** `test/test_ghost.py`.
 - **P-06 Plans shrink into decisions.** A built phase becomes a header.
 - **P-07 Every number has a trials line and a dispersion.** No score is reported without the count of trials
@@ -243,7 +245,8 @@ module imports a broker, wallet-signing or order client (R-013). **MOD-06** stan
 No equity model, no news scorer, no equity data agreements (answer 15). No trading, no wallet that signs
 (R-013). No chart-pattern features beyond the baselines they are measured against. No architecture search
 before a win (R-009). No per-wallet output in the product (R-041, §3.4). No EVM adapter before T-08 has
-its answer on Solana (P-04). No notebook as a source of truth (R-001). No CI (R-003).
+its answer on Solana (P-04) was R-041's order; R-055 starts Avalanche's plan and measurements before it, and whether
+Avalanche's adapter is built before T-08's answer is the ruling tier's (§6, "Avalanche's C-Chain"). No notebook as a source of truth (R-001). No CI (R-003).
 
 ---
 
@@ -363,8 +366,8 @@ except the access-terms record of 8.1, which D-001 places in `neon-rain-data`.
 
 8.0 **R-041** (done 2026-11-12): records §10, supersedes R-040 and the equity decisions R-004, R-007 and
     R-008; R-016 stands for the archive, and chain data's store is 8.3's.
-8.1 **The chains and their access routes.** Solana first, then Ethereum and Avalanche's C-Chain through one
-    EVM adapter (R-041, amended); a route chosen for each family. The ledger needs no licence; the route's terms are read for
+8.1 **The chains and their access routes.** Solana first, then Avalanche's C-Chain, then Ethereum, through one
+    EVM adapter that Ethereum reuses (R-041, amended; the order R-055's); a route chosen for each family. The ledger needs no licence; the route's terms are read for
     commercial use, redistribution and derived products (a feed is one), and the reading is recorded in
     `neon-rain-data`'s theGhost.md (D-001's rule, reworded as VISION-EVALUATION §3 proposes).
     *Check:* the record names the route, the terms' date and each clause relied on; Ghost has accepted it.
@@ -575,6 +578,60 @@ disagrees with the backtest is the most valuable finding the project can produce
   programs trade on (R-013). The service's own security is a product question here, not a legal one.
 - **The equity variant** (VISION-EVALUATION §7, §9.6): fund cost-basis overhang from filings, with a sale
   hazard. Recorded as what the method is for; not planned here.
+
+### Avalanche's C-Chain (R-055): the plan, before its extractor
+
+The second chain, before Ethereum (R-055). The plan only; nothing is fetched or built from it until the ruling tier
+has answered the questions at its end. Its measurements are NR-F-18 (2026-11-15/16); its routes are
+`docs/ACCESS-ROUTES.md` §8.
+
+- **The launchpad.** One: the bonding-curve launchpad `0x8315f1eb449dd4b779495c3a0b05e5d194446c6e` (Arena Launch's
+  shape), whose creates carry a sequential token id; a launch migrates to a Uniswap V4 WAVAX pool on the PoolManager
+  `0x06380c0e0912312b5150364b9dc4542ba0dbbc85`. About 600 launches in R-045's six months, about 1.4% migrating.
+- **The universe rule, mirroring R-045.** (a) *Launches:* every create of the launchpad in the same six months as
+  Solana's sample (2026-05-06 to 2026-11-04 by creation time), the dead and the migrated included: a census by token
+  id, since a window a day would take almost none (NR-F-18); the ids' range is the completeness check (a missing id
+  is counted, F-17). No stratifying on migration. (b) *Holders' histories:* R-045 (b)'s rule unchanged, the same
+  hash and modulus (`sha256(seed:address) % 4 == 0`) over the holders of every launch (there are no windows to take
+  every fourth of), each wallet's history from the Data API counting back from its first buy, at most 200
+  transactions, never before *t* − *L*. (c) *Age:* *A* = 7 days per launch, `observed_until` per launch (TKH-03).
+- **The frames (TKH-03), chain `avalanche`.** *Time* is the block's timestamp, *height* its number, *index* the
+  log's `logIndex` (unique and ordered in a block), so the key is `(avalanche, block, logIndex)`; C-Chain blocks are
+  about 1.06 s apart and several can share a second, which the key orders (TKH-01, TKH-02's running maximum applies
+  as on Solana). *launches:* `launch_id` the token's address (lowercase hex), `created` the create's block time,
+  `end` and `end_kind` by R-049 (b). *venues:* venue 0 the curve, `venue_id` `0x8315…:<token id>` (the launchpad is
+  shared, so its address alone is not a venue), quote `AVAX`; venue 1 the V4 pool, `venue_id` its pool id, from the
+  migration transaction's time, quote `AVAX` (WAVAX counts as AVAX, as WSOL as SOL). *swaps:* on the curve, a mint
+  of the token to a holder (buy) or a burn from one (sell) matched in its transaction to the launchpad's
+  `0xeb68657f`/`0x7c4bd1ad` event by token id and amount, `quote_amount` the event's AVAX (which side of the fee it
+  is on is the extractor's first check, as pump.py's); in the pool, the PoolManager's `Swap` for the pool id, the
+  holder the end party of the token's transfers in that transaction (the event's sender is a router). A check that
+  fails withholds the swap and keeps its transfers, counted, as `neonrain/chain/pump.py` does. *transfers:* every
+  `Transfer` of the token (from 0x0 `from_id` null, to 0x0 `to_id` null); the duplicate `0xb8b26cb1` event is not a
+  transfer. *labels:* the launchpad and the PoolManager `pool`; the 250-million reserve address, the PositionManager,
+  Permit2 and the routers `contract`. *quote_usd:* asset `AVAX`, below.
+- **The route.** The Data API (unauthenticated, no key) for the launchpad's transactions (the creates), each token's
+  transfers, and holders' histories; the public RPC for receipts (the curve's events), the pool's `Swap` logs and
+  the quote. Both agree exactly where compared (NR-F-18). At most 2 requests a second, back-off doubling from 1 s on a
+  429. BigQuery (R-043 (a)) is not needed for Avalanche; it stays Ethereum's route.
+- **The quote.** AVAX's USD series by R-050's rule (300 s grid, the first swap at or after each grid second within
+  300 s, |ΔUSDC| ≥ 100, the 1.5x continuity filter) from Uniswap v3's WAVAX/USDC 0.05% pool
+  `0xfae3f424a0a47706811521e3ee268f00cfb5c45e`, its price |ΔUSDC| / |ΔWAVAX| read straight from the `Swap` event's
+  amounts (one `eth_getLogs` of 100 blocks per grid point, no transaction read).
+- **The cost**, estimated from NR-F-18's counts (to be replaced by a pilot's): the creates, about 100 Data API pages
+  and 600 receipts; transfers, about 1,000 pages; the curve's events, one receipt per curve trade transaction, about
+  140 a launch, so about 85,000; the pool's swaps of about 8 migrated launches, about 8,000 `eth_getLogs`; the quote,
+  about 53,000 grid points, about 55,000 requests. About 150,000 requests, about 21 hours at 2 a second plus 8%
+  retries; extracts of a few tens of MB in R2 (R-044). Holders' histories: 2 pages a wallet.
+- **Open, for the ruling tier** (none picked here):
+  1. Whether the extractor is built, and the census fetched, before T-08's answer on Solana (R-055 leaves it open).
+  2. The universe rule above (a census of about 600 launches in the same six months), or a sample from the 2025 boom
+     (about 570 launches a day, 2025-05 to 2025-10), outside R-043's six months but not against it (R-043 bounds a
+     holder's lookback, not the sample's calendar), or both. About 600 launches with about 8 migrated is small beside
+     Solana's 6,000 for T-07 and T-08 by chain.
+  3. Whether liquidity can be pulled from the V4 pool (its LP NFT went to `0xf04b01e4…`, not burned; its hook
+     `0xe32a5d78…` not read): R-049 (a)'s "rugged 0 by construction" is pump.fun's and is not assumed here.
+  4. The fee side of the curve's AVAX amount, and whether every token id is one launch: the extractor's first checks.
 
 ### Trials: questions settled by running something
 
