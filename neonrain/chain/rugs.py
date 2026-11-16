@@ -176,14 +176,29 @@ def insider_sold_half(track: Track, fall: Fall) -> bool:
     return total > 0 and theirs >= INSIDER_SELL_SHARE * total
 
 
+def in_place_order(row: dict, times: list[int]) -> list[int]:
+    """The prints' times, read in place order (height, index), refused unless non-decreasing (equal times pass).
+
+    TKH-02 lets a chain's raw time step back, and the chain frames do not apply `running_time`; every lookup here
+    bisects `Track.times`, so a step-back would make them silently wrong. It stops the run instead, naming the launch.
+    # Decision: J-132 (the guard stands in for the ruling tier's question until the labelling pass reads every window)
+    """
+    for position in range(1, len(times)):
+        if times[position] < times[position - 1]:
+            raise ValueError(f"rugs: launch {row['chain']}/{row['launch_id']}: a qualifying print at {times[position]} "
+                             f"follows one at {times[position - 1]} in (height, index) order: the raw time steps back "
+                             "(TKH-02), so Track.times is unsorted (J-132)")
+    return times
+
+
 def track_of(row: dict, priced: pl.DataFrame, transfers: pl.DataFrame, labelled: set[str], members: set[str],
              h: int) -> Track:
     """One launch's track from its launches row, its priced swaps (`qualifying_swaps`) and its own transfers."""
     prints = priced.filter(pl.col("qualifies"))
     sells = priced.filter(pl.col("side") == "sell").select("time", "holder_id", "token_amount").rows()
     times, supply = supply_path(transfers, labelled)
-    return Track(prints["time"].to_list(), prints["price"].to_list(), sells, times, supply, members,
-                 row["observed_until"], h)
+    return Track(in_place_order(row, prints["time"].to_list()), prints["price"].to_list(), sells, times, supply,
+                 members, row["observed_until"], h)
 
 
 def launch_rows(row: dict, track: Track) -> list[dict]:

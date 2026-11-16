@@ -79,6 +79,8 @@ R-057's order (the ruling tier, 2026-11-16):
 - [x] 4. Precision 11's sentence naming the real run's settings; R-057 cited at `REAL_SPANS`; the pin test.
 - [x] 5. The dated corrections (R-053, NR-F-16, NR-F-20, RESULTS "T-08", `t08_synthetic.py`, `t08_real.py`).
 - [ ] 6. The labelling pass when the SOL/USD series is whole (then the series' and labels' manifest hashes).
+  Its run is also the step-back check of every Solana window (J-132): `rugs.in_place_order` stops it, naming the launch,
+  if a print's raw time steps back in (height, index) order; a stop goes to the ruling tier (sort by time, or `running_time`).
 - [ ] 7. The dry assembly for the counts of record (the uncapped median of record).
 - [ ] 8. The scoped mutation sweep (`neonrain.actors.*`, `scripts.checks.t08*`, `neonrain.chain.labels`) on that commit.
 - [ ] 9. `--run` once, with the five manifest keys.
@@ -138,6 +140,7 @@ chain, no trial, model or score on its frames before T-08's criterion line on So
     `no_usd_price`, else it returns to the ruling tier); first the migration count of R-058's amendment item 1
     recorded with the pass; dead and alive counts, and `create_block`'s two counts, as a dated amendment to NR-F-21,
     rugs on Avalanche stated "insider set by create block"; the manifest rows.
+    A stop in `rugs.in_place_order` (a raw time stepping back, J-132) goes to the ruling tier.
   - [ ] (iv) The decoder (R-058 (4)): history rows to the wallet's trades, pure, offline, in `neonrain/chain`, fixtures
     and mutation; no refetch; a stored row lacking what a trade needs returns to the ruling tier. Ghost may rule it out.
   - [ ] (v) The scored-row count by the committed command, no model, as a further amendment (R-058 (3): the floors
