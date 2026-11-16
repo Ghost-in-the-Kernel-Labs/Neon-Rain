@@ -73,7 +73,13 @@ a failure, and each command resumes from its own checkpoint). **The container is
 ## The next session, in order
 
 1. **Cold start** (below); work on a branch from `main` (every `wip-*` branch is shipped).
-2. **Check the detached runs** (above); keep the session open while they run, or record where they stopped.
+2. **Check the detached runs** (above); keep the session open while they run, or record where they stopped. **A container
+   restart or an idle session stops them** (seen twice on 2026-11-16; the disk survived both times): restart with
+   `setsid nohup bash /home/user/nr-data/quote/run-public.sh` and `.../avax/runs/quote.sh` (each resumes from its
+   checkpoint). Newest R2 restart copies (2026-11-16 21:25 UTC): SOL/USD checkpoint, 34,962 points
+   (`70a3549186387ee31c699cf30278f7279a121f89128850f7be80b6db649c6ded`); AVAX/USD checkpoint, 6,965 points
+   (`a9b1e7f64b0e0b3bcb3416064a82fe8577178a658331fd54bf5f8f4d5094aa5a`). At 22:56 UTC: 35,786 of 54,553 and 9,014 of
+   54,722; about 590 and 1,290 points an hour. The census, frames and histories are whole and in R2 (manifest rows).
 3. **When SOL/USD is whole** (`DONE` in `public-run.log`, `solusd.parquet` written): `r2.py put` the series and the
    checkpoint; the labelling pass (`scripts/chain/label.py --windows DIR --quote FILE --out DIR --from-r2
    universe_index.tsv`); `data/MANIFEST.md`'s `solana-quote-usd` and `solana-labels` rows; NR-F-15 to final; the
@@ -82,11 +88,15 @@ a failure, and each command resumes from its own checkpoint). **The container is
    **`t08.py real --run` once**, with the five manifest keys (R-057 (4)), on a commit whose sweep scope is unchanged
    since fa2e191 (else re-run those mutants first). A real "adds nothing" or "weak" goes to Ghost with its power beside
    it (R-053).
-4. **When the Avalanche census is whole:** the frames (`--store`, R2), the histories (the rule `count` printed goes into
-   the `avalanche-histories` row), `r2.py put` the quote series, the three `avalanche-*` manifest rows' hashes, and
-   R-056's descriptive counts (TODO 10.8 step 7, NR-F-18's cost replaced by measured counts). **T-07's real run comes
-   later**, and any Avalanche T-08 or T-07 only under R-056's floors (80 launches and 4 folds, min_launches 10, counted
-   before any model), else "undecided, not a null" without running.
+4. **Avalanche (filler, never ahead of 3; R-058 and its three amendments):** the census, histories, label rule,
+   create-block insiders, history decoder (lower, middle, upper readings) and `scripts/t08.py real --chain avalanche`
+   are built and shipped (J-128 to J-136). **When AVAX/USD is whole** (`QUOTE DONE` in `quote.log`): `r2.py put` the
+   series; the labelling pass once (`scripts/chain/label.py --chain avalanche --index .../census/index.tsv`; it exits 3
+   on a caught mint or a launch with no USD price: both go to the ruling tier); NR-F-21's dated amendment (dead and
+   alive, the migration count, the two create-block counts, rugs "insider set by create block"); then the scored-row
+   count, no model, once per reading (the command is in TODO 10.8 (v); the floor is `market.uncapped.launches`):
+   lower and upper both under 80, "undecided, not a null" and 10.8 step 7 closes; otherwise to the ruling tier (no
+   fetch ordered). The per-group cell floor is not computed by the command; build it only if it decides something.
 5. **T-07's real run on Solana**, after the truncation test is also run on a real sample; then 10.6 (what a top looked
    like, the design slice only).
 
