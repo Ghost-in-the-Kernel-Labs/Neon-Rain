@@ -364,6 +364,18 @@ compare the two models only on the sampled wallets, and equal each other elsewhe
 
 Measured 2026-11-14 by the seeds 3 to 12 probe, run once on the synthetic market (NR-F-16): the real-frame path reproduces the rehearsal by R-053's rule (P1 10 of 10, P2 planted mean S̄ +0.020, A1 0 of 10, A2 absent −0.026, G 1: the guard stands). **The power is 4 of 10:** of the 10 planted seeds, R-051's reading as amended (without the 80-launch floor, the count item 7 reads) gives 1 "adds something", 3 "weak", 6 "adds nothing"; of the 10 absent, 0, 1 and 9. With the floor, 9 planted and 8 absent seeds are "undecided" (power 1). 4 planted seeds have `LSD_holder_own` above its sd. So 4 is under item 7's 5: **a real "adds nothing" does not close patience by itself; it is reported with this power beside it and goes to Ghost.** "Adds something" is read as written. The probe's seeds score 63 to 87 launches (the real run 232) and a median of 5 past positions (the real uncapped 7), so the real sample is larger than the one this power was measured on.
 
+### The real inputs, assembled dry (2026-11-16, J-122; counts only, no run)
+
+`scripts/t08.py real` over all 183 windows and all 46 holder windows (R2 indexes `f7178e0d…` and `89ae06bc…`),
+before the labels and with the SOL/USD series to 2026-08-15 only: 4,664 launches; 9,506 wallet-entries on 713
+launches, 0 left out; 1,145,114 history rows, every one strictly before its entry's first buy (R-052 (C) 2: no
+refusal). Uncapped: 2,219 entries, **1,796 scored on 232 launches** (1,733 wallets), median past positions **20**
+(quartiles 9 and 27); capped: 7,287, 7,222 scored on 669 launches (5,630 wallets), median 43. These agree with the
+counts above except the uncapped median: **R-053 (4) chose the synthetic warm-up against a real uncapped median of
+7, and the rule as built gives 20** (20 on the first 10 holder windows too; 16 closed positions); the 7 is not
+reproduced, and whether the warm-up stands is the ruling tier's. Refused, as R-052 (B) 11 asks: no
+`launches_labelled.parquet`; the series does not cover the launches (to 1786818069, the launches to 1794427433).
+
 ## T-07: do the aggregate features add to crypto momentum on the top and bottom targets? (10.5; written 2026-11-14, before any aggregate feature exists or runs)
 
 **The question** (ROADMAP §6, phase 10's Check; R-040's O1): on held-out launches (TKH-14's group axis), does a

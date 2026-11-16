@@ -386,6 +386,14 @@ the gate 1.72 min); every golden identical. Check: as the rules say (J-101).
 
 ## Phase 10: the universe, the falsifying test and the aggregate probe
 
+### 10.3 Cost basis by raw address — done 2026-11-16 (R-052 (A), J-122)
+
+`neonrain/actors/costbasis.py` (known and unknown basis, average cost, pro-rata removal, oversold), held by
+`test/test_actors_costbasis.py`. On the real universe the unknown-basis share is measured and stated in NR-F-20:
+pooled 0.819, 0.845 and 0.518 at + 1 h, + 24 h and the end, carried by one unlabelled vault address minted the whole
+supply of 1,166 launches; 0.183, 0.379 and 0.518 without it. Check: unit tests against hand-built wallets; on real
+data the supply with unknown basis is measured and stated. ✓
+
 ### 10.5 Aggregate features (T-07) — done 2026-11-14 (J-112, J-113)
 
 `neonrain/actors/aggregates.py` (supply in profit over known-basis tokens, cost distance, holder concentration, new
