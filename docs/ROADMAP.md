@@ -691,6 +691,12 @@ and descriptive counts are not trials). Its measurements are NR-F-18 (2026-11-15
   5. The census: creates, transfers, curve receipts, pool logs.
   6. Holders' histories, by (A)'s holder rule.
   7. Labelling, R2 objects (R-044), `data/MANIFEST.md` rows, NR-F-18's cost replaced by the measured counts.
+  Steps 4 to 6's commands (J-121): `scripts/chain/avax_quote.py fetch`, `avax_census.py fetch` then `frames`,
+  `avax_histories.py count` then `fetch`; every request through one limiter per host (`scripts/checks/avaxclient.py`).
+  Measured by their smoke run (2026-11-16): the quote about 5.5 requests a grid point (the grid second's block takes
+  about 3.5 headers, the swap's own second one more, R-050's row time), so about 300,000 requests, about 41 hours at
+  2 a second, not 110,000; the census about 30,000 (NR-F-19's 27,000 and a few headers a launch); histories about 1.55
+  Data API requests a holder entry.
   Rate: one limiter shared by every process, per host. The public RPC at most 2 a second; on a 429 back off
   doubling from 1 s, capped at 60 s; once 429s pass 15% of any 1,000 requests, 1 a second for the rest of the run.
   The Data API at most 2 a second and 50,000 requests a day. The Data API for creates, token transfers and

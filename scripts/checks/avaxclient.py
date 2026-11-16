@@ -204,18 +204,29 @@ class Blocks:
         below = (self.blocks[at - 1], self.seconds[at - 1]) if at else (0, 0)
         return below, (self.blocks[at], self.seconds[at])
 
+    def rate(self, block: int) -> float:
+        """Seconds a block near `block`, from the cached headers at least 100 blocks below it (SECONDS_PER_BLOCK
+        when there are none): the quote's grid moves a few hundred blocks a point, so the aim is local."""
+        at = bisect.bisect_left(self.blocks, block)
+        if at == len(self.blocks) or self.blocks[at] != block:
+            return SECONDS_PER_BLOCK
+        back = next((j for j in range(at - 1, max(at - 50, -1), -1) if block - self.blocks[j] >= 100), None)
+        if back is None or self.seconds[at] == self.seconds[back]:
+            return SECONDS_PER_BLOCK
+        return (self.seconds[at] - self.seconds[back]) / (block - self.blocks[back])
+
     def first_at(self, second: int) -> int:
         """The first block whose second is at or after `second`: aimed from the nearer anchor at about 1.06 s a
-        block while the bracket is wide, then interpolated, every third step a bisection."""
+        block (or the local rate, `rate`) while the bracket is wide, then interpolated, every fourth step a bisection."""
         (lo, lo_t), (hi, hi_t) = self.bracket(second)
         step = 0
         while hi - lo > 1:
-            if step % 3 == 2:
+            if step % 4 == 3:
                 guess = (lo + hi) // 2
             elif hi - lo > 4096:
-                near_lo = second - lo_t < hi_t - second
-                guess = lo + int((second - lo_t) / SECONDS_PER_BLOCK) if near_lo \
-                    else hi - int((hi_t - second) / SECONDS_PER_BLOCK) - 1
+                rate = self.rate(lo)
+                guess = lo + round((second - lo_t) / rate) if second - lo_t < hi_t - second \
+                    else hi - round((hi_t - second) / rate) - 1
             else:
                 guess = lo + round((second - lo_t) * (hi - lo) / max(hi_t - lo_t, 1))
             guess = min(max(guess, lo + 1), hi - 1)

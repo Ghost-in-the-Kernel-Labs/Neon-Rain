@@ -97,6 +97,9 @@ chain, no trial, model or score on its frames before T-08's criterion line on So
 - [ ] 4. The AVAX/USD quote series, once its pilot check passes.
 - [ ] 5. The census: creates, transfers, curve receipts, pool logs.
 - [ ] 6. Holders' histories, by the holder rule fixed in the manifest.
+  Steps 4 to 6's commands built and tested offline, with a smoke run (J-121): `scripts/chain/avax_quote.py`,
+  `avax_census.py` (`fetch`, then `frames`), `avax_histories.py` (`count`, then `fetch`), logic in `scripts/checks/avax*.py`,
+  one limiter per host in `/home/user/nr-data/avax/`; the full runs are the coordinator's, in that order.
 - [ ] 7. Labelling, R2 objects, `data/MANIFEST.md` rows; NR-F-18's cost replaced by the measured counts.
 Check: the census's counts in `docs/FINDINGS.md` (launches, dead, alive, migrated, liquidity removals, missing ids),
 the frames passing `check_token_market`, and the manifest rows with the holder rule written before the first history.
