@@ -19,7 +19,8 @@ a zero amount are left out, counted `self_transfer` and `zero_amount`).
 Venues. Venue 0 is the bonding curve (account named by the create instruction), from `created`, quote "SOL". If
 the launch migrates (a `CreatePool` of PumpSwap for the mint against wrapped SOL, in a transaction that also runs a
 pump `Migrate*`), venue 1 is that pool from the migration transaction's time, quote "SOL" (WSOL counts as SOL). The
-curve's and the pool's address are labelled `pool`. TKH-03 wants a venue to start strictly after the one before: a
+curve's and the pool's address are labelled `pool`; any other address minted the launch's tokens is labelled
+`contract` (R-057 (1), `neonrain.chain.labels`). TKH-03 wants a venue to start strictly after the one before: a
 migration in the create's own second gives no pool venue (counted `migration_not_after_create`; its pool trades
 `pool_event_no_venue`), their transfers are still written.
 
@@ -59,6 +60,7 @@ import hashlib
 from collections import Counter
 from typing import Any, NamedTuple
 
+from neonrain.chain.labels import mint_labels
 from neonrain.chain.tx import Accounts, Event, Op, account_keys, b58decode, decode_events, instructions, logs, token_ops
 
 CHAIN = "solana"
@@ -255,6 +257,8 @@ class LaunchStream:
             venues.append({"chain": CHAIN, "launch_id": self.mint, "venue_id": self.pool, "kind": "pool", "order": 1,
                            "start": self.migrated, "quote_asset": QUOTE_ASSET})
             labels.append({"chain": CHAIN, "address": self.pool, "class": "pool"})
+        named = {label["address"] for label in labels}
+        labels += [label for label in mint_labels(self.transfers, venues) if label["address"] not in named]
         launches = [{"chain": CHAIN, "launch_id": self.mint, "created": self.created}]
         return Extract(launches, venues, self.swaps, self.transfers, labels, dict(self.skipped))
 

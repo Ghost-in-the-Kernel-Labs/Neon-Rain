@@ -1469,3 +1469,87 @@ it is `in force`.
 - **Status:** in force
 - **See also:** R-043, R-044, R-045, R-049, R-050, R-051, R-055
 - **subject:** data
+
+### R-057: T-08's real run: the vault labelled `contract` by a structural rule, the median corrected, the run's settings, the manifest, the sweep
+- **Decision:** The ruling tier's answers to J-122's two open choices and what T-08's real run needs before
+  `--run`; R-049, R-052 and R-053 stand as written and are read with this entry. **Found:** the unlabelled address
+  `BwWK17cbHxwWBKZkUYvzxLcNQ1YVyaFezduWbtm2de6s` (NR-F-20's "vault") is a trader: each of its launches has exactly
+  two mints in the create transaction, 1e9 to the curve and 1e9 to it; it is the `holder_id` of 8,942 swaps (first
+  40 windows), buys from and sells to the curve, burns the rest (2.059e11 of 2.08e11), its activity a median 32 s
+  after creation, the latest 2.6 days; it is a sampled wallet-entry of T-08 (290 of 9,506 entries, all capped, the
+  largest wallet by far). Possibly pump.fun's "Mayhem mode" agent: unverified, and written as such. The median of 7
+  is RESULTS' count of 2026-11-13 on the first 10 windows, with no command behind it; the committed rule gives 20.
+  Solana has no rows in `data/MANIFEST.md` (R-006 asks for one per dataset). **(1) The vault is labelled
+  `contract`, by a structural rule, before the labelling pass.** On pump.fun, any address that receives a mint
+  (`from_id` null) of a launch and is not that launch's curve account is labelled `contract` (TKH-03's existing
+  class set; TKH-04 excludes it from holders and `Q`, reported as `share_contract`). Not by behaviour over time
+  (labels carry no stamp: the future would enter denominators); not by this address alone (the structural fact is
+  known at creation and catches a successor); not `pool`, not `burn`. Leaving it a holder is refused (93% to 96% of
+  `Q` on a quarter of launches distorts T-08's position share, TKH-11's `m_h` dust floor and R-049's insider-dump
+  clause). TKH-28 is not engaged: labels are the adapter's data in `neonrain/chain`, nothing under
+  `neonrain/tokenharness` changes, the goldens are synthetic, no `harness_version` is raised. The builder: one pure
+  function in `neonrain/chain` (mutated, tested), transfers and venues to label rows; `LaunchStream.result` calls it
+  for new fetches and `labelpass.read_windows` on stored windows; R2 files are not rewritten. Run over all 183
+  windows, it is expected to catch exactly this one address on 1,166 launches; any second address returns to the
+  ruling tier, with counts, before the labelling pass. `t08_real.entries` leaves out a labelled address, counted
+  `labelled_address`, never refused: 290 capped entries out, capped 6,997 on 561 launches, uncapped unchanged at
+  2,219. Its swaps stay in `swaps` (real prints); beside T-08's and T-07's numbers the share of swaps whose holder
+  is labelled `contract`, and the latest age of such a swap, are reported. Dated amendments, never rewrites:
+  NR-F-20 (shares of record 0.183, 0.379, 0.518 with `share_contract` stated; "Mayhem mode" unverified); RESULTS
+  "T-08" (the sample's capped counts). The function's file joins (5)'s mutation scope. **(2) The median: the
+  warm-up stands, the probe is not rerun, the number is corrected.** `WARMUP_DAYS` = 24 stays frozen; NR-F-16's
+  power (4 of 10) stands; seeds 13 to 22 are not run before the real run. Re-measured, in order: 1 the real
+  uncapped scored median by the committed command only (`scripts/t08.py real`'s market summary, after the labels
+  and the vault rule) is the number of record; 2 dated corrections say the 7 was a scratch count of 2026-11-13 with
+  no command and the rule as built gives 20 (quartiles 9 and 27): R-053 (4) and its amendment item 3, NR-F-16,
+  RESULTS "T-08" (its power paragraph), the comment in `t08_synthetic.py`, the docstring in `t08_real.py`; the gap
+  now reads "synthetic 5 against real 20"; 3 only if the real line reads "adds nothing" or "weak" may a second
+  probe be offered to Ghost, its rule written now: the warm-up chosen by the median count alone on seeds 0 to 2
+  among 32, 48, 64 and 96 days, nearest the real median of step 1, ties to the shorter; seeds 13 to 22; the same
+  P1, P2, A1, A2, G and item 6's counts; a scratch trials path; a new NR-F id; it informs Ghost and never changes
+  the recorded real reading or item 7's routing. Never touched: R-051's thresholds (θ 0.02, mean > sd, fold mean >
+  0), the criterion line at `trials_so_far` 0, `MIN_PAST` 3, the shrink weights 2 and 5, the bins and edges, the 20
+  shuffle seeds, π 0.5, the 8-day synthetic design slice, `WARMUP_DAYS`, the recorded results of seeds 0 to 12.
+  **(3) The real run's settings are the token harness's defaults (`TargetConfig()` and `REAL_SPANS`):** H 86,400 s
+  (TKH-08; R-049 (b); RESULTS "T-08"); ε 0.05 (TKH-08); w 0.01, M 100 (TKH-09); `q_min` 20 USD (TKH-06); the grid
+  60, 300, 900, 1,800 s then every 3,600 s (TKH-07); `m_h` 1e-5, δ 0.01 (TKH-11); D and `min_train` 2,592,000 s each
+  (TKH-13); step 1,209,600 s, E = H (TKH-13); k 5, `min_launches` 10 (TKH-14, TKH-21); L 15,811,200 s (Choice 13).
+  The builder: one sentence in Precision 11 naming these (no golden moves), this decision cited at `REAL_SPANS`, a
+  test pinning the literal values. If `edges_of` raises on the 30-day design slice (under 100 cells), there is no
+  run; it returns to the ruling tier. **(4) The manifest: exactly five keys under `--run`:** `universe_index` (the
+  183 windows' index file, `f7178e0d…`); `histories_index` (the 46 holder windows' index, `89ae06bc…`); `quote_usd`
+  (the `--quote` file, hashed by the CLI); `launches_labelled` (the `--labels` file, hashed by the CLI);
+  `address_labels` (the market's labels frame as sorted `chain,address,class` lines, computed by the assembler).
+  Before the run every window file read is checked against its index's hash, refused on a mismatch; `--run` exits 2
+  on a missing or extra key (a dry assembly may have none); `data/MANIFEST.md` rows for the Solana universe, the
+  histories, the quote series and the labels before the run (source, licence, fetch command, range, index hash), no
+  data in the repository. **(5) The mutation sweep: the coordinator runs it in-session, and it passes before
+  `--run`.** Scope: `neonrain.actors.*`, `scripts.checks.t08*` and (1)'s label function's file; a scoped mutmut run
+  `"<module>.*"` (`docs/MUTATION.md`), results by `scripts/survivors.py`, or the full `scripts/mutation_sweep.sh`;
+  in the background, its output to a file, grepped. It must pass on the commit the real run uses, before `--run`;
+  any later change to those files re-runs their mutants. Passing: every mutant killed or its line in
+  `docs/MUTATION.md`; a timeout counts as a survivor; a survivor gets a test, not an explanation, unless
+  demonstrably equivalent, when it sits in code deciding S or LSD, strata, scored rows, stamps, past positions, edges
+  and floor, manifest and hashes, the write-once path, the cost basis, or the label rule; explained survivors are
+  listed in the report to Ghost. A survivor revealing a real defect is fixed with a test, then the slow test on
+  seeds 0 to 2 is run; if its pinned values move, it returns to the ruling tier before any run. **The order:** 1
+  this entry and the label function with its count over 183 windows; 2 the entries' exclusion; 3 the manifest's
+  keys and refusal; 4 Precision 11's sentence and its pin test; 5 the dated corrections; 6 the labelling pass when
+  the series is whole; 7 the dry assembly for the counts of record; 8 the scoped sweep on that commit; 9 `--run`
+  once. **Waits for Ghost** (none blocks): any real "weak" or "adds nothing" (power 4 of 10), with the second probe
+  and widening the holder windows as remedies; attaching the repository to the nightly sweep routine (J-106);
+  overruling the `contract` label.
+- **Why:** The address is minted a launch's supply at creation, which is a structural fact known then, so a rule on
+  it is stamp-safe and catches a successor where a rule by behaviour or by name would not; as a holder it would
+  carry most of `Q` on a quarter of launches. The 7 had no command behind it; re-running the probe on a corrected
+  number would tune after seeing, so the warm-up stands and the real median is recorded by the committed command.
+  The run's settings, the manifest and the sweep are fixed before the run, as R-051 asks of everything the reading
+  rests on.
+- **Held by:** `neonrain/chain/labels.py` and its tests; `scripts/checks/t08_real.py`, `scripts/t08.py`,
+  `test/test_t08_real.py`; Precision 11 in `docs/TOKENHARNESS.md`; `data/MANIFEST.md`; the amendments to R-053,
+  NR-F-16, NR-F-20 and RESULTS "T-08".
+- **Source:** Claude Fable (the ruling tier), 2026-11-16, under Ghost's delegation (R-052's); Ghost may overrule any
+  of these rulings (J-123).
+- **Status:** in force
+- **See also:** R-049, R-052, R-053, TKH-03, TKH-04, NR-F-20
+- **subject:** method
