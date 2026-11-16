@@ -1,6 +1,6 @@
 """The holders' histories (TODO 10.2/10.4, R-043, R-045 b): each sampled holder's own pump.fun trades before its entry.
 
-For one holder window (R-045 b: every twentieth window) whose launches `scripts/checks/launchfetch.py` has stored:
+For one holder window (R-045 (b) as amended: every fourth window) whose launches `scripts/checks/launchfetch.py` has stored:
   1. `sampled_wallets`: every address that buys in a launch of the window (swaps, side buy; an address the labels
      frame names is left out) with `holder_sampled(address)` true, with its FIRST buy in that launch by place
      (height, index);

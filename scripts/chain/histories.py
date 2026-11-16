@@ -2,7 +2,7 @@
 
     python scripts/chain/histories.py fetch --universe DIR --windows holder --out DIR [--store] [--limit-wallets N]
 
-For each holder window of `neonrain.chain.windows.windows()` (every twentieth day), reads `UNIVERSE/day_NNN/` (the
+For each holder window of `neonrain.chain.windows.windows()` (every fourth window, R-045 (b) as amended), reads `UNIVERSE/day_NNN/` (the
 window fetcher's frames, `scripts/chain/launches.py`) and writes `OUT/day_NNN/` with `wallets` and `wallet_trades` as
 Parquet and `counts.json`: the sampled holders' own pump.fun trades in the six months before their first buy. `--store`
 uploads each file to R2 by its SHA-256 and appends `day_index<TAB>file<TAB>sha256` to `OUT/index.tsv`; a window whose
