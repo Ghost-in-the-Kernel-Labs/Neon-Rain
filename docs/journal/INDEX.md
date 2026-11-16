@@ -130,3 +130,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-124 | The navigation log reviewed after R-057's steps 1 to 5: eleven debriefs given verdicts, entries wiped | decision | `J-121-130.md:33` |
 | J-125 | R-057 (5)'s scoped sweep: the stats run's real failure, 1,810 of 3,358 killed, 28 explained, two questions for the ruling tier | measurement | `J-121-130.md:43` |
 | J-126 | R-057 (5)'s sweep, second pass on the coordinator's rulings: 3,286 of 3,356 killed, 57 explained, 13 open in the probe's process pool | measurement | `J-121-130.md:53` |
+| J-127 | R-057 (5)'s scope passes: the probe's process pool held by a fast test, 3,299 of 3,356 killed, 57 explained | measurement | `J-121-130.md:63` |

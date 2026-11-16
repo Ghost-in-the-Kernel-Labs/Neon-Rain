@@ -6,6 +6,7 @@ computed when they were taken (2026-11-16, after J-125's sort fix): a regression
 is a change to the run's output and is explained in the commit that moves it."""
 import hashlib
 import math
+from concurrent.futures import ProcessPoolExecutor
 from datetime import date
 from pathlib import Path
 
@@ -46,8 +47,8 @@ def digest(x: object) -> str:
     return hashlib.sha256(repr(canon(x)).encode()).hexdigest()[:16]
 
 
-def small_inputs() -> t08.Inputs:
-    inputs = ts.synthetic(0, warmup_days=8)
+def small_inputs(seed: int = 0, pi: float = 0.5) -> t08.Inputs:
+    inputs = ts.synthetic(seed, warmup_days=8, pi_stable=pi)
     entries = inputs.entries.sort("chain", "launch_id", "holder_id").with_row_index("n").with_columns(
         capped=pl.col("n") % 2 == 1).drop("n")
     return inputs._replace(entries=entries)
@@ -142,6 +143,7 @@ def test_measured_and_write_seed_hand_on_the_rehearsals_settings(monkeypatch: py
                         t08.Inputs(None, None, None, {"m": "1"}))  # type: ignore[arg-type]
     monkeypatch.setattr(t08, "run", lambda *a, **k: calls.append(("run", a[1:], k)) or (a[0].manifest and "grid"))
     assert t08_probe.measured(4, 0.0) == ("grid", {"m": "1"})
+    monkeypatch.setattr(t08_probe, "ProcessPoolExecutor", lambda *a, **k: pytest.fail("one worker needs no pool"))
     assert t08_probe.measured_all([(4, 0.0), (5, 0.5)], 1) == [("grid", {"m": "1"})] * 2
     assert calls[:2] == [("synthetic", 4, 0.0), ("run", (ts.SYNTHETIC_TARGET, ts.SYNTHETIC_SPANS), {})]
     assert [c[1:] for c in calls if c[0] == "synthetic"] == [(4, 0.0), (4, 0.0), (5, 0.5)]
@@ -321,3 +323,48 @@ def test_twelve_holder_cells_are_rows_not_columns(ran: tuple[t08.Inputs, t08.Run
                               on=["chain", "launch_id", "holder_id"], how="semi")
     rows = coordinates(inputs._replace(entries=few), labelled)
     assert rows.height == 12 == rows.width and rows.schema["holder_id"] == pl.String
+
+
+def small_measured(seed: int, pi: float) -> tuple[t08.Run, dict[str, str]]:
+    """`t08_probe.measured` on the small market of these pins: importable by name, so a spawned worker can run it."""
+    inputs = small_inputs(seed, pi)
+    return t08.run(inputs, ts.SYNTHETIC_TARGET, SPANS, groups=GROUPS), inputs.manifest
+
+
+class Pools(ProcessPoolExecutor):
+    """`ProcessPoolExecutor` that records the workers and the start method it is given."""
+
+    made: list[tuple[int | None, str | None]] = []
+
+    def __init__(self, max_workers: int | None = None, mp_context: object = None) -> None:
+        Pools.made.append((max_workers, None if mp_context is None else mp_context.get_start_method()))  # type: ignore[attr-defined]
+        # refused before any work is sent: a forked worker hangs, polars's pool does not survive a fork (J-013)
+        assert Pools.made[-1][1] == "spawn", f"the probe's pool must spawn its workers, not {Pools.made[-1][1]}"
+        super().__init__(max_workers, mp_context=mp_context)  # type: ignore[arg-type]
+
+
+def exact(x: object) -> str:
+    """The whole value, floats unrounded: two runs compare exactly."""
+    if isinstance(x, pl.DataFrame):
+        return repr((x.columns, x.rows()))
+    if isinstance(x, dict):
+        return repr(sorted((repr(k), exact(v)) for k, v in x.items()))
+    if isinstance(x, (list, tuple)):
+        return repr([exact(v) for v in x])
+    return repr(x)
+
+
+# Decision: J-126, the coordinator's ruling on the probe's pool: one seed of the small market through two spawned
+# workers equals the same seed run in this process, exactly and in order
+def test_two_spawned_workers_give_what_one_process_gives(monkeypatch: pytest.MonkeyPatch,
+                                                         ran: tuple[t08.Inputs, t08.Run]) -> None:
+    monkeypatch.setattr(t08_probe, "measured", small_measured)
+    monkeypatch.setattr(t08_probe, "ProcessPoolExecutor", Pools)
+    Pools.made.clear()
+    pairs = [(0, 0.5), (0, 0.0)]  # the other arm second: the results come back in the pairs' order
+    pooled = t08_probe.measured_all(pairs, 2)
+    assert Pools.made == [(2, "spawn")]
+    alone = (ran[1], ran[0].manifest)  # the same seed and market run in this process (the module fixture)
+    assert exact(pooled[0]) == exact(alone)
+    assert [m for _, m in pooled] == [{"synthetic": "seed=0; warmup_days=8; pi_stable=0.5"},
+                                      {"synthetic": "seed=0; warmup_days=8; pi_stable=0.0"}]
