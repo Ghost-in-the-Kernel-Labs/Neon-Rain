@@ -124,3 +124,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-118 | Avalanche first: R-055, and the C-Chain's launchpad and routes measured (NR-F-18) | decision | `J-111-120.md:73` |
 | J-119 | Avalanche's extractor: R-056 recorded; the offline EVM and launchpad decoders | decision | `J-111-120.md:83` |
 | J-120 | Avalanche's pilot: every check run, two decoder errors fixed, no check failed (NR-F-19) | measurement | `J-111-120.md:93` |
+| J-121 | Avalanche's bulk-fetch commands built and tested; their smoke run: the quote costs about 5.5 requests a point | measurement | `J-121-130.md:3` |

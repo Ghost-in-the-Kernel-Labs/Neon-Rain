@@ -225,5 +225,10 @@ Avalanche goes before Ethereum (R-055); both of its routes are free and public, 
   each served after a back-off of 1 to 2 s; the Data API 62, all 200. `eth_getLogs` rows carry no block time (keys:
   address, topics, data, blockNumber, transactionHash, transactionIndex, blockHash, logIndex, removed), so a time needs
   a header or the Data API's row. `eth_call` answers at `latest` (state at old blocks was not tried).
+- **The fetch commands' smoke run [V] (J-121, 2026-11-16):** 4,279 requests, no 429 (0 of 4,021 to the RPC
+  at 2 a second, 0 of 258 to the Data API). The Data API refuses urllib's own User-Agent (HTTP 403, Cloudflare "error
+  code: 1010"); a plain one (`research-client/0.1`) is served. `/tokens/{address}/transfers` takes `startBlock` and
+  `endBlock` (newest first). `eth_call` answers at an old block number (the position's liquidity at a launch's
+  `observed_until`, two months back), so the RPC serves historical state.
 - **Terms:** chain data needs no licence (R-041). The RPC is Avalanche's public endpoint, rate-limited by Cloudflare;
   the Data API's terms are still NOT FOUND (§2). Not verified this session: a published terms page for either.
