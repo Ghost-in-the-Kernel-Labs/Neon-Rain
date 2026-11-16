@@ -34,7 +34,7 @@ its results may be reported, none licensed or sold. Every result is for two peri
 
 The equity direction ended on 2026-11-12 (R-041): phase 4 closed unfinished and phases 5 to 7 were dropped
 (`docs/DONE.md`); phase numbers are never reused, so the on-chain phases are 8 to 17 (`docs/ROADMAP.md` §6, which
-maps them to R-040's O1 to O4). The chains: Solana first, then Ethereum and Avalanche through one EVM adapter.
+maps them to R-040's O1 to O4). The chains: Solana first, then Avalanche's C-Chain, then Ethereum, through one EVM adapter (R-055).
 
 
 ## Phase 9: the crypto harness, adversarially tested and frozen
