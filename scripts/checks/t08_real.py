@@ -43,6 +43,9 @@ HISTORY = {"chain": pl.String, "launch_id": pl.String, "holder_id": pl.String, "
 NO_LABELS = ("no launches_labelled.parquet: the labelling pass (scripts/chain/label.py) has not run, so the launches "
              "have no end labels (R-052 (B) 11)")
 Key = tuple[str, str, str]
+# R-057 (4): exactly these under --run: the two index files, the --quote and --labels files (hashed by the CLI) and
+# the market's labels frame (hashed here, `labels_hash`)
+MANIFEST_KEYS = ("universe_index", "histories_index", "quote_usd", "launches_labelled", "address_labels")
 
 
 class NotReady(Exception):
@@ -164,10 +167,40 @@ def market(frames: labelpass.Frames, labelled: pl.DataFrame | None, quote: pl.Da
 
 def real_inputs(frames: labelpass.Frames, held: Histories, labelled: pl.DataFrame | None, quote: pl.DataFrame,
                 manifest: dict[str, str]) -> Inputs:
-    """What T-08's real run reads: the market, the entries in it and their histories."""
+    """What T-08's real run reads: the market, the entries in it and their histories; the manifest given, with
+    `address_labels` (the market's labels frame, `labels_hash`) added."""
     built = market(frames, labelled, quote)
     found, _ = entries(held.wallets, built.swaps, addresses(built.labels))
-    return Inputs(built, found, history(held.trades, found, built.swaps), manifest)
+    return Inputs(built, found, history(held.trades, found, built.swaps),
+                  {**manifest, "address_labels": labels_hash(built.labels)})
+
+
+def manifest_problems(keys: list[str]) -> list[str]:
+    """Why `keys` is not exactly MANIFEST_KEYS (R-057 (4)): each key missing, given twice or extra; empty when it is."""
+    missing = [f"missing manifest key {k}" for k in MANIFEST_KEYS if k not in keys]
+    twice = [f"manifest key {k} given twice" for k in MANIFEST_KEYS if keys.count(k) > 1]
+    return missing + twice + [f"extra manifest key {k}" for k in keys if k not in MANIFEST_KEYS]
+
+
+def labels_hash(labels: pl.DataFrame) -> str:
+    """SHA-256 of the labels frame as sorted `chain,address,class` lines, each ended by a newline (R-057 (4))."""
+    lines = sorted(f"{c},{a},{k}\n" for c, a, k in labels.select("chain", "address", "class").iter_rows())
+    return hashlib.sha256("".join(lines).encode()).hexdigest()
+
+
+def verify(folder: Path, index_path: Path, files: tuple[str, ...]) -> None:
+    """Every file of every finished window under `folder` against its SHA-256 in `index_path` (day, file, hash
+    lines); NotReady on the first with no row or another hash (R-057 (4): checked before the run, refused on a
+    mismatch)."""
+    index = launchfetch.read_index(index_path)
+    for day in labelpass.finished_days(folder):
+        for name in files:
+            path = launchfetch.window_folder(folder, day) / name
+            want = index.get(day, {}).get(name)
+            if want is None:
+                raise NotReady(f"T-08: {path} has no row in the index {index_path}")
+            if sha256(path) != want:
+                raise NotReady(f"T-08: {path} does not match its hash in the index {index_path}")
 
 
 def past_counts(found: pl.DataFrame, rows: pl.DataFrame, swaps: pl.DataFrame) -> dict[Key, int]:
@@ -199,9 +232,14 @@ def sha256(path: Path) -> str:
 
 
 def assemble(windows_dir: Path, histories_dir: Path, quote_path: Path, labels_path: Path | None,
-             manifest: dict[str, str]) -> tuple[dict, Inputs | None]:
+             manifest: dict[str, str], indexes: tuple[Path | None, Path | None] = (None, None)
+             ) -> tuple[dict, Inputs | None]:
     """The dry assembly's report (the counts over every window's launches, what it refuses on) and the inputs when
-    nothing is refused. A missing series file is an empty series."""
+    nothing is refused. A missing series file is an empty series. With `indexes` (the universe's, the histories'),
+    the window files are first checked against them (`verify`)."""
+    for folder, index, files in zip((windows_dir, histories_dir), indexes, (launchfetch.FILES, historyfetch.FILES)):
+        if index is not None:
+            verify(folder, index, files)
     frames, held = labelpass.read_windows(windows_dir), read_histories(histories_dir)
     quote = labelpass.read_quote(quote_path) if quote_path.exists() else pl.DataFrame(schema=QUOTE_USD)
     labelled = pl.read_parquet(labels_path) if labels_path is not None and labels_path.exists() else None
@@ -224,7 +262,11 @@ REAL_SPANS = {"design": split.DESIGN, "min_train": split.MIN_TRAIN, "step": spli
 
 
 def run_once(inputs: Inputs, trials: Path, day: date) -> list[int]:
-    """T-08's real run, once: both models, then their lines written to `trials` (`t08_lines.write`)."""
+    """T-08's real run, once: both models, then their lines written to `trials` (`t08_lines.write`); ValueError
+    when the manifest's keys are not exactly MANIFEST_KEYS (R-057 (4))."""
+    problems = manifest_problems(list(inputs.manifest))
+    if problems:
+        raise ValueError("T-08: " + "; ".join(problems))
     config = tg.TargetConfig()
     found = t08.run(inputs, config, REAL_SPANS)
     runs = t08_lines.hashes(config, REAL_SPANS, split.GROUPS, t08.SHRINK, inputs.manifest)

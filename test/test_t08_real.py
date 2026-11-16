@@ -165,3 +165,71 @@ def test_the_real_command_never_runs_without_run_and_a_trials_path(monkeypatch: 
     assert "not run" in capsys.readouterr().err
     assert module.main(["real", *paths, "--run"]) == 2
     assert module.main(["real", *paths, "--trials", str(tmp_path / "t.tsv")]) == 0
+
+
+FIVE = ("universe_index", "histories_index", "quote_usd", "launches_labelled", "address_labels")
+
+
+def test_the_manifest_keys_under_run_are_exactly_five() -> None:
+    # R-057 (4): exactly these five; a missing or an extra key is named
+    assert t08_real.MANIFEST_KEYS == FIVE
+    assert t08_real.manifest_problems(list(FIVE)) == []
+    assert t08_real.manifest_problems(list(FIVE[1:])) == ["missing manifest key universe_index"]
+    assert t08_real.manifest_problems([*FIVE, "extra"]) == ["extra manifest key extra"]
+    assert t08_real.manifest_problems([*FIVE, "quote_usd"]) == ["manifest key quote_usd given twice"]
+
+
+def test_address_labels_is_the_sorted_lines_hash() -> None:
+    import hashlib
+    rows = [("sol", "b", "pool"), ("sol", "a", "contract")]
+    one = pl.DataFrame(rows, schema=LABELS, orient="row")
+    assert t08_real.labels_hash(one) == hashlib.sha256(b"sol,a,contract\nsol,b,pool\n").hexdigest()
+    assert t08_real.labels_hash(one.reverse()) == t08_real.labels_hash(one)
+
+
+def index_of(folder: Path, days: list[int], files: tuple[str, ...]) -> Path:
+    lines = [f"{d}\t{n}\t{t08_real.sha256(launchfetch.window_folder(folder, d) / n)}" for d in days for n in files]
+    path = folder / "index.tsv"
+    path.write_text("\n".join(lines) + "\n")
+    return path
+
+
+def test_window_files_are_checked_against_their_index_and_refused_on_a_mismatch(tmp_path: Path) -> None:
+    # R-057 (4): every window file read is checked against its index's hash before the run
+    plain = {name: getattr(frames(), name) for name in launchfetch.SCHEMAS}
+    for day in (0, 1):
+        launchfetch.write_window(launchfetch.window_folder(tmp_path, day), launchfetch.Window(plain, {"n": day}))
+    index = index_of(tmp_path, [0, 1], launchfetch.FILES)
+    t08_real.verify(tmp_path, index, launchfetch.FILES)
+    (launchfetch.window_folder(tmp_path, 1) / "swaps.parquet").write_bytes(b"changed")
+    with pytest.raises(t08_real.NotReady, match="day_001/swaps.parquet.*index"):
+        t08_real.verify(tmp_path, index, launchfetch.FILES)
+    index_of(tmp_path, [0], launchfetch.FILES)
+    with pytest.raises(t08_real.NotReady, match="day_001/launches.parquet.*no row"):
+        t08_real.verify(tmp_path, index, launchfetch.FILES)
+
+
+def test_the_real_inputs_carry_the_address_labels_hash_and_the_run_refuses_another_manifest(tmp_path: Path) -> None:
+    held = t08_real.Histories(wallets([wallet(0, SAMPLED[0], "L1", CREATED + 10)]), trades([]))
+    got = t08_real.real_inputs(frames(), held, labelled(), quote(last=UNTIL + 86_400), {"quote_usd": "q"})
+    assert got.manifest == {"quote_usd": "q", "address_labels": t08_real.labels_hash(got.market.labels)}
+    with pytest.raises(ValueError, match="missing manifest key universe_index"):
+        t08_real.run_once(got, tmp_path / "t.tsv", __import__("datetime").date(2026, 11, 16))
+
+
+def test_run_exits_2_on_a_missing_or_extra_manifest_key(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    module = cli()
+    ran = []
+    monkeypatch.setattr(t08_real, "assemble", lambda *a, **k: ({"counts": 1}, object()))
+    monkeypatch.setattr(t08_real, "run_once", lambda *a, **k: ran.append(1) or 0)
+    for name in ("u", "h", "q", "l", "x"):
+        (tmp_path / name).write_text(name)
+    paths = ["--windows", str(tmp_path), "--histories", str(tmp_path), "--quote", str(tmp_path / "q"),
+             "--run", "--trials", str(tmp_path / "t.tsv")]
+    whole = [*paths, "--universe-index", str(tmp_path / "u"), "--histories-index", str(tmp_path / "h"),
+             "--labels", str(tmp_path / "l")]
+    assert module.main(["real", *paths]) == 2
+    assert module.main(["real", *whole, "--manifest", f"extra={tmp_path / 'x'}"]) == 2
+    assert module.main(["real", *whole, "--manifest", f"address_labels={tmp_path / 'x'}"]) == 2
+    assert ran == []
+    assert module.main(["real", *whole]) == 0 and ran == [1]
