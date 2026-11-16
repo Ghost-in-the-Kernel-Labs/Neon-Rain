@@ -80,3 +80,9 @@ Last review: 5d9a380 (2026-11-16, the review of eleven debriefs, J-124: verdicts
 - **Opened:** theGhost.md R-058, neonrain/chain/arena_history.py, scripts/checks/t08_real.py (`read_histories`, `entries`, `verify`, `Histories`), t08.py (`first_buys`), avaxhistory.py, launchfetch.py (`read_index`), data/MANIFEST.md (the histories' row), scripts/chain/avax_histories.py, test/test_t08_real.py, test/tkh_frames.py, docs/MUTATION.md.
 - **Complaints:** where the histories' parts sit is written only in MANIFEST's row ("cut at line ends into `histories_00.jsonl` to `histories_06.jsonl`"), with no script that cuts them or reads them, so the reader's layout was taken from the local folder. A mutant run started while docs are mid-edit fails its stats run on the journal index, with only "runner returned 1" to say so.
 - **Suggestions:** the cut into parts could be a committed command beside `avax_histories.py`, naming `parts/`; MUTATION.md's stats-run line could name the journal index as the usual culprit after a journal edit.
+
+### 2026-11-16 (5)(v)'s Avalanche path in `scripts/t08.py real` (Claude Opus, strong tier)
+- **Task:** an Avalanche dry assembly behind `real --chain avalanche`, tested on hand-built inputs, mutated, Solana unchanged.
+- **Opened:** scripts/t08.py, scripts/checks/t08_real.py (`assemble`, `real_inputs`, `market`, `readiness`), labelpass.py (`read_batches`, `read_quote`, `CatchError`), avaxt08.py, test/test_t08_real.py (`cli`), test/test_label_avalanche.py (the batch fixtures), test/tkh_frames.py, test/test_readability.py.
+- **Complaints:** the readability rules (no `*args` in a helper) are only in test_readability.py; a mutmut stats run fails on them with "runner returned 1" and nothing else, so the cause was found by running the suite inside `mutants/`.
+- **Suggestions:** the coding rules test_readability.py holds could be listed in one line of docs/AGENT.md or MUTATION.md's stats-run note.
