@@ -90,7 +90,7 @@ Plan: `docs/ROADMAP.md` §6, "Avalanche's C-Chain"; R-056. Order: R-056 (1) runs
 chain, no trial, model or score on its frames before T-08's criterion line on Solana is written); its steps in order:
 - [x] 1. The ruling recorded (R-056); (A)'s manifest design (bounds, holder rule, the % 4 column) and (B)'s design in
   ROADMAP §6, before any fetch.
-- [ ] 2. Offline decoders with unit tests on hand-built fixtures (`neonrain/chain/evm.py`, `neonrain/chain/arena.py`).
+- [x] 2. Offline decoders with unit tests on hand-built fixtures (`neonrain/chain/evm.py`, `neonrain/chain/arena.py`).
 - [ ] 3. The pilot, at most about 2,000 requests; its checks in ROADMAP §6; a failing check returns to the ruling tier.
 - [ ] 4. The AVAX/USD quote series, once its pilot check passes.
 - [ ] 5. The census: creates, transfers, curve receipts, pool logs.
