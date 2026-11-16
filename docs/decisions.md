@@ -59,3 +59,4 @@ Written by `python3 -I scripts/decisions_index.py` from `theGhost.md`; do not ed
 | R-053 | T-08's second round: the reproduction rule, LSD_holder_own, B9 corrected, and R-052 (C) | in force | method |
 | R-054 | T-07's rulings (the ruling tier's fifth round): the code's home, the placeholders, the probe, the definitions | in force | method |
 | R-055 | The EVM chains one at a time: Avalanche's C-Chain first, then Ethereum | in force | data |
+| R-056 | Avalanche's extractor: built and its census fetched now; the universe; the V4 pool's liquidity read, not assumed; the order of work | in force | data |

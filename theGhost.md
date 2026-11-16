@@ -1403,3 +1403,69 @@ it is `in force`.
 - **Status:** in force
 - **See also:** R-041, R-043, R-045, R-047, R-050
 - **subject:** data
+
+### R-056: Avalanche's extractor: built and its census fetched now; the universe; the V4 pool's liquidity read, not assumed; the order of work
+- **Decision:** The ruling tier's answers to the four questions R-055 and `docs/ROADMAP.md` §6 ("Avalanche's
+  C-Chain") left open. **(1) Timing:** the extractor is built and Avalanche's census fetched now; it does not wait
+  for T-08. Conditions: no trial, model or harness score runs on Avalanche frames before T-08's criterion line on
+  Solana is written (R-051, trials_so_far 0); that line is Solana's alone; any Avalanche run is its own config hash
+  and a counted trial, its expectation in `docs/RESULTS.md` first; fetching, decoding, labelling and descriptive
+  counts (launches, dead and alive, migrations, removals) are not trials and proceed; nothing fetched enters git
+  (extracts to R2 by hash, R-044, with `data/MANIFEST.md` rows). **(2) Universe:** (A) the census now: every create of
+  `0x8315f1eb…` with its creation time inside Solana's sample bounds (the same T0 and end seconds as Solana's
+  manifest), the dead and the migrated included, no stratifying on migration, each launch fetched to A = 7 days with
+  `observed_until` per launch, completeness by token id (every id from the first to the last present exactly once, a
+  missing id counted, F-17). Holders' histories depart from the plan's "R-045 (b) unchanged": every holder's history
+  is fetched if the pilot's count puts it under about 40,000 Data API requests, else `sha256(seed:address) % 4 == 0`
+  as R-045 (b); the % 4 result is kept as a column either way (the Solana-matching stratum recoverable); the cap is
+  unchanged (200 transactions counting back from the first buy, never before t − L, with `history_from` and
+  `capped`); the choice is fixed in the manifest before the first history request. (A) may be used to prove the
+  adapter and TKH-03's frames chain-neutral and for 10.1's descriptive counts on a second chain; a T-08 or T-07 run by
+  chain only if, counted before any model, R-051's floors are met (80 launches and 4 folds; min_launches 10), else it
+  is recorded "undecided, not a null" without running; no statement about pool-stage behaviour from about 8
+  migrations; never pooled with Solana rows in one walk-forward for a criterion. (B) the 2025 boom is not fetched
+  now: it is the replication set, returning to the ruling tier when T-08 or T-07 on Solana says "adds something" or
+  "weak"; if fetched, a separate universe `avalanche-boom-2025` with its own manifest, never pooled with a 2026
+  sample, reported as a replication on another chain and period. Its design is written now, offline, in ROADMAP §6.
+  **(3) Liquidity in the V4 pool:** nothing assumed; the pilot reads it read-only (what `0xf04b01e4…` is, every
+  PoolManager event of each migrated pool id, every negative ModifyLiquidity after migration with its size and
+  recipient, a delta of 0 being a fee collection and not a pull, the position NFT's Transfers, the launchpad proxy's
+  Upgraded events inside the census window) and the fetch does not wait on it. Written by outcome: no removal seen is
+  "rugged 0 observed (N pools, removal not excluded by construction)", never "by construction"; a removal leaving the
+  pool tradable is counted `liquidity_pulls` (manifest and 10.1 counts), `end_kind` by R-049 (b), a rugs row only if
+  R-049 (c)'s price clauses fire, no new kind without a ruling; a removal taking the pool's liquidity to zero with no
+  qualifying swap after it before `observed_until` is `rugged`, `end` the removal's time, death price 0 (TKH-06); the
+  first removal of at least half a pool's liquidity is reported to the ruling tier (R-049 (e)'s mirror) and fetching
+  continues. The hook `0xe32a5d78…` is read (advisor, from V4's flag bits 13, 6, 2) as beforeInitialize, afterSwap
+  and afterSwap-returns-delta, a cut on swaps: the pilot confirms it against the holder's own transfers. **(4) Order
+  of work:** new files in `neonrain/chain` (no new module or import): the generic EVM pieces Ethereum reuses apart
+  from the launchpad reader; ends and rugs by the existing `ends.py` and `rugs.py`. Steps: 1 this ruling and the
+  manifest design; 2 offline decoders with unit tests on hand-built fixtures; 3 the pilot, at most about 2,000
+  requests (ids 113,417 and 113,366 and about 10 consecutive ids; the fee side, the curve total of about 503.14 AVAX,
+  one id one launch and the two create methods, `dropped_no_quote`, matching, trades per launch, pool swaps and the
+  hook's cut, liquidity and proxy, the quote's coverage at 20 grid points, route agreement, ordering by (avalanche,
+  block, logIndex)); a failing check stops the bulk fetch and returns to the ruling tier; 4 the quote series; 5 the
+  census; 6 holders' histories; 7 labelling, R2 objects, manifest rows, NR-F-18's cost replaced by measured counts.
+  Every fetch checkpointed and resumable. Rate: one limiter shared by every process, per host; the public RPC at
+  most 2 a second, on a 429 back off doubling from 1 s to 60 s, and at 1 a second for the rest of the run once 429s
+  pass 15% of any 1,000 requests; the Data API at most 2 a second and 50,000 requests a day; the Data API for
+  creates, token transfers and histories, the RPC only for receipts, pool logs and the quote; no key, no paid tier,
+  no new route. **For Ghost** (none blocks): Avalanche's launchpad market is nearly gone (1.6 a day now against
+  about 570 in 2025), so the census proves the adapter but cannot carry a trial's conclusion or a live product
+  alone: whether Avalanche's universe widens beyond launchpad launches, or Ethereum moves up, is his direction; (B)
+  is deferred because it strains his reason for R-043, and he may order it now or rule it out; the Data API's terms
+  of use were not found (404), so it is used unauthenticated under its documented limits for research, and a
+  commercial feed would need them read first (R-043 (a)).
+- **Why:** R-055 is Ghost's order with "develop as much as we can without user input"; the routes are free and on
+  other hosts than Solana's fetch; the extract is needed whatever T-08 answers. A census of about 600 launches is
+  small, so the holder sample is widened where its cost allows, keeping the % 4 stratum; the boom sample would
+  answer a different question (another period) and is kept for replication. The V4 position's NFT went to an address
+  not yet read, so a removal cannot be ruled out by construction as on pump.fun (R-049 (a)).
+- **Held by:** `docs/ROADMAP.md` §6 ("Avalanche's C-Chain"); TODO.md 10.8; `neonrain/chain/evm.py`,
+  `neonrain/chain/arena.py`, `test/test_chain_evm.py`, `test/test_chain_arena.py`; `data/MANIFEST.md` once the
+  census is fetched.
+- **Source:** Claude Fable (the ruling tier), 2026-11-16, under Ghost's delegation (R-052's); Ghost may overrule any
+  of these rulings (J-119).
+- **Status:** in force
+- **See also:** R-043, R-044, R-045, R-049, R-050, R-051, R-055
+- **subject:** data

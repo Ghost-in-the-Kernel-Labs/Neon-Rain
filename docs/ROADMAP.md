@@ -579,22 +579,58 @@ disagrees with the backtest is the most valuable finding the project can produce
 - **The equity variant** (VISION-EVALUATION §7, §9.6): fund cost-basis overhang from filings, with a sale
   hazard. Recorded as what the method is for; not planned here.
 
-### Avalanche's C-Chain (R-055): the plan, before its extractor
+### Avalanche's C-Chain (R-055, R-056): the plan, ruled; the extractor's order of work
 
-The second chain, before Ethereum (R-055). The plan only; nothing is fetched or built from it until the ruling tier
-has answered the questions at its end. Its measurements are NR-F-18 (2026-11-15/16); its routes are
-`docs/ACCESS-ROUTES.md` §8.
+The second chain, before Ethereum (R-055). The ruling tier answered this plan's open questions in R-056: the
+extractor is built and the census fetched now, without waiting for T-08, under R-056 (1)'s conditions (no trial,
+model or score on Avalanche frames before T-08's criterion line on Solana is written; fetching, decoding, labelling
+and descriptive counts are not trials). Its measurements are NR-F-18 (2026-11-15/16); its routes are
+`docs/ACCESS-ROUTES.md` §8; its code is `neonrain/chain/evm.py` (the EVM pieces Ethereum reuses) and
+`neonrain/chain/arena.py` (the launchpad's reader), TODO 10.8.
 
 - **The launchpad.** One: the bonding-curve launchpad `0x8315f1eb449dd4b779495c3a0b05e5d194446c6e` (Arena Launch's
   shape), whose creates carry a sequential token id; a launch migrates to a Uniswap V4 WAVAX pool on the PoolManager
   `0x06380c0e0912312b5150364b9dc4542ba0dbbc85`. About 600 launches in R-045's six months, about 1.4% migrating.
-- **The universe rule, mirroring R-045.** (a) *Launches:* every create of the launchpad in the same six months as
-  Solana's sample (2026-05-06 to 2026-11-04 by creation time), the dead and the migrated included: a census by token
-  id, since a window a day would take almost none (NR-F-18); the ids' range is the completeness check (a missing id
-  is counted, F-17). No stratifying on migration. (b) *Holders' histories:* R-045 (b)'s rule unchanged, the same
-  hash and modulus (`sha256(seed:address) % 4 == 0`) over the holders of every launch (there are no windows to take
-  every fourth of), each wallet's history from the Data API counting back from its first buy, at most 200
-  transactions, never before *t* − *L*. (c) *Age:* *A* = 7 days per launch, `observed_until` per launch (TKH-03).
+- **(A) The census, the universe now (R-056 (2)), its manifest design fixed before any fetch.** *Bounds:* Solana's,
+  to the second: creation time in [1778025600, 1793836800), that is 2026-05-06 00:00 UTC to 2026-11-04 inclusive,
+  `neonrain/chain/windows.py`'s `SAMPLE_FIRST_DAY` and `SAMPLE_DAYS` (Solana's windows lie inside these days; no
+  window applies here). *Launches:* every create of the launchpad inside the bounds, the dead and the migrated
+  included, no stratifying on migration; completeness by token id: every id from the first to the last inside the
+  bounds present exactly once, a missing or repeated id counted (F-17). *Age:* A = 7 days per launch,
+  `observed_until` per launch (TKH-03). *Holders' histories:* every holder of every launch if the pilot's count puts
+  the histories under about 40,000 Data API requests, else only `sha256(seed:address) % 4 == 0` (R-045 (b)); either
+  way the manifest keeps a column `holder_sampled` computed by `neonrain.chain.windows.holder_sampled` with Solana's
+  seed (`neon-rain-R-045-2026-11-13`), so the Solana-matching stratum is recoverable; the cap unchanged: at most 200
+  transactions counting back from the first buy, never before t − L, each history with `history_from` and `capped`.
+  Which of the two applies is written into the manifest, with the pilot's count, before the first history request.
+  *Use:* proof that the adapter and TKH-03's frames are chain-neutral, and 10.1's descriptive counts for a second
+  chain; a T-08 or T-07 run by chain only if R-051's floors (80 launches and 4 folds; min_launches 10), counted before
+  any model, are met, else "undecided, not a null" without running; no statement about pool-stage behaviour from
+  about 8 migrations; never pooled with Solana rows in one walk-forward for a criterion. A run on (A) is its own
+  config hash and a counted trial, its expectation in `docs/RESULTS.md` first.
+- **(B) The 2025 boom, deferred: its design fixed now (R-056 (2)).** Not fetched now; the replication set. It
+  returns to the ruling tier when T-08 or T-07 on Solana says "adds something" or "weak". If fetched: a separate
+  universe `avalanche-boom-2025` with its own manifest, never pooled with a 2026 sample, reported as a replication on
+  another chain and period. Mirroring R-045 (a): one creation window a day over the same calendar days a year
+  earlier (2025-05-06 to 2025-11-04, 183 days), each day's window in one hour of the day drawn as
+  `neonrain/chain/windows.py` draws Solana's (every hour 7 times, 15 hours an eighth, shuffled, the start second
+  inside the hour drawn per day), its seed and every window's start second written in its manifest before any fetch;
+  the window's length is left to be set from the token-id rate the pilot measures, for about 33 launches a day
+  (at the 2025 rate of about 570 a day, about 5,000 s); holders and age as (A).
+- **The V4 pool's liquidity (R-056 (3)): nothing assumed.** The pilot reads, read-only: what `0xf04b01e4…` (the
+  position NFT's owner) is (code, the EIP-1967 slots, its whole transaction list; whether it ever moved a position NFT
+  or called the PositionManager `0xb74b1f14…`); every PoolManager event of each migrated pool id (`eth_getLogs` by
+  address and topic 1, any topic 0); every ModifyLiquidity with a negative delta after migration, its size against
+  the pool's liquidity and its recipient (a delta of 0 is a fee collection, not a pull); the position NFT's Transfers;
+  the launchpad proxy's Upgraded events inside the census window (if upgraded, the layouts are checked to decode the
+  same either side). The hook `0xe32a5d78…e044` is read from V4's flag bits (13, 6, 2: beforeInitialize, afterSwap,
+  afterSwap-returns-delta: a cut on swaps, no liquidity callback), to be confirmed by comparing Swap amounts with the
+  holder's own token and WAVAX transfers. Written by outcome: no removal in any pool read is "rugged 0 observed (N
+  pools, removal not excluded by construction)", never "by construction"; a removal leaving the pool tradable is
+  counted `liquidity_pulls` (manifest, 10.1), `end_kind` by R-049 (b), a rugs row only if R-049 (c)'s price clauses
+  fire, no new kind without a ruling; a removal taking the pool's liquidity to zero with no qualifying swap after it
+  before `observed_until` is `rugged`, `end` the removal's time, death price 0 (TKH-06); the first removal of at
+  least half a pool's liquidity is reported to the ruling tier (R-049 (e)'s mirror) and fetching continues.
 - **The frames (TKH-03), chain `avalanche`.** *Time* is the block's timestamp, *height* its number, *index* the
   log's `logIndex` (unique and ordered in a block), so the key is `(avalanche, block, logIndex)`; C-Chain blocks are
   about 1.06 s apart and several can share a second, which the key orders (TKH-01, TKH-02's running maximum applies
@@ -603,8 +639,9 @@ has answered the questions at its end. Its measurements are NR-F-18 (2026-11-15/
   shared, so its address alone is not a venue), quote `AVAX`; venue 1 the V4 pool, `venue_id` its pool id, from the
   migration transaction's time, quote `AVAX` (WAVAX counts as AVAX, as WSOL as SOL). *swaps:* on the curve, a mint
   of the token to a holder (buy) or a burn from one (sell) matched in its transaction to the launchpad's
-  `0xeb68657f`/`0x7c4bd1ad` event by token id and amount, `quote_amount` the event's AVAX (which side of the fee it
-  is on is the extractor's first check, as pump.py's); in the pool, the PoolManager's `Swap` for the pool id, the
+  `0xeb68657f`/`0x7c4bd1ad` event by token id and amount, `quote_amount` the AVAX that entered or left the curve, pump.py's
+  convention (a buy's gross less its fees, a sell's gross before its fee; read from four receipts offline, the
+  pilot's first check); in the pool, the PoolManager's `Swap` for the pool id, the
   holder the end party of the token's transfers in that transaction (the event's sender is a router). A check that
   fails withholds the swap and keeps its transfers, counted, as `neonrain/chain/pump.py` does. *transfers:* every
   `Transfer` of the token (from 0x0 `from_id` null, to 0x0 `to_id` null); the duplicate `0xb8b26cb1` event is not a
@@ -612,26 +649,41 @@ has answered the questions at its end. Its measurements are NR-F-18 (2026-11-15/
   Permit2 and the routers `contract`. *quote_usd:* asset `AVAX`, below.
 - **The route.** The Data API (unauthenticated, no key) for the launchpad's transactions (the creates), each token's
   transfers, and holders' histories; the public RPC for receipts (the curve's events), the pool's `Swap` logs and
-  the quote. Both agree exactly where compared (NR-F-18). At most 2 requests a second, back-off doubling from 1 s on a
-  429. BigQuery (R-043 (a)) is not needed for Avalanche; it stays Ethereum's route.
+  the quote. Both agree exactly where compared (NR-F-18). The rate is R-056 (4)'s, below. BigQuery (R-043 (a)) is not needed for Avalanche; it stays Ethereum's route.
 - **The quote.** AVAX's USD series by R-050's rule (300 s grid, the first swap at or after each grid second within
   300 s, |ΔUSDC| ≥ 100, the 1.5x continuity filter) from Uniswap v3's WAVAX/USDC 0.05% pool
   `0xfae3f424a0a47706811521e3ee268f00cfb5c45e`, its price |ΔUSDC| / |ΔWAVAX| read straight from the `Swap` event's
   amounts (one `eth_getLogs` of 100 blocks per grid point, no transaction read).
-- **The cost**, estimated from NR-F-18's counts (to be replaced by a pilot's): the creates, about 100 Data API pages
+- **The cost**, estimated from NR-F-18's counts (replaced by the pilot's measured counts before the bulk fetch, R-056 (4)): the creates, about 100 Data API pages
   and 600 receipts; transfers, about 1,000 pages; the curve's events, one receipt per curve trade transaction, about
   140 a launch, so about 85,000; the pool's swaps of about 8 migrated launches, about 8,000 `eth_getLogs`; the quote,
   about 53,000 grid points, about 55,000 requests. About 150,000 requests, about 21 hours at 2 a second plus 8%
   retries; extracts of a few tens of MB in R2 (R-044). Holders' histories: 2 pages a wallet.
-- **Open, for the ruling tier** (none picked here):
-  1. Whether the extractor is built, and the census fetched, before T-08's answer on Solana (R-055 leaves it open).
-  2. The universe rule above (a census of about 600 launches in the same six months), or a sample from the 2025 boom
-     (about 570 launches a day, 2025-05 to 2025-10), outside R-043's six months but not against it (R-043 bounds a
-     holder's lookback, not the sample's calendar), or both. About 600 launches with about 8 migrated is small beside
-     Solana's 6,000 for T-07 and T-08 by chain.
-  3. Whether liquidity can be pulled from the V4 pool (its LP NFT went to `0xf04b01e4…`, not burned; its hook
-     `0xe32a5d78…` not read): R-049 (a)'s "rugged 0 by construction" is pump.fun's and is not assumed here.
-  4. The fee side of the curve's AVAX amount, and whether every token id is one launch: the extractor's first checks.
+- **The order of work (R-056 (4)), every fetch checkpointed and resumable:**
+  1. This ruling recorded and (A)'s manifest design above written, before any fetch.
+  2. The offline decoders with unit tests on hand-built fixtures in the real shapes (`neonrain/chain/evm.py`,
+     `neonrain/chain/arena.py`; `test/test_chain_evm.py`, `test/test_chain_arena.py`). No real response in git.
+  3. The pilot, at most about 2,000 requests: ids 113,417 (migrated) and 113,366 (dead) and about 10 consecutive ids.
+     Its checks: the fee side (a buy's and a sell's transaction value, the event's AVAX and the fee transfer to
+     `0x0ab4def8…`); the curve's net AVAX summed to migration, about 503.14; one id one launch (ids contiguous, one
+     token each; both create methods, `0xa9b3f3e5` and `0x30f51a46`, read and what differs said); non-AVAX launches
+     counted `dropped_no_quote` (R-050's mirror); every mint and burn matching one launchpad event by id and amount,
+     balances never negative, a mismatch withholding the swap, counted; trades per launch, direct against routed
+     (about 140 a launch assumed from one dead launch, about 21 in NR-F-18's table), the cost restated before the bulk
+     fetch; pool swaps (the hook's cut; the holder and the amounts in multi-hop and multi-swap transactions, the
+     ambiguous withheld and counted); the liquidity and proxy reads above; the quote's coverage at 20 grid points,
+     the quietest hours included (the share with a qualifying swap in the 100-block window, R-050's filters); route
+     agreement (Data API transfers against RPC logs over the pilot launches' whole 7 days); ordering (several blocks
+     share a second; the key (avalanche, block, logIndex) orders them). A failing check stops the bulk fetch and
+     returns to the ruling tier.
+  4. The quote series (the largest single part, independent of the census), once its pilot check passes.
+  5. The census: creates, transfers, curve receipts, pool logs.
+  6. Holders' histories, by (A)'s holder rule.
+  7. Labelling, R2 objects (R-044), `data/MANIFEST.md` rows, NR-F-18's cost replaced by the measured counts.
+  Rate: one limiter shared by every process, per host. The public RPC at most 2 a second; on a 429 back off
+  doubling from 1 s, capped at 60 s; once 429s pass 15% of any 1,000 requests, 1 a second for the rest of the run.
+  The Data API at most 2 a second and 50,000 requests a day. The Data API for creates, token transfers and
+  histories; the RPC only for receipts, pool logs and the quote. No key, no paid tier, no new route.
 
 ### Trials: questions settled by running something
 
