@@ -45,7 +45,7 @@ def ends(launches: pl.DataFrame, venues: pl.DataFrame, swaps: pl.DataFrame, quot
     `observed_until` (a swap exactly `h` before it is outside), or none ever; its `end` is the time of its last swap
     of any size or venue (`created` when it has none). Alive: `end` null. Never `rugged` (R-049 (a))."""
     priced = qualifying_swaps(swaps, venues, quote_usd, q_min)
-    joined = launches.drop("end", "end_kind", strict=False).join(last_times(launches, priced), on=LAUNCH, how="left")
+    joined = launches.join(last_times(launches, priced), on=LAUNCH, how="left")  # with_columns below replaces any end
     dead = pl.col("last_qual").is_null() | (pl.col("last_qual") <= pl.col("observed_until") - h)
     labelled = joined.with_columns(
         end=pl.when(dead).then(pl.coalesce("last_any", "created")).cast(pl.Int64),

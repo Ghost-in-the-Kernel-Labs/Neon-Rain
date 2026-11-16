@@ -144,8 +144,7 @@ def read_batches(folder: Path, index_path: Path) -> tuple[Frames, pl.DataFrame]:
     empty = sorted(key for key, start in firsts.items() if start is None)
     if empty:
         raise launchfetch.FetchError(f"batches {empty} hold no launch: their counts have no creation month")
-    table = pl.DataFrame({"day_index": list(firsts), "start": list(firsts.values())},
-                         schema={"day_index": pl.Int64, "start": pl.Int64})
+    table = pl.DataFrame({"day_index": list(firsts), "start": list(firsts.values())})
     return Frames(**joined, counts=counts), table
 
 
@@ -237,13 +236,13 @@ def label(frames: Frames, quote_usd: pl.DataFrame) -> Labelled:
 
 
 def month_of(column: str) -> pl.Expr:
-    """The UTC creation month `YYYY-MM` of an epoch-seconds column."""
-    return pl.from_epoch(column, time_unit="s").dt.strftime("%Y-%m")
+    """The UTC creation month `YYYY-MM` of an epoch-seconds column (seconds: `from_epoch`'s default unit)."""
+    return pl.from_epoch(column).dt.strftime("%Y-%m")
 
 
 def month_of_time(seconds: int) -> str:
     """The UTC month `YYYY-MM` of one epoch second."""
-    return pl.select(pl.from_epoch(pl.lit(seconds), time_unit="s").dt.strftime("%Y-%m")).item()
+    return pl.select(pl.from_epoch(pl.lit(seconds)).dt.strftime("%Y-%m")).item()
 
 
 def window_counts(counts: dict[int, dict], table: pl.DataFrame) -> dict[str, dict]:
@@ -302,10 +301,8 @@ def design_rates(done: Labelled, first_day: str = SAMPLE_FIRST_DAY, days: int = 
 
 
 def quote_span(quote_usd: pl.DataFrame) -> dict:
-    """First and last row time and row count of the series."""
-    empty = quote_usd.height == 0
-    return {"rows": quote_usd.height, "first": None if empty else quote_usd["time"].min(),
-            "last": None if empty else quote_usd["time"].max()}
+    """First and last row time (None on an empty series) and row count of the series."""
+    return {"rows": quote_usd.height, "first": quote_usd["time"].min(), "last": quote_usd["time"].max()}
 
 
 def month_counts(frames: Frames, done: Labelled, quote_usd: pl.DataFrame, table: pl.DataFrame) -> dict:
