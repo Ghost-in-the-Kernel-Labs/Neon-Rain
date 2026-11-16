@@ -41,7 +41,7 @@ DEST`, the proxy injects Cloudflare's token): the Solana universe, all 183 windo
 `f7178e0d4b7bdcb1e0abe7318f80fbfb1277544173c43562f3d9e1f166caf8ab`); the holders' histories (index
 `89ae06bcd2851cd802025c3a5f6a5efe515d1eaa3863fa98c2f4860ad5cee25d`); the SOL/USD checkpoint as Helius left it at
 2026-08-15 (`a87c96d08a81fce0b03f7f8da057a99b9edeb17853b3392a9eb9fdb5b10bca47`, about 29,200 of 54,553 points).
-Nothing of Avalanche is in R2 yet. Working copies are under `/home/user/nr-data` (outside the repository, never in
+Snapshots taken at about 06:40 UTC on 2026-11-16 (whole lines only; a restart resumes from them): SOL/USD checkpoint, 33,165 points (`f88db6d3339ff2c9e78ac2a23aa0ee3466df87dd5ed3fc7a02e8d349e5697701`); the AVAX/USD checkpoint, 3,253 points (`b18755c1bb76443586af8ff65a9db09e2ae3abeb47761727280ac8f4a0f5f387`); the census's `creates.jsonl`, 617 creates (`ef5b44438c65a21d8397103edc4d530b0a92e0d295218b9206d43ab1377870ba`) and `launches.jsonl`, 573 launches (`f44a68a9d01577cfb181ded520598f97040546581c59c07b1fcfc1c7b491efeb`). These are restart copies, not the manifest's objects of record. Working copies are under `/home/user/nr-data` (outside the repository, never in
 git).
 
 **Detached runs still going** (started with `setsid`, parent 1; each a shell loop that reruns its command 60 s after
@@ -53,7 +53,7 @@ a failure, and each command resumes from its own checkpoint). **The container is
   exits 0, then appends `DONE <date>` to the log. Checkpoint `solusd.parquet.ckpt` beside it, one line a grid point:
   33,129 of 54,553 at 2026-11-16 06:26 UTC. About 485 points an hour, about 50 hours in all, so whole around
   2026-11-18. The public RPC sometimes answers 413 "You have used your data allowance" (or -32019, "long-term
-  storage"); the fetcher backs off and carries on. If the container was replaced: `r2.py get` the checkpoint's hash above to
+  storage"); the fetcher backs off and carries on. If the container was replaced: `r2.py get` the newest checkpoint hash above to
   `/home/user/nr-data/quote/solusd.parquet.ckpt` and rerun the loop (it re-reads the points since 2026-08-15). A
   session that finds it running can `r2.py put` a copy of the checkpoint so a restart loses less.
 - **Avalanche:** `/home/user/nr-data/avax/runs/census.sh` (log `census.log` beside it) runs, each step until it exits
