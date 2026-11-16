@@ -248,3 +248,111 @@ def test_the_real_run_takes_the_token_harness_defaults_as_r057_3_names_them() ->
     assert "# Decision: R-057 (3)" in source.split("REAL_SPANS = ")[0].splitlines()[-1]
     precision = (ROOT / "docs" / "TOKENHARNESS.md").read_text().split("\n11. **T-08's statistic")[1].split("\n12. ")[0]
     assert "**The real run's settings (R-057 (3)" in precision
+
+
+# The sweep's edges (R-057 (5)): each test below holds one line of scripts/checks/t08_real.py at its boundary.
+def test_every_wallet_left_out_is_counted_and_the_later_ones_are_still_read() -> None:
+    rows = [wallet(0, SAMPLED[1], "L1", CREATED + 20), wallet(0, SAMPLED[2], "L9", 0),
+            wallet(0, SAMPLED[1], "L2", CREATED + 40), wallet(0, SAMPLED[2], "L8", 0),
+            wallet(0, SAMPLED[0], "L1", CREATED + 10)]
+    found, left = t08_real.entries(wallets(rows), swaps(), frozenset({SAMPLED[1]}))
+    assert left == {"launch_not_in_market": 2, "labelled_address": 2}
+    assert found["holder_id"].to_list() == [SAMPLED[0]]
+
+
+def test_five_entries_are_rows_not_columns() -> None:
+    rows = [wallet(0, SAMPLED[0], "L1", CREATED + 10), wallet(0, SAMPLED[1], "L1", CREATED + 20),
+            wallet(0, SAMPLED[2], "L2", CREATED + 40), wallet(0, SAMPLED[0], "L1", CREATED + 10),
+            wallet(0, SAMPLED[1], "L1", CREATED + 20)]
+    found, _ = t08_real.entries(wallets(rows), swaps())
+    assert found.height == 5 == len(t08_real.ENTRY)
+    assert found["holder_id"].to_list() == [SAMPLED[0], SAMPLED[1], SAMPLED[2], SAMPLED[0], SAMPLED[1]]
+
+
+def test_with_no_swaps_the_contract_share_is_0() -> None:
+    labels = pl.DataFrame([("sol", SAMPLED[0], "contract")], schema=LABELS, orient="row")
+    assert t08_real.contract_swaps(swaps().clear(), labels, frames().launches) == {
+        "swaps": 0, "of": 0, "share": 0.0, "latest_age": None}
+
+
+def test_a_history_row_at_history_from_is_kept() -> None:
+    entry, _ = t08_real.entries(wallets([wallet(0, SAMPLED[0], "L1", CREATED + 10)]), swaps())
+    found = t08_real.history(trades([(SAMPLED[0], "L1", "X", CREATED - 990, 1, 0, "buy")]), entry, swaps())
+    assert found["time"].to_list() == [CREATED - 990]  # history_from is the first buy's second minus 1000
+
+
+def test_a_series_exactly_at_its_bounds_covers_the_launches() -> None:
+    launches = frames().launches
+    exact = pl.DataFrame([("SOL", CREATED, 150.0), ("SOL", UNTIL - labelpass.QUOTE_SLACK, 150.0)], schema=QUOTE_USD,
+                         orient="row")
+    assert t08_real.short_series(launches, exact) is None
+    late = pl.DataFrame([("SOL", CREATED, 150.0), ("SOL", UNTIL - labelpass.QUOTE_SLACK - 1, 150.0)],
+                        schema=QUOTE_USD, orient="row")
+    assert t08_real.short_series(launches, late) == (
+        f"the SOL/USD series spans {CREATED} to {UNTIL - labelpass.QUOTE_SLACK - 1}, the universe's launches "
+        f"{CREATED} to {UNTIL}: the series is not complete (R-052 (B) 11)")
+    assert t08_real.short_series(launches, pl.DataFrame(schema=QUOTE_USD)) == (
+        f"the SOL/USD series spans empty, the universe's launches {CREATED} to {UNTIL}: the series is not complete "
+        "(R-052 (B) 11)")
+
+
+def test_the_market_refusal_names_every_reason() -> None:
+    short = quote(last=CREATED)
+    with pytest.raises(t08_real.NotReady) as refused:
+        t08_real.market(frames(), None, short)
+    assert str(refused.value) == f"T-08: {t08_real.NO_LABELS}; {t08_real.short_series(frames().launches, short)}"
+
+
+def test_the_market_keeps_the_quote_row_at_observed_until() -> None:
+    built = t08_real.market(frames(), labelled(), quote(first=UNTIL - 8 * 86_400, last=UNTIL + 86_400))
+    assert built.quote_usd["time"].max() == UNTIL
+
+
+def test_the_real_inputs_leave_a_labelled_wallet_out_and_carry_the_history() -> None:
+    labels = pl.DataFrame([("sol", SAMPLED[1], "contract")], schema=LABELS, orient="row")
+    held = t08_real.Histories(wallets([wallet(0, SAMPLED[0], "L1", CREATED + 10),
+                                       wallet(0, SAMPLED[1], "L1", CREATED + 20)]),
+                              trades([(SAMPLED[0], "L1", "X", CREATED + 9, 49, 0, "buy")]))
+    got = t08_real.real_inputs(frames()._replace(labels=labels), held, labelled(), quote(last=UNTIL + 86_400), {})
+    assert got.entries["holder_id"].to_list() == [SAMPLED[0]]
+    assert got.history.rows() == [("sol", "L1", SAMPLED[0], "X", CREATED + 9, 49, 0, "buy", 5.0)]
+
+
+def test_the_summary_counts_the_launches() -> None:
+    entry, _ = t08_real.entries(wallets([wallet(0, SAMPLED[0], "L1", CREATED + 10),
+                                         wallet(0, SAMPLED[2], "L2", CREATED + 40)]), swaps())
+    found = t08_real.summary(entry, t08_real.history(trades([]), entry, swaps()), swaps())
+    assert (found["launches"], found["entries"], found["history_rows"]) == (2, 2, 0)
+
+
+def test_run_once_hands_the_run_its_settings_and_writes_once(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    import datetime
+
+    from neonrain.tokenharness import split
+    from neonrain.tokenharness import targets as tg
+    from scripts.checks import t08, t08_lines
+    calls = []
+    monkeypatch.setattr(t08, "run", lambda *a, **k: calls.append(("run", a, k)) or "grid")
+    monkeypatch.setattr(t08_lines, "hashes", lambda *a, **k: calls.append(("hashes", a, k)) or ("ha", "hb"))
+    monkeypatch.setattr(t08_lines, "write", lambda *a, **k: calls.append(("write", a, k)) or [7])
+    manifest = {k: k for k in FIVE}
+    inputs = t08.Inputs(None, None, None, manifest)  # type: ignore[arg-type]
+    day = datetime.date(2026, 11, 16)
+    assert t08_real.run_once(inputs, tmp_path / "t.tsv", day) == [7]
+    assert calls == [("run", (inputs, tg.TargetConfig(), t08_real.REAL_SPANS), {}),
+                     ("hashes", (tg.TargetConfig(), t08_real.REAL_SPANS, split.GROUPS, t08.SHRINK, manifest), {}),
+                     ("write", (tmp_path / "t.tsv", "grid"), {"day": day, "horizon": 86_400, "runs": ("ha", "hb")})]
+
+
+def test_run_once_names_every_manifest_problem(tmp_path: Path) -> None:
+    from scripts.checks import t08
+    inputs = t08.Inputs(None, None, None, {"x": "1"})  # type: ignore[arg-type]
+    with pytest.raises(ValueError) as refused:
+        t08_real.run_once(inputs, tmp_path / "t.tsv", __import__("datetime").date(2026, 11, 16))
+    assert str(refused.value) == "T-08: " + "; ".join(t08_real.manifest_problems(["x"]))
+    assert str(refused.value).count("; ") == 5
+
+
+def test_the_markets_launches_are_sorted_whatever_the_labels_order() -> None:
+    built = t08_real.market(frames(), labelled(("ok", "ok")).reverse(), quote(last=UNTIL + 86_400))
+    assert built.launches["launch_id"].to_list() == ["L1", "L2"]

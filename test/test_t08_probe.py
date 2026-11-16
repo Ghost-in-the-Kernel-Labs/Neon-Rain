@@ -147,3 +147,37 @@ def test_the_fourth_round_p2_and_a2_average_the_defined_seeds_and_say_how_many()
     assert found["mean_s"]["planted"] == pytest.approx(0.04) and found["mean_s"]["absent"] == pytest.approx(-0.02)
     assert found["seeds_averaged"] == {"planted": 7, "absent": 9}
     assert found["checks"]["P2"] and found["checks"]["A2"]
+
+
+# The sweep's edges (R-057 (5)): each test below holds one line of scripts/checks/t08_probe.py at its boundary.
+def test_four_folds_and_eighty_launches_are_enough() -> None:
+    from scripts.checks.t08_probe import Seed
+    four = Seed(0.05, 0.1, 0.05, 0.1, 0.05, 5, 4, 100)
+    assert evaluate([four] * 10, good_absent(), 5)["undefined_seeds"]["planted"] == 0
+    assert reading(four, 5) == "adds nothing"
+    assert reading(seed(launches=80), 5) == "adds nothing"
+
+
+def test_s_exactly_at_the_threshold_adds_something() -> None:
+    assert reading(seed(s=0.02, s_sd=0.01, s_folds=0.01), 5) == "adds something"
+
+
+def test_the_mean_of_nothing_is_none() -> None:
+    from scripts.checks.t08_probe import mean_of
+    assert mean_of([None]) is None and mean_of([]) is None
+
+
+def test_the_guard_counts_only_an_absent_lsd_above_0_and_beyond_its_sd() -> None:
+    assert checks(good_planted(), [seed(s=-0.03, d=0.05, d_sd=0.1)] * 10)["G"]
+
+
+def test_without_the_floor_a_seed_of_no_launches_is_still_read() -> None:
+    found = evaluate([seed(launches=0)] * 10, good_absent(), 5)
+    assert found["readings"]["without_launch_floor"]["planted"] == ["adds nothing"] * 10
+    assert found["readings"]["with_launch_floor"]["planted"] == ["undecided"] * 10
+
+
+def test_the_result_carries_each_seeds_numbers_by_arm() -> None:
+    found = evaluate(good_planted(), good_absent(), 5)
+    assert found["seeds"] == {"planted": [x._asdict() for x in good_planted()],
+                              "absent": [x._asdict() for x in good_absent()]}

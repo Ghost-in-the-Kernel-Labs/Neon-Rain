@@ -46,3 +46,9 @@ def test_a_mint_of_a_launch_with_no_curve_is_refused() -> None:
 def test_the_catch_counts_each_address_by_its_launches() -> None:
     rows = [move("L1", None, "VAULT"), move("L1", None, "VAULT"), move("L2", None, "VAULT"), move("L2", None, "X")]
     assert labels.caught(rows, VENUES) == {"VAULT": 2, "X": 1}
+
+
+def test_a_mint_after_a_plain_transfer_is_still_read() -> None:
+    # every row is read: a non-mint row before a mint does not end the scan (R-057 (1))
+    rows = [move("L1", "C1", "ALICE"), move("L1", None, "VAULT")]
+    assert [r["address"] for r in labels.mint_labels(rows, VENUES)] == ["VAULT"]
