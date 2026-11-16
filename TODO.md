@@ -62,17 +62,13 @@ Plan: `docs/ROADMAP.md` §6, 10.2.
 Check: swaps and transfers manifested and stored per 8.3, holdings at any time
 read back by hash.
 
-### 10.3 Cost basis by raw address
-
-Plan: `docs/ROADMAP.md` §6, 10.3.
-Check: unit tests against hand-built wallets; on real data the supply with
-unknown basis is measured and stated.
-
 ### 10.4 Does a wallet's own history predict its selling? (T-08)
 
 Plan: `docs/ROADMAP.md` §6, 10.4; R-047, NR-F-13.
 Check: the kill criterion written before the run; the run, its
 trials lines and the expectation set against it. If (b) adds nothing, per-wallet psychology is closed as a finding.
+The real-data assembler is built (`scripts/checks/t08_real.py`, `scripts/t08.py real`, J-122); its dry assembly
+refuses on the missing labels and the partial SOL/USD series, as R-052 (B) 11 asks. The run waits on both.
 
 ### 10.6 What a top looked like
 

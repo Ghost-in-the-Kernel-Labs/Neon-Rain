@@ -1,0 +1,149 @@
+"""T-08's real-data assembler (scripts/checks/t08_real.py; TODO 10.4, R-045 (b), R-052 (B) 11 and (C) 2): the
+entries of the holder windows, the history's stamp check, the refusals without the labels or a whole series, and the
+CLI's refusal to run without `--run` and a trials path. Hand-built fixtures; no real data."""
+import importlib.util
+from pathlib import Path
+from types import ModuleType
+
+import polars as pl
+import pytest
+
+from neonrain.chain.windows import holder_sampled
+from neonrain.harness.market import StampRefused
+from neonrain.tokenharness.market import LABELS, QUOTE_USD, SWAPS, TRANSFERS, VENUES
+from scripts.checks import historyfetch, labelpass, launchfetch, t08_real
+
+ROOT = Path(__file__).resolve().parent.parent
+SAMPLED = [a for a in (f"w{n}" for n in range(200)) if holder_sampled(a)][:3]
+NOT_SAMPLED = next(a for a in (f"w{n}" for n in range(200)) if not holder_sampled(a))
+CREATED, UNTIL = 1_000_000, 1_000_000 + 7 * 86_400
+
+
+def swap(launch: str, who: str, time: int, height: int, index: int, side: str = "buy") -> tuple:
+    return ("sol", launch, time, height, index, who, side, 100.0, 1.0, f"{launch}-curve")
+
+
+def swaps() -> pl.DataFrame:
+    rows = [swap("L1", SAMPLED[0], CREATED + 10, 50, 2000), swap("L1", SAMPLED[1], CREATED + 20, 60, 1000),
+            swap("L1", SAMPLED[0], CREATED + 30, 70, 1000), swap("L2", SAMPLED[2], CREATED + 40, 80, 1000)]
+    return pl.DataFrame(rows, schema=SWAPS, orient="row")
+
+
+def wallet(day: int, who: str, launch: str, first: int, capped: bool = False) -> dict:
+    return {"wallet": who, "launch_id": launch, "first_buy_time": first, "history_from": first - 1000,
+            "capped": capped, "rows": 3, "day_index": day}
+
+
+def wallets(rows: list[dict]) -> pl.DataFrame:
+    return pl.DataFrame(rows, schema={**historyfetch.WALLETS, "day_index": pl.Int64})
+
+
+def test_entries_are_the_holder_windows_sampled_wallets_in_the_market() -> None:
+    found, left = t08_real.entries(wallets([wallet(0, SAMPLED[0], "L1", CREATED + 10),
+                                            wallet(4, SAMPLED[1], "L1", CREATED + 20, capped=True),
+                                            wallet(8, SAMPLED[2], "L9", CREATED + 40)]), swaps())
+    assert found.rows() == [("sol", "L1", SAMPLED[0], False, CREATED + 10 - 1000),
+                            ("sol", "L1", SAMPLED[1], True, CREATED + 20 - 1000)]
+    assert left == {"launch_not_in_market": 1}
+
+
+def test_an_entry_outside_a_holder_window_or_the_subsample_or_misaligned_is_refused() -> None:
+    with pytest.raises(ValueError, match="not a holder window"):
+        t08_real.entries(wallets([wallet(1, SAMPLED[0], "L1", CREATED + 10)]), swaps())
+    with pytest.raises(ValueError, match="subsample"):
+        t08_real.entries(wallets([wallet(0, NOT_SAMPLED, "L1", CREATED + 10)]), swaps())
+    with pytest.raises(ValueError, match="first buy"):
+        t08_real.entries(wallets([wallet(0, SAMPLED[0], "L1", CREATED + 30)]), swaps())
+
+
+def trades(rows: list[tuple]) -> pl.DataFrame:
+    keys = ["wallet", "entry_launch_id", "launch_id", "time", "height", "index", "side"]
+    return pl.DataFrame([{**dict(zip(keys, r)), "token_amount": 5.0, "quote_amount": 0.1, "venue_kind": "curve"}
+                         for r in rows], schema=historyfetch.TRADES)
+
+
+def test_the_history_keeps_each_entrys_own_rows_from_history_from() -> None:
+    entry, _ = t08_real.entries(wallets([wallet(0, SAMPLED[0], "L1", CREATED + 10)]), swaps())
+    found = t08_real.history(trades([(SAMPLED[0], "L1", "X", CREATED + 9, 49, 0, "buy"),
+                                     (SAMPLED[0], "L1", "X", CREATED - 1001, 1, 0, "buy"),
+                                     (SAMPLED[0], "L5", "Y", CREATED + 5, 45, 0, "buy"),
+                                     (SAMPLED[1], "L1", "Z", CREATED + 5, 45, 0, "buy")]), entry, swaps())
+    assert found.columns == list(t08_real.HISTORY)
+    assert found.rows() == [("sol", "L1", SAMPLED[0], "X", CREATED + 9, 49, 0, "buy", 5.0)]
+
+
+@pytest.mark.parametrize("place", [(CREATED + 10, 50, 2000), (CREATED + 10, 50, 2001), (CREATED + 11, 40, 0)])
+def test_a_history_row_not_strictly_before_the_first_buy_here_is_refused(place: tuple) -> None:
+    entry, _ = t08_real.entries(wallets([wallet(0, SAMPLED[0], "L1", CREATED + 10)]), swaps())
+    with pytest.raises(StampRefused, match="R-052 \\(C\\) 2"):
+        t08_real.history(trades([(SAMPLED[0], "L1", "X", *place, "sell")]), entry, swaps())
+    # the same second with an earlier key is strictly earlier (TKH-01)
+    assert t08_real.history(trades([(SAMPLED[0], "L1", "X", CREATED + 10, 50, 1999, "buy")]), entry, swaps()).height == 1
+
+
+def frames() -> labelpass.Frames:
+    launches = pl.DataFrame([("sol", "L1", CREATED, UNTIL), ("sol", "L2", CREATED, UNTIL)],
+                            schema=launchfetch.LAUNCH_SCHEMA, orient="row")
+    venues = pl.DataFrame([("sol", ln, f"{ln}-curve", "curve", 0, CREATED, "SOL") for ln in ("L1", "L2")],
+                          schema=VENUES, orient="row")
+    moves = pl.DataFrame([("sol", "L1", CREATED + 10, 50, 2001, "curve", SAMPLED[0], 100.0)], schema=TRANSFERS,
+                         orient="row")
+    return labelpass.Frames(launches, venues, swaps(), moves, pl.DataFrame(schema=LABELS),
+                            pl.DataFrame(schema=launchfetch.CREATES), {})
+
+
+def labelled(states: tuple[str, str] = ("ok", "no_usd_price")) -> pl.DataFrame:
+    return frames().launches.with_columns(end=pl.lit(None, pl.Int64), end_kind=pl.lit("alive"),
+                                          price_state=pl.Series(states))
+
+
+def quote(first: int = CREATED - 300, last: int = UNTIL) -> pl.DataFrame:
+    return pl.DataFrame([("SOL", t, 150.0) for t in range(first, last + 1, 86_400)], schema=QUOTE_USD, orient="row")
+
+
+def test_without_the_labels_the_market_is_refused() -> None:
+    with pytest.raises(t08_real.NotReady, match="labelling pass"):
+        t08_real.market(frames(), None, quote())
+
+
+def test_a_series_that_does_not_cover_the_launches_is_refused() -> None:
+    with pytest.raises(t08_real.NotReady, match="SOL/USD series"):
+        t08_real.market(frames(), labelled(), quote(last=UNTIL - 86_400 * 3))
+    assert t08_real.readiness(frames(), None, quote(last=CREATED)) == [
+        t08_real.NO_LABELS, t08_real.short_series(frames().launches, quote(last=CREATED))]
+
+
+def test_with_the_labels_the_market_holds_the_priced_launches_and_passes_tkh03() -> None:
+    built = t08_real.market(frames(), labelled(), quote(last=UNTIL + 86_400))
+    assert built.launches["launch_id"].to_list() == ["L1"]
+    assert built.swaps["launch_id"].unique().to_list() == ["L1"]
+    assert built.observed_until == UNTIL and built.quote_usd["time"].max() <= UNTIL
+
+
+def test_the_summary_counts_scored_entries_by_stratum() -> None:
+    entry, _ = t08_real.entries(wallets([wallet(0, SAMPLED[0], "L1", CREATED + 10)]), swaps())
+    rows = [(SAMPLED[0], "L1", tok, CREATED + k, 40 + k, 0, side) for k, (tok, side) in
+            enumerate([("A", "buy"), ("B", "buy"), ("C", "buy"), ("A", "sell")])]
+    found = t08_real.summary(entry, t08_real.history(trades(rows), entry, swaps()), swaps())
+    assert found["uncapped"] == {"entries": 1, "scored": 1, "launches": 1, "wallets": 1, "median_past": 3.0}
+    assert found["capped"]["entries"] == 0 and found["capped"]["median_past"] is None
+
+
+def cli() -> ModuleType:
+    spec = importlib.util.spec_from_file_location("t08_cli", ROOT / "scripts" / "t08.py")
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_the_real_command_never_runs_without_run_and_a_trials_path(monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+                                                                   capsys: pytest.CaptureFixture) -> None:
+    module = cli()
+    monkeypatch.setattr(t08_real, "assemble", lambda *a, **k: ({"counts": 1}, object()))
+    monkeypatch.setattr(t08_real, "run_once", lambda *a, **k: pytest.fail("T-08 ran"))
+    paths = ["--windows", str(tmp_path), "--histories", str(tmp_path), "--quote", str(tmp_path / "q")]
+    assert module.main(["real", *paths]) == 0
+    assert "not run" in capsys.readouterr().err
+    assert module.main(["real", *paths, "--run"]) == 2
+    assert module.main(["real", *paths, "--trials", str(tmp_path / "t.tsv")]) == 0

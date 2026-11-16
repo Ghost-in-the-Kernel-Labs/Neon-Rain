@@ -1,0 +1,207 @@
+"""T-08's real inputs (TODO 10.4 (b) to (d); R-045 (b), R-052 (B) 11 and (C) 2, R-053): `real_inputs` builds
+`scripts.checks.t08.Inputs` from the universe's windows (`labelpass.read_windows`), the labelling pass's
+`launches_labelled.parquet`, SOL's USD series and the holders' histories (`historyfetch`'s `wallets` and
+`wallet_trades`, one folder per holder window). `scripts/t08.py real` assembles, checks and counts; it runs T-08
+only with `--run` and a trials path (R-052 (C) 8: the real file is written once).
+
+- The market (TKH-03): the windows' frames restricted to the launches the pass priced (`price_state` `ok`), with
+  the pass's `end` and `end_kind`; the series cut at `observed_until` (the launches' latest); `check_token_market`
+  run on it. Without the labels, or with a series that does not cover the universe's launches (first `created` to
+  last `observed_until` plus the pass's `QUOTE_SLACK`), it refuses (NotReady): T-08 runs only after the series and
+  the labelling pass are complete (R-052 (B) 11).
+- The entries (R-045 (b) as amended): every fetched wallet of a holder window (`day_index % 4 == 0`) whose launch
+  is in the market, with `capped` and `history_from` as fetched. A wallet from another window, outside the hashed
+  subsample, or whose `first_buy_time` is not the second of its first buy in the market's swaps is refused
+  (ValueError: misaligned frames); a wallet whose launch the market left out is counted, not kept.
+- The history: each entry's own trades (`wallet_trades` rows of its `entry_launch_id`) from its `history_from` on,
+  `token` the mint traded. Every row must be strictly earlier than the entry's first buy here (TKH-01's order on one
+  chain), else StampRefused (R-052 (C) 2). The fetch asked for `blockTime` strictly before that second, so a
+  refusal means misaligned frames; such a row is never trimmed away silently.
+Pure functions of frames and files given: no clock, no network.
+"""
+import hashlib
+from datetime import date
+from pathlib import Path
+from statistics import median
+from typing import NamedTuple
+
+import polars as pl
+
+from neonrain.chain.windows import holder_sampled, windows
+from neonrain.harness.market import StampRefused
+from neonrain.tokenharness import split
+from neonrain.tokenharness import targets as tg
+from neonrain.tokenharness.market import LABELS, LAUNCHES, QUOTE_USD, TokenMarket, check_token_market, strictly_earlier
+from scripts.checks import historyfetch, labelpass, launchfetch, t08, t08_lines
+from scripts.checks.t08 import MIN_PAST, Inputs, first_buys, past_positions
+
+ENTRY = {"chain": pl.String, "launch_id": pl.String, "holder_id": pl.String, "capped": pl.Boolean,
+         "history_from": pl.Int64}
+HISTORY = {"chain": pl.String, "launch_id": pl.String, "holder_id": pl.String, "token": pl.String, "time": pl.Int64,
+           "height": pl.Int64, "index": pl.Int64, "side": pl.String, "token_amount": pl.Float64}
+NO_LABELS = ("no launches_labelled.parquet: the labelling pass (scripts/chain/label.py) has not run, so the launches "
+             "have no end labels (R-052 (B) 11)")
+Key = tuple[str, str, str]
+
+
+class NotReady(Exception):
+    """An input T-08 needs is missing or incomplete; the message says which (R-052 (B) 11)."""
+
+
+class Histories(NamedTuple):
+    """The holder windows' frames, concatenated: `wallets` (historyfetch.WALLETS and `day_index`) and `trades`."""
+
+    wallets: pl.DataFrame
+    trades: pl.DataFrame
+
+
+def read_histories(folder: Path) -> Histories:
+    """Every holder window under `folder` with a counts.json; one cut by `--limit-wallets` is NotReady."""
+    wallets, trades = [], []
+    for day in labelpass.finished_days(folder):
+        where = launchfetch.window_folder(folder, day)
+        if not historyfetch.is_done(where):
+            raise NotReady(f"{where}: a pilot window cut by --limit-wallets; fetch it whole first")
+        wallets.append(pl.read_parquet(where / "wallets.parquet").with_columns(day_index=pl.lit(day, pl.Int64)))
+        trades.append(pl.read_parquet(where / "wallet_trades.parquet").select(list(historyfetch.TRADES)))
+    if not wallets:
+        raise NotReady(f"{folder}: no holders' history window")
+    return Histories(pl.concat(wallets), pl.concat(trades))
+
+
+def entries(wallets: pl.DataFrame, swaps: pl.DataFrame) -> tuple[pl.DataFrame, dict[str, int]]:
+    """The wallet-entries (ENTRY's columns) of the fetched wallets whose launch has swaps in `swaps`, in the
+    wallets' order, and the count of those left out; refusals as the module docstring says."""
+    holder_days = set(windows().filter(pl.col("holder_window"))["day_index"].to_list())
+    chain_of = dict(swaps.select("launch_id", "chain").unique().iter_rows())
+    firsts = first_buys(swaps)
+    rows, left = [], 0
+    for day, who, launch, first_time, start, capped in wallets.select(
+            "day_index", "wallet", "launch_id", "first_buy_time", "history_from", "capped").iter_rows():
+        if day not in holder_days:
+            raise ValueError(f"T-08: window {day} is not a holder window (R-045 (b): day_index % 4 == 0)")
+        if not holder_sampled(who):
+            raise ValueError(f"T-08: {who} (window {day}) is not in the hashed subsample of holders (R-045 (b))")
+        chain = chain_of.get(launch)
+        if chain is None:
+            left += 1
+            continue
+        first = firsts.get((chain, launch, who))
+        if first is None or first[0] != first_time:
+            raise ValueError(f"T-08: {who} in {launch}: its first buy in the market is {first}, the history was "
+                             f"fetched before {first_time}")
+        rows.append((chain, launch, who, capped, start))
+    return pl.DataFrame(rows, schema=ENTRY, orient="row"), {"launch_not_in_market": left}
+
+
+def history(trades: pl.DataFrame, found: pl.DataFrame, swaps: pl.DataFrame) -> pl.DataFrame:
+    """Each entry's own trades from its `history_from` on (HISTORY's columns, in place order); StampRefused on the
+    first row not strictly earlier than its entry's first buy here (R-052 (C) 2)."""
+    own = trades.rename({"wallet": "holder_id", "launch_id": "token"}).rename({"entry_launch_id": "launch_id"})
+    kept = (own.join(found.select("chain", "launch_id", "holder_id", "history_from"), on=["launch_id", "holder_id"])
+            .filter(pl.col("time") >= pl.col("history_from")).select(list(HISTORY)).cast(HISTORY)
+            .sort("chain", "launch_id", "holder_id", "time", "height", "index"))
+    firsts = first_buys(swaps)
+    for c, ln, h, _, time, height, index, *_ in kept.iter_rows():
+        first = firsts[(c, ln, h)]
+        if not strictly_earlier(time, (c, height, index), first[0], (c, *first[1:])):
+            raise StampRefused(f"T-08: {h} in {ln}: a history row at {(time, height, index)} is not strictly earlier "
+                               f"than its first buy here {first} (R-052 (C) 2)")
+    return kept
+
+
+def short_series(launches: pl.DataFrame, quote: pl.DataFrame) -> str | None:
+    """Why the series does not cover the launches (first created to last observed_until plus QUOTE_SLACK), or None."""
+    first, last = launches["created"].min(), launches["observed_until"].max()
+    if quote.height and quote["time"].min() <= first and quote["time"].max() + labelpass.QUOTE_SLACK >= last:
+        return None
+    span = f"{quote['time'].min()} to {quote['time'].max()}" if quote.height else "empty"
+    return (f"the SOL/USD series spans {span}, the universe's launches {first} to {last}: the series is not "
+            "complete (R-052 (B) 11)")
+
+
+def readiness(frames: labelpass.Frames, labelled: pl.DataFrame | None, quote: pl.DataFrame) -> list[str]:
+    """Every reason the market cannot be built yet; empty when it can."""
+    return [r for r in (None if labelled is not None else NO_LABELS, short_series(frames.launches, quote)) if r]
+
+
+def market(frames: labelpass.Frames, labelled: pl.DataFrame | None, quote: pl.DataFrame) -> TokenMarket:
+    """The TokenMarket of the priced launches (the module docstring), checked by `check_token_market`."""
+    reasons = readiness(frames, labelled, quote)
+    if reasons or labelled is None:
+        raise NotReady("T-08: " + "; ".join(reasons))
+    ok = labelled.filter(pl.col("price_state") == "ok")
+    picked = labelpass.pick(frames, ok["launch_id"])
+    launches = ok.select(list(LAUNCHES)).cast(LAUNCHES).sort("chain", "launch_id")  # type: ignore[arg-type]
+    until = int(launches["observed_until"].max())  # type: ignore[arg-type]
+    built = TokenMarket(launches, picked.venues, picked.swaps, picked.transfers, frames.labels.select(list(LABELS)),
+                        quote.filter(pl.col("time") <= until), until)
+    check_token_market(built)
+    return built
+
+
+def real_inputs(frames: labelpass.Frames, held: Histories, labelled: pl.DataFrame | None, quote: pl.DataFrame,
+                manifest: dict[str, str]) -> Inputs:
+    """What T-08's real run reads: the market, the entries in it and their histories."""
+    built = market(frames, labelled, quote)
+    found, _ = entries(held.wallets, built.swaps)
+    return Inputs(built, found, history(held.trades, found, built.swaps), manifest)
+
+
+def past_counts(found: pl.DataFrame, rows: pl.DataFrame, swaps: pl.DataFrame) -> dict[Key, int]:
+    """Each entry's past positions (`t08.past_positions`, the entry's own token left out)."""
+    firsts, trades = first_buys(swaps), {}
+    for c, ln, h, *rest in rows.sort("time", "height", "index").iter_rows():
+        trades.setdefault((c, ln, h), []).append(tuple(rest))
+    return {key: len(past_positions([r for r in trades.get(key, []) if r[0] != key[1]], firsts[key][0]))
+            for key in found.select("chain", "launch_id", "holder_id").iter_rows()}
+
+
+def summary(found: pl.DataFrame, rows: pl.DataFrame, swaps: pl.DataFrame) -> dict:
+    """The counts before a run, by stratum: entries, scored (at least MIN_PAST past positions), their launches,
+    their distinct wallets and their median past positions (R-053 (4) cites the uncapped 7)."""
+    past = past_counts(found, rows, swaps)
+    capped = {(c, ln, h): flag for c, ln, h, flag in found.select("chain", "launch_id", "holder_id", "capped").iter_rows()}
+    out: dict = {"launches": found["launch_id"].n_unique(), "entries": found.height, "history_rows": rows.height}
+    for name, flag in (("uncapped", False), ("capped", True)):
+        mine = {k: n for k, n in past.items() if capped[k] == flag}
+        scored = {k: n for k, n in mine.items() if n >= MIN_PAST}
+        out[name] = {"entries": len(mine), "scored": len(scored), "launches": len({k[1] for k in scored}),
+                     "wallets": len({k[2] for k in scored}),
+                     "median_past": float(median(scored.values())) if scored else None}
+    return out
+
+
+def sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def assemble(windows_dir: Path, histories_dir: Path, quote_path: Path, labels_path: Path | None,
+             manifest: dict[str, str]) -> tuple[dict, Inputs | None]:
+    """The dry assembly's report (the counts over every window's launches, what it refuses on) and the inputs when
+    nothing is refused. A missing series file is an empty series."""
+    frames, held = labelpass.read_windows(windows_dir), read_histories(histories_dir)
+    quote = labelpass.read_quote(quote_path) if quote_path.exists() else pl.DataFrame(schema=QUOTE_USD)
+    labelled = pl.read_parquet(labels_path) if labels_path is not None and labels_path.exists() else None
+    found, left = entries(held.wallets, frames.swaps)
+    report = {"windows": len(frames.counts), "history_windows": int(held.wallets["day_index"].n_unique()),
+              "all_launches": frames.launches.height, "left_out": left,
+              "before_labels": summary(found, history(held.trades, found, frames.swaps), frames.swaps),
+              "refused": readiness(frames, labelled, quote)}
+    if report["refused"]:
+        return report, None
+    inputs = real_inputs(frames, held, labelled, quote, manifest)
+    report["market"] = summary(inputs.entries, inputs.history, inputs.market.swaps)
+    return report, inputs
+
+
+# Decision: R-051, R-053: the real run takes the token harness's documented defaults (TKH-08's H, TKH-13's spans)
+REAL_SPANS = {"design": split.DESIGN, "min_train": split.MIN_TRAIN, "step": split.STEP}
+
+
+def run_once(inputs: Inputs, trials: Path, day: date) -> list[int]:
+    """T-08's real run, once: both models, then their lines written to `trials` (`t08_lines.write`)."""
+    config = tg.TargetConfig()
+    found = t08.run(inputs, config, REAL_SPANS)
+    runs = t08_lines.hashes(config, REAL_SPANS, split.GROUPS, t08.SHRINK, inputs.manifest)
+    return t08_lines.write(trials, found, day=day, horizon=config.H, runs=runs)
