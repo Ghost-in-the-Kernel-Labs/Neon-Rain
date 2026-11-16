@@ -1642,6 +1642,26 @@ it is `in force`.
   the scored-row count; any such rule returns here.
   Why: T-08 reads no quote, the marked reading is exact where it can be checked, and the bracket decides the floor
   without logs.
+- **Amended, 2026-11-16 (the ruling tier, the same day; answers J-134; the text above stands except as said here):**
+  1. **Burns: "to or from", for burns only.** A burn is marked when its transaction is sent to the launchpad, or
+     holds an internal transaction to it, or one from it to the wallet (the curve paying the sell's AVAX). Mints stay
+     as written. J-133's 0-differ census match was measured on this reading, so its precision is already checked.
+     The builder restates the counts (6,043 unmarked burns expected) and reruns the census match: any differing key
+     returns here. Buys do not move, so the lower reading's count does not.
+  2. **The upper reading as written is not an upper bound; widened.** A routed buy's census key is the mint to the
+     router, never the router-to-wallet transfer, so "none at a census key" proves nothing, inside the census or
+     out. The upper reading becomes: in a successful transaction, every non-zero leg to the wallet is a buy and
+     every leg from it a sell, any token, a duplicate leg once. No trade can put a token in a wallet without such a
+     leg, so this bounds any reading. Item 5's old upper is reported as a middle count and decides nothing. Both
+     bounds under 80: "undecided", step 7 closes. Otherwise it returns here; a straddle is likely and orders no
+     fetch.
+  3. **The reader is not built; (5)(v) waits for it.** A pure function beside the decoder giving
+     `historyfetch.TRADES` rows under a reading argument (lower, middle, upper), plus a thin reader giving
+     `Histories` from `avaxhistory.wallets` and `histories.jsonl`, checked against its hash. `history`,
+     `past_counts` and `summary` run unchanged, the stamp refusal included. `entries`' window and subsample
+     refusals are Solana's: Avalanche's follow `avaxhistory.rule`'s recorded choice; the labelled-address, market
+     and first-buy checks kept. Fixtures, tests and mutation of the pure parts first.
+  Why: a bound must hold without the census, and only the wallet's own legs can give that.
 - **Held by:** `neonrain/chain/labels.py` (`unpaired_mints`) and `test/test_chain_labels.py`;
   `scripts/checks/labelpass.py` (`read_batches`), `scripts/chain/label.py` (`--chain avalanche`),
   `test/test_label_avalanche.py`; TODO.md 10.8 step 7. As built (J-129): the frames carry no transaction hash, so
@@ -1653,10 +1673,14 @@ it is `in force`.
   `neonrain/chain/arena_history.py` and `test/test_chain_arena_history.py`; the builder's check of its unchecked
   point: `t08_real.summary` scores an entry with at least `MIN_PAST` past positions, and `past_positions` opens one
   per other token at its first buy (a sell never adds or removes one), so a missed trade can only lower or keep the
-  count; nothing else in the count reads the history (J-134).
+  count; nothing else in the count reads the history (J-134). The third amendment: `arena_history.marks` and
+  `side` (the `reading` argument) with `test/test_chain_arena_readings.py`; `scripts/checks/avaxt08.py`
+  (`read_histories`, `entries`) and `test/test_avaxt08.py`; restated on the local histories, 6,043 unmarked burns,
+  and the census match rerun on the lower reading: 31,661 match, 0 differ, 0 without a swap at the key (J-135).
 - **Source:** Claude Fable (the ruling tier), 2026-11-16, under Ghost's delegation (R-052's); Ghost may overrule any
   of these rulings (J-129). The amendment: the ruling tier, 2026-11-16, under the same delegation (J-130). The
-  second amendment: the ruling tier, 2026-11-16, under the same delegation (J-133, J-134).
+  second amendment: the ruling tier, 2026-11-16, under the same delegation (J-133, J-134). The third amendment:
+  the ruling tier, 2026-11-16, under the same delegation (J-134, J-135).
 - **Status:** in force
 - **See also:** R-049, R-051, R-056, R-057, NR-F-21
 - **subject:** data
