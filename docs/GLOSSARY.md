@@ -91,3 +91,5 @@ apart. Add a term before using a new word for a concept (Katana R-039's rule).
 | **grid cell** | one labelled time of one launch: 1, 5, 15 and 30 minutes after creation, then hourly while it lives (TKH-07) | sample, row (a row of a frame), tick |
 | **episode** | a launch's cells within one horizon block from creation; with launches, the effective sample (TKH-12) | window (looks back), session |
 | **place** | an event's (time, height, index): UTC seconds, then the chain's height and index to break ties within a second (TKH-01); say place, not key | timestamp (time alone), slot, block number |
+| **hook's cut** | the share of a V4 pool swap's output that the pool's hook takes and the PoolManager pays to others (on Avalanche's launchpad pools 0.45%: the creator 0.20%, the protocol the rest; NR-F-19); it is not the holder's | fee (the pool's own 0.3% is another), tax |
+| **creation fee** | the 0.25 AVAX a launchpad create with a first buy pays inside that buy's AVAX, never the curve's (NR-F-19) | launch fee, the buy's fee |

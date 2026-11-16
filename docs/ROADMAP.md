@@ -631,6 +631,10 @@ and descriptive counts are not trials). Its measurements are NR-F-18 (2026-11-15
   fire, no new kind without a ruling; a removal taking the pool's liquidity to zero with no qualifying swap after it
   before `observed_until` is `rugged`, `end` the removal's time, death price 0 (TKH-06); the first removal of at
   least half a pool's liquidity is reported to the ruling tier (R-049 (e)'s mirror) and fetching continues.
+  *Read by the pilot (NR-F-19):* the NFT's owner is a Safe (threshold 1) idle since 2026-01-16, when it approved an
+  operator contract for all its positions; that operator has only added liquidity (65 adds, 24 pools); LIKE's pool
+  had no removal in its 7 days; the launchpad was not upgraded in the census window; the hook is a 0.45% cut on the
+  swap's output to the creator and `0x2cf3ea4e…`. So: rugged 0 observed, removal not excluded by construction.
 - **The frames (TKH-03), chain `avalanche`.** *Time* is the block's timestamp, *height* its number, *index* the
   log's `logIndex` (unique and ordered in a block), so the key is `(avalanche, block, logIndex)`; C-Chain blocks are
   about 1.06 s apart and several can share a second, which the key orders (TKH-01, TKH-02's running maximum applies
@@ -659,6 +663,11 @@ and descriptive counts are not trials). Its measurements are NR-F-18 (2026-11-15
   140 a launch, so about 85,000; the pool's swaps of about 8 migrated launches, about 8,000 `eth_getLogs`; the quote,
   about 53,000 grid points, about 55,000 requests. About 150,000 requests, about 21 hours at 2 a second plus 8%
   retries; extracts of a few tens of MB in R2 (R-044). Holders' histories: 2 pages a wallet.
+  **Restated by the pilot (NR-F-19, measured counts):** the creates about 90 Data API pages and 600 receipts;
+  transfers about 1,100 pages; receipts one per transaction holding a transfer, about 25,000 (32 a dead launch on
+  average, about 780 a migrated one), the pool's events read in them (`eth_getLogs` of a pool id for 7 days would be
+  about 5,700 a pool); so the census is about 27,000 requests. Holders' histories about 23,000 (every holder, under
+  40,000, to be confirmed from the census's own count); the quote about 2 requests a grid point, about 110,000.
 - **The order of work (R-056 (4)), every fetch checkpointed and resumable:**
   1. This ruling recorded and (A)'s manifest design above written, before any fetch.
   2. The offline decoders with unit tests on hand-built fixtures in the real shapes (`neonrain/chain/evm.py`,
@@ -676,6 +685,8 @@ and descriptive counts are not trials). Its measurements are NR-F-18 (2026-11-15
      agreement (Data API transfers against RPC logs over the pilot launches' whole 7 days); ordering (several blocks
      share a second; the key (avalanche, block, logIndex) orders them). A failing check stops the bulk fetch and
      returns to the ruling tier.
+     Run 2026-11-16 (NR-F-19): no check failed after two decoder fixes (a create's first buy carries a 0.25 AVAX
+     creation fee; a pool buy's holder is settled after the hook's 0.45% cut); rugged 0 observed, removal not excluded.
   4. The quote series (the largest single part, independent of the census), once its pilot check passes.
   5. The census: creates, transfers, curve receipts, pool logs.
   6. Holders' histories, by (A)'s holder rule.

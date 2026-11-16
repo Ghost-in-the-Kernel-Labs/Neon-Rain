@@ -220,5 +220,10 @@ Avalanche goes before Ethereum (R-055); both of its routes are free and public, 
   WAVAX `0xb31f66aa3c1e785363f0875a1b74e27b85fd66c7`, token1 USDC `0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e`); its
   `Swap` event (`0xc42079f9…`) carries both amounts, so the price is read from logs alone: 7 to 17 swaps per 100 blocks,
   9.29 USD on 2026-05-05, 7.30 on 2026-11-15.
+- **The pilot [V] (NR-F-19, 2026-11-16):** 1,913 requests through one limiter per host at 2 a second: the RPC 1,851
+  (receipts, transactions, `eth_getLogs`, `eth_call`, `eth_getCode`, `eth_getStorageAt`, headers), 20 HTTP 429 (about 1%),
+  each served after a back-off of 1 to 2 s; the Data API 62, all 200. `eth_getLogs` rows carry no block time (keys:
+  address, topics, data, blockNumber, transactionHash, transactionIndex, blockHash, logIndex, removed), so a time needs
+  a header or the Data API's row. `eth_call` answers at `latest` (state at old blocks was not tried).
 - **Terms:** chain data needs no licence (R-041). The RPC is Avalanche's public endpoint, rate-limited by Cloudflare;
   the Data API's terms are still NOT FOUND (§2). Not verified this session: a published terms page for either.

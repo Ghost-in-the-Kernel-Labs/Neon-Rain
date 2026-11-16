@@ -123,3 +123,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-117 | SOL's USD series: a public route measured, checked against Helius's day, and recorded as R-050's amendment | measurement | `J-111-120.md:63` |
 | J-118 | Avalanche first: R-055, and the C-Chain's launchpad and routes measured (NR-F-18) | decision | `J-111-120.md:73` |
 | J-119 | Avalanche's extractor: R-056 recorded; the offline EVM and launchpad decoders | decision | `J-111-120.md:83` |
+| J-120 | Avalanche's pilot: every check run, two decoder errors fixed, no check failed (NR-F-19) | measurement | `J-111-120.md:93` |
