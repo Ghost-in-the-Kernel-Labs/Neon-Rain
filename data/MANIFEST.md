@@ -1,6 +1,6 @@
 # Data manifest
 
-Every dataset: source, license, fetch command, date range, hash as last fetched (R-006). A dataset with no line here fails `test/test_manifest.py`.
+Every dataset: source, license, fetch command, date range, hash as last fetched (R-006). A dataset with no line here fails `test/test_manifest.py`. A cell cannot hold a pipe, escaped or not (`scripts/checks/manifest.py` splits a row on every one): write "an absolute value of".
 
 | Dataset | Source | License | Fetch | Range | Hash |
 | --- | --- | --- | --- | --- | --- |
