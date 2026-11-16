@@ -104,11 +104,17 @@ chain, no trial, model or score on its frames before T-08's criterion line on So
   Run 2026-11-16 (1,913 requests): no check failed once the decoders' creation fee and the hook's cut were fixed
   (NR-F-19); the census restated at about 27,000 requests and every holder's history (about 23,000).
 - [ ] 4. The AVAX/USD quote series, once its pilot check passes.
-- [ ] 5. The census: creates, transfers, curve receipts, pool logs.
-- [ ] 6. Holders' histories, by the holder rule fixed in the manifest.
+- [x] 5. The census: creates, transfers, curve receipts, pool logs. 617 launches, no id missing or repeated, 5 migrated,
+  0 liquidity removals; 8 batches in R2 (NR-F-21).
+- [x] 6. Holders' histories, by the holder rule fixed in the manifest: `all` (3,355 entries, 6,710 requests at most, under
+  40,000); 5,998 Data API requests, 2,174 capped; in R2.
   Steps 4 to 6's commands built and tested offline, with a smoke run (J-121): `scripts/chain/avax_quote.py`,
   `avax_census.py` (`fetch`, then `frames`), `avax_histories.py` (`count`, then `fetch`), logic in `scripts/checks/avax*.py`,
   one limiter per host in `/home/user/nr-data/avax/`; the full runs are the coordinator's, in that order.
 - [ ] 7. Labelling, R2 objects, `data/MANIFEST.md` rows; NR-F-18's cost replaced by the measured counts.
+  Done 2026-11-16: the R2 objects (census index `16df54be…`, histories index `911bfe4b…`), both manifest rows, NR-F-18's
+  cost measured, the descriptive counts and R-051's floors counted on launches (NR-F-21: no trial, undecided, not a
+  null). Open: the labelling (dead, alive, end kinds) waits on the AVAX/USD series and on a ruling: `label.py` reads
+  Solana's windows only, and R-057 (1)'s mint rule would label every buyer of this launchpad's curve `contract`.
 Check: the census's counts in `docs/FINDINGS.md` (launches, dead, alive, migrated, liquidity removals, missing ids),
 the frames passing `check_token_market`, and the manifest rows with the holder rule written before the first history.

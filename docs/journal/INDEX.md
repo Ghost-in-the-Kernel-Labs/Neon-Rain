@@ -131,3 +131,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-125 | R-057 (5)'s scoped sweep: the stats run's real failure, 1,810 of 3,358 killed, 28 explained, two questions for the ruling tier | measurement | `J-121-130.md:43` |
 | J-126 | R-057 (5)'s sweep, second pass on the coordinator's rulings: 3,286 of 3,356 killed, 57 explained, 13 open in the probe's process pool | measurement | `J-121-130.md:53` |
 | J-127 | R-057 (5)'s scope passes: the probe's process pool held by a fast test, 3,299 of 3,356 killed, 57 explained | measurement | `J-121-130.md:63` |
+| J-128 | Avalanche's step 7: the census and histories stored and counted; the labelling and a trial wait | measurement | `J-121-130.md:73` |
