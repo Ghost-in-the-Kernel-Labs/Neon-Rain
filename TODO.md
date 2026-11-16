@@ -148,7 +148,13 @@ chain, no trial, model or score on its frames before T-08's criterion line on So
     null, unmarked legs counted (`test/test_chain_arena_history.py`, mutated; J-134). On the local histories: 62,092
     trades (39,529 buys, 22,563 sells); left out 7,491 unmarked mints, 6,881 unmarked burns (446 at a census swap's
     key), 12,056 PoolManager legs. (v) reads twice, the bracket of the amendment's item 5.
+    The third amendment (J-135): a burn is marked also by the launchpad paying the wallet; restated, 62,930 trades
+    (39,529 buys, 23,401 sells), 6,043 unmarked burns, the census match rerun 31,661 match, 0 differ. The readings
+    lower, middle and upper (`decode`'s `reading`), and the reader: `scripts/checks/avaxt08.py` (`read_histories`
+    to `t08_real.Histories`, each file against the index's hash; `entries` under the holder rule's choice).
   - [ ] (v) The scored-row count by the committed command, no model, as a further amendment (R-058 (3): the floors
     read on scored rows). Under 80 launches, or a group with no cell at 10: "undecided" recorded and step 7 closes.
+    On Avalanche (R-058's third amendment, item 2): the lower and upper readings are the bounds, the middle is
+    reported and decides nothing; both under 80 "undecided", otherwise back to the ruling tier.
 Check: the census's counts in `docs/FINDINGS.md` (launches, dead, alive, migrated, liquidity removals, missing ids),
 the frames passing `check_token_market`, and the manifest rows with the holder rule written before the first history.

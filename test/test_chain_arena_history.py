@@ -1,4 +1,5 @@
 """R-058 (4), second amendment: Avalanche's history rows to the wallet's trades (`neonrain.chain.arena_history`).
+Third amendment: burns marked by the launchpad's payment too.
 Hand-built rows in the Data API's shape; made-up addresses only, never a real row."""
 from collections import Counter
 
@@ -45,35 +46,44 @@ def test_a_marked_mint_is_a_buy_and_a_marked_burn_a_sell_with_the_legs_place() -
     got = ah.decode(line([row([leg(ZERO, WALLET, 7)], block=100, second=1_000),
                           row([leg(WALLET, ZERO, 3, 2 * 10 ** 18)], block=120, second=1_050)]), counts=counts)
     assert got == [trade("buy", 7), trade("sell", 3, 2.0, 120, 1_050)]
-    assert counts == Counter({"buy": 1, "sell": 1})
+    assert counts == Counter({"buy": 1, "sell": 1, "trade_buy": 1, "trade_sell": 1})
 
 
 def test_the_mark_is_the_transaction_sent_to_the_launchpad_or_an_internal_call_to_it_in_any_case() -> None:
-    assert ah.marked(row([], to=LAUNCHPAD.upper().replace("0X", "0x")))
-    assert ah.marked(row([], to=ROUTER, internal=[OTHER, LAUNCHPAD.upper().replace("0X", "0x")]))
-    assert not ah.marked(row([], to=ROUTER, internal=[OTHER]))
-    assert not ah.marked(row([], to=ROUTER))
+    assert ah.marks(row([], to=LAUNCHPAD.upper().replace("0X", "0x")), W) == (True, True)
+    assert ah.marks(row([], to=ROUTER, internal=[OTHER, LAUNCHPAD.upper().replace("0X", "0x")]), W) == (True, True)
+    assert ah.marks(row([], to=ROUTER, internal=[OTHER]), W) == (False, False)
+    assert ah.marks(row([], to=ROUTER), W) == (False, False)
     called = row([leg(ZERO, WALLET, 1)], to=ROUTER, internal=[LAUNCHPAD])
     assert ah.decode(line([called])) == [trade("buy", 1)]
 
 
-def test_an_internal_call_from_the_launchpad_is_no_mark() -> None:
-    back = row([], to=ROUTER)
-    back["internalTransactions"] = [{"from": {"address": LAUNCHPAD}, "to": {"address": WALLET}}]
-    assert not ah.marked(back)
+def paid(source: str, target: str) -> dict:
+    back = row([leg(ZERO, WALLET, 1), leg(WALLET, ZERO, 2)], to=ROUTER)
+    back["internalTransactions"] = [{"from": {"address": source}, "to": {"address": target}}]
+    return back
+
+
+def test_the_launchpad_paying_the_wallet_marks_a_burn_never_a_mint() -> None:
+    assert ah.marks(paid(LAUNCHPAD.upper().replace("0X", "0x"), WALLET), W) == (False, True)
+    assert ah.marks(paid(LAUNCHPAD, OTHER), W) == (False, False)
+    assert ah.marks(paid(OTHER, WALLET), W) == (False, False)
+    counts: Counter = Counter()
+    assert ah.decode(line([paid(LAUNCHPAD, WALLET)]), counts=counts) == [{**trade("sell", 2)}]
+    assert counts == Counter({"unmarked_mint": 1, "sell": 1, "trade_sell": 1})
 
 
 def test_each_kind_of_leg() -> None:
-    assert ah.leg_kind(None, W, W, True) == "buy"
-    assert ah.leg_kind(W, None, W, True) == "sell"
-    assert ah.leg_kind(None, W, W, False) == "unmarked_mint"
-    assert ah.leg_kind(W, None, W, False) == "unmarked_burn"
-    assert ah.leg_kind(POOL_MANAGER, W, W, True) == "pool_manager_leg"
-    assert ah.leg_kind(W, POOL_MANAGER, W, False) == "pool_manager_leg"
-    assert ah.leg_kind(OTHER, W, W, True) == "transfer"
-    assert ah.leg_kind(W, OTHER, W, True) == "transfer"
-    assert ah.leg_kind(None, OTHER, W, True) == "foreign_leg"
-    assert ah.leg_kind(OTHER, None, W, True) == "foreign_leg"
+    assert ah.leg_kind(None, W, W, True, False) == "buy"
+    assert ah.leg_kind(W, None, W, False, True) == "sell"
+    assert ah.leg_kind(None, W, W, False, True) == "unmarked_mint"
+    assert ah.leg_kind(W, None, W, True, False) == "unmarked_burn"
+    assert ah.leg_kind(POOL_MANAGER, W, W, True, True) == "pool_manager_leg"
+    assert ah.leg_kind(W, POOL_MANAGER, W, False, False) == "pool_manager_leg"
+    assert ah.leg_kind(OTHER, W, W, True, True) == "transfer"
+    assert ah.leg_kind(W, OTHER, W, True, True) == "transfer"
+    assert ah.leg_kind(None, OTHER, W, True, True) == "foreign_leg"
+    assert ah.leg_kind(OTHER, None, W, True, True) == "foreign_leg"
 
 
 def test_unmarked_legs_are_left_out_and_counted_by_group_and_by_census_match() -> None:
@@ -92,7 +102,7 @@ def test_unmarked_legs_are_left_out_and_counted_by_group_and_by_census_match() -
 def test_a_trade_at_a_census_key_is_no_census_match() -> None:
     counts: Counter = Counter()
     ah.decode(line([row([leg(ZERO, WALLET, 1)])]), frozenset({(TOKEN.lower(), 100, 1)}), counts)
-    assert counts == Counter({"buy": 1})
+    assert counts == Counter({"buy": 1, "trade_buy": 1})
 
 
 def test_a_failed_transaction_a_zero_leg_and_a_repeated_place_are_left_out_and_counted() -> None:
@@ -102,7 +112,7 @@ def test_a_failed_transaction_a_zero_leg_and_a_repeated_place_are_left_out_and_c
             row([leg(ZERO, OTHER, 6, 0)]), row([leg(ZERO, WALLET, 7)], status="0")]
     assert ah.decode(line(rows), counts=counts) == [trade("buy", 4), trade("sell", 5)]
     assert counts == Counter({"failed_transaction": 2, "zero_amount": 2, "duplicate_leg": 2, "buy": 1, "sell": 1,
-                              "foreign_leg": 1})
+                              "foreign_leg": 1, "trade_buy": 1, "trade_sell": 1})
 
 
 def test_the_same_index_in_another_block_or_token_is_another_place() -> None:
@@ -131,7 +141,8 @@ def test_decode_all_keeps_the_lines_order_and_counts_entries_and_rows() -> None:
     second = line([row([leg(WALLET, ZERO, 2)])])
     got, counts = ah.decode_all([first, second], frozenset({(TOKEN.lower(), 100, 9)}))
     assert [t["side"] for t in got] == ["buy", "sell"]
-    assert counts == Counter({"entries": 2, "rows": 3, "buy": 1, "sell": 1, "failed_transaction": 1})
+    assert counts == Counter({"entries": 2, "rows": 3, "buy": 1, "sell": 1, "failed_transaction": 1,
+                              "trade_buy": 1, "trade_sell": 1})
 
 
 def test_decode_all_passes_the_census_on() -> None:
