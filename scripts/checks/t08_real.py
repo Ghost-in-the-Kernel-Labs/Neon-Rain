@@ -214,7 +214,8 @@ def past_counts(found: pl.DataFrame, rows: pl.DataFrame, swaps: pl.DataFrame) ->
 
 def summary(found: pl.DataFrame, rows: pl.DataFrame, swaps: pl.DataFrame) -> dict:
     """The counts before a run, by stratum: entries, scored (at least MIN_PAST past positions), their launches,
-    their distinct wallets and their median past positions (R-053 (4) cites the uncapped 7)."""
+    their distinct wallets and their median past positions (R-053 (4) cites the uncapped 7; corrected 2026-11-16,
+    R-057 (2): a scratch count with no command, and this rule gives 20)."""
     past = past_counts(found, rows, swaps)
     capped = {(c, ln, h): flag for c, ln, h, flag in found.select("chain", "launch_id", "holder_id", "capped").iter_rows()}
     out: dict = {"launches": found["launch_id"].n_unique(), "entries": found.height, "history_rows": rows.height}

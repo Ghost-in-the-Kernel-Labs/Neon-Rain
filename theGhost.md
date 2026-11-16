@@ -1264,6 +1264,12 @@ it is `in force`.
   Why: the floor is about the real sample's size, and the synthetic universe after the warm-up is at most 120
   launches, so the floor would read the market's size, not the thresholds; the other clauses say a seed's statistic
   is not there, which item 5 already counts; (6)'s wording contradicted mutmut's configuration.
+- **Amended, 2026-11-16 (the ruling tier, R-057 (2); a correction, the text above stands as written):** the "real
+  uncapped median of 7" in (4) and in the third round's item 3 was a scratch count of 2026-11-13 on the first 10
+  holder windows, with no command behind it; the rule as built (`scripts/t08.py real`'s summary) gives 20
+  (quartiles 9 and 27), on the first 10 windows too. The warm-up stands (`WARMUP_DAYS` = 24, frozen) and the probe
+  is not rerun; the gap now reads "synthetic 5 against real 20". The number of record is the real uncapped scored
+  median of `scripts/t08.py real`'s market summary after the labels and R-057 (1)'s rule.
 - **Held by:** `test/test_t08*.py`; Precision 12 in `docs/TOKENHARNESS.md`; `docs/RESULTS.md` ("T-08"); the probe's
   finding in `docs/FINDINGS.md`.
 - **Source:** Claude Fable (the ruling tier), second round, 2026-11-14, under Ghost's delegation; Ghost may overrule

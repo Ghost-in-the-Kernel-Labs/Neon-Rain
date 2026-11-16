@@ -20,6 +20,8 @@ WARMUPS = (8, 16, 24)  # the warm-up lengths measured, in days (R-053 (4))
 # Decision: R-053 (4) (the warm-up's length by one count only, never by S, then frozen): the median past positions
 # of scored wallet-entries (planted market, seeds 0, 1, 2; measured 2026-11-14 before any run of this setup) against
 # the real uncapped median of 7: 8 days 4, 4, 4; 16 days 4, 4, 4; 24 days 5, 5, 5. The nearest is 24 days.
+# Corrected 2026-11-16 (R-057 (2)): the 7 was a scratch count of 2026-11-13 with no command; the rule as built
+# gives 20 (quartiles 9 and 27): synthetic 5 against real 20. The warm-up stands, frozen; the probe is not rerun.
 WARMUP_DAYS = 24
 
 
