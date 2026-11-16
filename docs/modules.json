@@ -158,7 +158,18 @@
     "neonrain.chain.ends.end_counts",
     "neonrain.chain.ends.qualifying_swaps",
     "neonrain.chain.rugs.rugs",
-    "neonrain.chain.rugs.insiders"
+    "neonrain.chain.rugs.insiders",
+    "neonrain.chain.evm.rpc_log",
+    "neonrain.chain.evm.receipt_logs",
+    "neonrain.chain.evm.glacier_transfer",
+    "neonrain.chain.evm.decode_transfer",
+    "neonrain.chain.evm.decode_v4",
+    "neonrain.chain.evm.decode_v3_swap",
+    "neonrain.chain.evm.v3_price",
+    "neonrain.chain.evm.liquidity_counts",
+    "neonrain.chain.evm.disagreements",
+    "neonrain.chain.arena.decode_launchpad",
+    "neonrain.chain.arena.extract_launch"
    ]
   },
   "tokenharness": {
