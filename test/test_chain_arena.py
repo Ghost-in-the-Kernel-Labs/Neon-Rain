@@ -112,6 +112,11 @@ class Story:
             self.move(tx, block, index + 10 + 2 * k, src, dst, raw, second)
         return self
 
+    def hook_cut(self, tx: str, block: int, index: int, cut0: int, cut1: int, pool_id: str = POOL_ID) -> "Story":
+        """The hook's cut event in the swap's receipt: the pool id, the swap's sender, the cut in currency0 and 1."""
+        self.log(tx, block, index, arena.HOOK, [arena.HOOK_CUT, pool_id, topic(ROUTER)], enc([cut0, cut1]))
+        return self
+
     def extract(self, contracts: frozenset[str] = frozenset()) -> arena.Extract:
         return arena.extract_launch(TOKEN, list(self.receipts.values()), self.rows, self.pool_logs, self.times,
                                     contracts)
@@ -260,3 +265,43 @@ def test_a_pool_sell_takes_its_holder_from_the_tokens_sent() -> None:
     story = migrated().pool_swap("0xe6", 260, T0 + 950, -1000 * UNIT, UNIT // 2, [(ALICE, arena.POOL_MANAGER, 1000 * UNIT)])
     last = story.extract().swaps[-1]
     assert (last["side"], last["holder_id"], last["token_amount"], last["quote_amount"]) == ("sell", ALICE, 1000.0, 0.5)
+
+
+def test_a_buy_in_the_create_transaction_leaves_out_the_creation_fee() -> None:
+    # the pilot (NR-F-19): a create with a first buy pays 0.25 AVAX to the launchpad's creation-fee address inside the
+    # buy's word 3; it never reaches the curve (80 AVAX net, fees 1 on top, 0.25 the creation fee)
+    story = Story().create().trade("0xc1", 100, T0, CREATOR, 1000, 81 * UNIT + arena.CREATION_FEE, fee=8 * UNIT // 10,
+                                   referral=2 * UNIT // 10)
+    got = story.extract()
+    assert [(s["holder_id"], s["quote_amount"]) for s in got.swaps] == [(CREATOR, pytest.approx(80.0))]
+    later = story.trade("0xa1", 101, T0 + 5, ALICE, 10, 81 * UNIT + arena.CREATION_FEE, fee=UNIT).extract()
+    assert later.swaps[-1]["quote_amount"] == pytest.approx(80.25)  # outside the create's transaction: no creation fee
+
+
+def hook_buy(cut: int, hook_pool: str = POOL_ID) -> Story:
+    """A pool buy of 1,000 tokens whose hook takes 4.5 of them: 2 to the creator, 2.5 to the protocol, in log order
+    after the hook's event and before the holder's 995.5."""
+    story = migrated().pool_swap("0xe7", 270, T0 + 990, 1000 * UNIT, UNIT,
+                                 [(arena.POOL_MANAGER, CREATOR, 2 * UNIT), (arena.POOL_MANAGER, arena.PROTOCOL_CUT, 25 * UNIT // 10),
+                                  (arena.POOL_MANAGER, ALICE, 9955 * UNIT // 10)])
+    return story.hook_cut("0xe7", 270, 7, cut, 0, hook_pool)
+
+
+def test_a_pool_buy_settles_its_holder_after_the_hooks_cut() -> None:
+    # the pilot: every pool buy of LIKE paid the hook's cut (0.45% of the tokens out) from the PoolManager to the
+    # launch's creator and the protocol before the holder; the cut's transfers are not the holder's
+    got = hook_buy(45 * UNIT // 10).extract()
+    last = got.swaps[-1]
+    assert (last["side"], last["holder_id"], last["token_amount"], last["quote_amount"]) == ("buy", ALICE, 1000.0, 1.0)
+    assert got.skipped == {}
+    assert (arena.PROTOCOL_CUT, "contract") in {(r["address"], r["class"]) for r in got.labels}
+    assert sum(t["amount"] for t in got.transfers if t["to_id"] == CREATOR) == 2.0  # the creator's cut stays a transfer
+    check_token_market(market(got))
+
+
+def test_a_cut_its_transfers_do_not_add_up_to_is_counted_and_withheld() -> None:
+    assert hook_buy(5 * UNIT).extract().skipped == {"pool_hook_cut_unmatched": 1, "pool_holder_ambiguous": 1}
+
+
+def test_another_pools_hook_event_is_not_this_swaps_cut() -> None:
+    assert hook_buy(45 * UNIT // 10, "0x" + "78" * 32).extract().skipped == {"pool_holder_ambiguous": 1}

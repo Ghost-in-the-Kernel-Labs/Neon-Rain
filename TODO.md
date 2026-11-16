@@ -91,7 +91,9 @@ chain, no trial, model or score on its frames before T-08's criterion line on So
 - [x] 1. The ruling recorded (R-056); (A)'s manifest design (bounds, holder rule, the % 4 column) and (B)'s design in
   ROADMAP §6, before any fetch.
 - [x] 2. Offline decoders with unit tests on hand-built fixtures (`neonrain/chain/evm.py`, `neonrain/chain/arena.py`).
-- [ ] 3. The pilot, at most about 2,000 requests; its checks in ROADMAP §6; a failing check returns to the ruling tier.
+- [x] 3. The pilot, at most about 2,000 requests; its checks in ROADMAP §6; a failing check returns to the ruling tier.
+  Run 2026-11-16 (1,913 requests): no check failed once the decoders' creation fee and the hook's cut were fixed
+  (NR-F-19); the census restated at about 27,000 requests and every holder's history (about 23,000).
 - [ ] 4. The AVAX/USD quote series, once its pilot check passes.
 - [ ] 5. The census: creates, transfers, curve receipts, pool logs.
 - [ ] 6. Holders' histories, by the holder rule fixed in the manifest.

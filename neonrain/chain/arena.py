@@ -14,30 +14,29 @@ are refused).
 
 The launchpad's events (layouts read from NR-F-18's raw receipts; what is not read is named):
   * create `0x9d75ceea…`, 12 words: 0 the token id, 8 the creator, 10 the token; 1, 2 (curve parameters), 3 to 7,
-    9 and 11 (10^28, the cap) are not read. Its two create methods (`0xa9b3f3e5`, `0x30f51a46`) are not told apart
-    here: what differs between them, and whether a launch can have a quote other than AVAX (`dropped_no_quote`,
-    R-050's mirror), is the pilot's (R-056 4).
+    9 and 11 (10^28, the cap) are not read. Its two create methods log the same event (the pilot, NR-F-19):
+    `0x30f51a46` takes two strings (name, symbol), `0xa9b3f3e5` a third argument besides (a tuple of a list of
+    addresses, two equal token amounts and 60; not read, no mint at the create); neither names a quote token, so every
+    launch is quoted in AVAX (`dropped_no_quote` 0 of 19 read).
   * buy `0xeb68657f…` and sell `0x7c4bd1ad…`, 9 words: 0 the caller (a router or smart account, never the holder by
     itself), 1 the token id, 2 the tokens in whole units, 3 the AVAX gross in wei, 4 the curve's supply after the
     trade in whole units, 5 a referrer, 6 its fee in wei, 7 not read, 8 the protocol fee in wei.
     The fee convention (pump.py's; R-056 4): `quote_amount` is the AVAX that entered or left the curve. On four
     receipts read offline, a buy's word 3 is what the buyer paid, fees included (fees = 1/81 of it, 1.25% on top of
     the net), and a sell's word 3 is what left the curve before its fee (fee = 1/80 of it; the seller got 98.75%).
-    So a buy's quote is word 3 − word 6 − word 8 and a sell's is word 3. The pilot confirms this against each
-    transaction's value and the fee transfer to `0x0ab4def8…` (R-056 4); until then it is read from four receipts.
+    So a buy's quote is word 3 − word 6 − word 8 and a sell's is word 3: confirmed by the pilot on 732 trades
+    (NR-F-19: a direct buy's value less its refund is word 3; word 8 is the AVAX sent to `0x0ab4def8…`; a seller gets
+    word 3 less both fees). A buy in its launch's create transaction carries the creation fee (`CREATION_FEE`, 0.25
+    AVAX to `0x160b4d8f…`) inside word 3 as well, never the curve's, so it is left out of that buy's quote.
   * migration `0xdcc4fdba…`, 4 words: 0 the token id, 1 the tokens put in the pool (base units), 2 the AVAX (wei);
     3 not read. The pool is the PoolManager's Initialize in the same transaction pairing the token with WAVAX.
 A launchpad event with another word count is counted `unknown_layout` and not read.
 
 Swaps. Curve: each trade event of the launch's token id matched, in log order, to the first unused mint (buy) or
 burn (sell) in its transaction of exactly its tokens; the holder is the mint's recipient or the burn's source (the
-transfer's own party, as pump.py; a router that forwards the tokens holds them for that instant). Pool: a V4 Swap of
-the pool id, amounts the event's (NR-F-18: the swapper's), its holder the one address outside `not_holders` whose net
-token flow in the transaction has the swap's sign; none or several withholds it (`pool_holder_ambiguous`), and two
-swaps of the pool in one transaction are withheld (`pool_multi_swap`): which holder and which amounts in multi-hop
-and multi-swap transactions, and the hook's cut (ruling 3: the swapper's net differs from the event's), are the
-pilot's (R-056 4); `pool_holder_net_differs` counts swaps kept whose holder's net token flow is not the event's
-amount, the measure the pilot reads.
+transfer's own party, as pump.py; a router that forwards the tokens holds them for that instant). Pool: `neonrain.chain.arena_pool`
+(a V4 Swap of the pool id, amounts the event's, its holder the end party of the token's transfers after the hook's
+cut is taken out; the receipts given must include every pool transaction's, for the hook's event).
 
 `skipped` (events by reason): withheld swaps (their transfers are kept): trade_event_unmatched, non_positive_quote,
 no_block_time, pool_multi_swap, pool_holder_ambiguous, pool_swap_not_a_trade, pool_event_no_venue; transfers counted
@@ -45,15 +44,15 @@ but kept: mint_without_event, burn_without_event (a mint or burn outside the mig
 receipt that was read), receipt_missing (its receipt not given), negative_balance (a balance below 0 in base units:
 the transfers are incomplete; TKH-04 refuses them); left out: zero_amount, self_transfer, duplicate_row,
 foreign_token_transfer; read but not used: unknown_layout, second_migration, migration_without_pool,
-migration_not_after_create; notes: supply_chain_break (word 4 does not follow the trades before it: a trade missing,
-or a layout the pilot confirms on sells), pool_holder_net_differs, liquidity_add, liquidity_pull, fee_collection
+migration_not_after_create; notes: supply_chain_break (word 4 does not follow the trades before it: a trade missing;
+the pilot read it following on 228 sells too), pool_hook_cut_unmatched, pool_holder_net_differs, liquidity_add, liquidity_pull, fee_collection
 (the pool's ModifyLiquidity after the migration by `neonrain.chain.evm.liquidity_kind`: a negative delta a pull, 0 a
 fee collection). Never a real response in a test (CLAUDE.md: market data never enters the repository).
 """
 from collections import Counter, defaultdict
 from typing import NamedTuple
 
-from neonrain.chain import evm
+from neonrain.chain import arena_pool, evm
 from neonrain.chain.pump import Extract
 
 CHAIN = "avalanche"
@@ -64,6 +63,10 @@ POSITION_MANAGER = "0xb74b1f14d2754acfcbbe1a221023a5cf50ab8acd"
 PERMIT2 = "0x000000000022d473030f116ddee9f6b43ac78ba3"
 RESERVE = "0x568289b3f3ba28042c5fc527b31cd37fa138e131"
 WAVAX = "0xb31f66aa3c1e785363f0875a1b74e27b85fd66c7"
+HOOK = "0xe32a5d788c568fc5a671255d17b618e70552e044"  # every migrated pool's hook (flags 13, 6, 2; NR-F-19)
+HOOK_CUT = "0x444083dce778da1269b63671912c00569a2a58fa85827911902301f91793ffd7"  # its cut: pool id, sender; 2 words
+PROTOCOL_CUT = "0x2cf3ea4e0396694877b61d8518edc81f1d40a353"  # the hook's protocol share (and routers' fees)
+CREATION_FEE = 25 * 10 ** 16  # 0.25 AVAX inside a create's first buy, paid to 0x160b4d8f…, never the curve's
 CREATE = "0x9d75ceea73ecd0b028445324402292e1672e8569a4baef809067e859e205df03"
 BUY = "0xeb68657f670820f65b6385298d56db7b60b219dd3551d3547929aa5025ff2b6a"
 SELL = "0x7c4bd1adb75dab36ac07befc2f34e5a9a6d44ceaa2d770c10b568640508048b7"
@@ -73,7 +76,7 @@ WORDS = {CREATE: 12, BUY: 9, SELL: 9, MIGRATE: 4}
 DECIMALS = 18
 UNIT = 10 ** DECIMALS
 LABELS = {LAUNCHPAD: "pool", POOL_MANAGER: "pool", RESERVE: "contract", POSITION_MANAGER: "contract",
-          PERMIT2: "contract"}
+          PERMIT2: "contract", PROTOCOL_CUT: "contract"}
 
 
 class Create(NamedTuple):
@@ -218,11 +221,12 @@ def curve_swaps(launch: Launch, inputs: Inputs, skipped: Counter) -> list[dict]:
             skipped["trade_event_unmatched"] += 1
             continue
         used.add(evm.place(hit))
-        if trade_quote(trade) <= 0:
+        quote = trade_quote(trade) - (CREATION_FEE if trade.buy and trade.tx == launch.create.tx else 0)
+        if quote <= 0:
             skipped["non_positive_quote"] += 1
             continue
         holder = hit.dst if trade.buy else hit.src
-        rows.append(swap_row(launch, hit, hit.time, holder, trade.buy, hit.raw, trade_quote(trade), venue))
+        rows.append(swap_row(launch, hit, hit.time, holder, trade.buy, hit.raw, quote, venue))
     count_unpaired(launch, inputs, used, skipped)
     return rows
 
@@ -249,71 +253,6 @@ def supply_breaks(trades: list[Trade]) -> int:
             breaks += 1
             supply = trade.supply_after
     return breaks
-
-
-def end_party(moves: list[evm.Transfer], buy: bool, not_holders: frozenset[str]) -> tuple[str, int] | None:
-    """The one address outside `not_holders` whose net token flow in the transaction has the swap's sign (in on a
-    buy, out on a sell), with its net; None when there is not exactly one."""
-    net: Counter = Counter()
-    for moved in moves:
-        if moved.src is not None:
-            net[moved.src] -= moved.raw
-        if moved.dst is not None:
-            net[moved.dst] += moved.raw
-    found = [(a, abs(n)) for a, n in net.items() if a not in not_holders and n != 0 and (n > 0) == buy]
-    return found[0] if len(found) == 1 else None
-
-
-def pool_trade(swap: evm.V4Swap, launch: Launch) -> tuple[bool, int, int] | None:
-    """(buy, tokens, AVAX) of a V4 Swap of the launch's pool, from the swapper's side; None unless the two amounts
-    move opposite ways."""
-    token, quote = (swap.amount0, swap.amount1) if launch.pool.currency0 == launch.token else (swap.amount1, swap.amount0)
-    if token == 0 or quote == 0 or (token > 0) == (quote > 0):
-        return None
-    return token > 0, abs(token), abs(quote)
-
-
-def pool_swaps(launch: Launch, inputs: Inputs, swaps: list[evm.V4Swap], not_holders: frozenset[str],
-               skipped: Counter) -> list[dict]:
-    """The pool's swap rows: one V4 Swap of the pool id in a transaction after the migration, its holder the end
-    party of the token's transfers there (see the module docstring); the rest withheld and counted."""
-    by_tx: dict[str, list[evm.V4Swap]] = defaultdict(list)
-    for swap in swaps:
-        if swap.pool_id == launch.pool.pool_id:
-            by_tx[swap.tx].append(swap)
-    moves: dict[str, list[evm.Transfer]] = defaultdict(list)
-    for moved in inputs.transfers:
-        moves[moved.tx].append(moved)
-    rows: list[dict] = []
-    for tx, its in by_tx.items():
-        reason, row = pool_row(launch, inputs, its, moves[tx], not_holders, skipped)
-        if reason is not None:
-            skipped[reason] += len(its)
-        else:
-            rows.append(row)
-    return rows
-
-
-def pool_row(launch: Launch, inputs: Inputs, its: list[evm.V4Swap], moves: list[evm.Transfer],
-             not_holders: frozenset[str], skipped: Counter) -> tuple[str | None, dict | None]:
-    """(None, the row) for one transaction's pool swaps, else (the reason they are withheld, None)."""
-    if len(its) > 1:
-        return "pool_multi_swap", None
-    swap = its[0]
-    if evm.place(swap) <= evm.place(launch.migration):
-        return "pool_event_no_venue", None
-    trade = pool_trade(swap, launch)
-    if trade is None:
-        return "pool_swap_not_a_trade", None
-    buy, tokens, quote = trade
-    holder = end_party(moves, buy, not_holders)
-    if holder is None:
-        return "pool_holder_ambiguous", None
-    if swap.block not in inputs.times:
-        return "no_block_time", None
-    if holder[1] != tokens:
-        skipped["pool_holder_net_differs"] += 1
-    return None, swap_row(launch, swap, inputs.times[swap.block], holder[0], buy, tokens, quote, launch.pool.pool_id)
 
 
 def negative_balances(transfers: list[evm.Transfer]) -> int:
@@ -374,8 +313,8 @@ def extract_launch(token: str, receipts: list[dict], rows: list[dict], pool_logs
         [e for e in inputs.events if isinstance(e, Trade) and e.token_id == launch.create.token_id])
     if launch.pool is not None:
         decoded = [evm.decode_v4(evm.rpc_log(row)) for row in pool_logs]
-        swaps += pool_swaps(launch, inputs, [d for d in decoded if isinstance(d, evm.V4Swap)],
-                            frozenset(LABELS) | contracts, skipped)
+        swaps += arena_pool.pool_swaps(launch, inputs, [d for d in decoded if isinstance(d, evm.V4Swap)],
+                                       frozenset(LABELS) | contracts, skipped, swap_row, (HOOK, HOOK_CUT, POOL_MANAGER))
         liquidity = [d for d in decoded if isinstance(d, evm.V4Liquidity)]
         skipped.update({f"liquidity_{k}" if k != "fee_collection" else k: n for k, n in
                         evm.liquidity_counts(liquidity, launch.pool.pool_id, evm.place(launch.migration)).items()})
