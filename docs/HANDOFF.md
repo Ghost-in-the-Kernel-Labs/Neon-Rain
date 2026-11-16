@@ -4,47 +4,91 @@ Read `CLAUDE.md` first, then this. `TODO.md` is the chain in order; `docs/DONE.m
 `docs/ROADMAP.md` (2026-11-12) is the plan. This file says what the next session should actually do, and what it
 must not assume. A fresh coordinator starts here, not from the last conversation (R-039).
 
-## Where the project stands (2026-11-15, after the session of 2026-11-14 evening)
+## Where the project stands (2026-11-16, after the session of 2026-11-15 and 16)
 
 The equity direction is closed (R-041): phases 0 to 3 are the frozen record. The project is the holder-behaviour
 direction (`vision.md`, R-041 to R-047). Phases 8 and 9 are done (free routes, the measurement of one launch, R2
 storage, the sampled universe; the token harness frozen at `harness_version` "1").
 
-This session (Ghost busy elsewhere; he asked in chat for strong-tier workers in sequence and the ruling tier as advisor for questions,
-so the ruling tier ruled under his delegation, every ruling overrulable by him):
-- **On `main`, each squash gated:** `wip-p10` shipped without `actors` (131cfd8); 10.3's `neonrain/actors` with
-  the advisor's four fixes and choice 3 overruled (R-052, 5428297); T-08's Precisions 11 and 12, `scripts/checks/t08*.py`
-  and `scripts/t08.py` (R-053 and two amendments, 4c7d4ef); T-08's synthetic probe, seeds 3 to 12 run once under a rule
-  fixed before it: passes at **power 4 of 10** (NR-F-16, 76e7307); 10.5's aggregate features in
-  `neonrain/actors/aggregates.py`, T-07's expectation written first, R-054, Precision 13, `scripts/checks/t07*.py` and
-  `scripts/t07.py` (bbcca7e); tithe pass 10 (7ab43ca, the count reset); T-07's calibration and synthetic probe (R-054's two
-  amendments; passes its rule at **power 0 of 10 on the top, 5 of 10 on the bottom**, NR-F-17), with this handoff.
-- **What the two probes mean before any real run:** on the synthetic market the real-frame path barely sees a planted
-  trait, so a real "adds nothing" on T-08, or on T-07's top, goes to Ghost with its power beside it and closes nothing by
-  itself (R-053, R-054 as amended). The real cells hold about 120 launches against the synthetic's 2, so these are the
-  synthetic market's powers, not the real run's.
-- **The data, in R2** (nothing in git): the universe whole, all 183 windows (index sha256
-  `f7178e0d4b7bdcb1e0abe7318f80fbfb1277544173c43562f3d9e1f166caf8ab`); the holders' histories done (index
-  `89ae06bcd2851cd802025c3a5f6a5efe515d1eaa3863fa98c2f4860ad5cee25d`); **SOL/USD stopped at 2026-08-15**
-  (checkpoint `a87c96d08a81fce0b03f7f8da057a99b9edeb17853b3392a9eb9fdb5b10bca47`, about 29,200 of 54,553 points):
-  **Helius answers "max usage reached"**, the free month's credits spent.
+This session (Ghost busy elsewhere, as before: strong-tier workers in sequence, the ruling tier as advisor under his
+delegation, every ruling overrulable by him). **On `main` since 386bb20**, each squash gated:
+- **SOL/USD by Solana's public RPC** (R-050 amended, Ghost 2026-11-15: "Yes, go ahead"; 45d68b5, J-117): `quote_usd.py
+  fetch --route public`, R-050's rule unchanged; on 2026-07-15 it matched Helius's checkpoint on **288 of 288 rows**.
+  Helius stays the default route; its free month is spent.
+- **Avalanche first, then Ethereum** (R-055, Ghost 2026-11-15; 2608b3d, J-118): the C-Chain's launchpad
+  (`0x8315f1eb…`), its routes and an AVAX/USD quote measured (NR-F-18), the plan in ROADMAP §6, ACCESS-ROUTES §8.
+  **R-056** (the ruling tier, J-119): the extractor built and the census fetched now, not after T-08; no trial, model or
+  harness score on Avalanche frames before T-08's criterion line on Solana is written; the census universe (every
+  create inside Solana's bounds, read to 7 days); the V4 pool's liquidity read, not assumed. Then the offline EVM and
+  launchpad decoders (7607115), the pilot of 1,913 public requests with every R-056 check passing after two decoder
+  fixes (NR-F-19, 418b973, J-120), and the bulk-fetch code: the shared limiter, the quote, the census and its frames,
+  holders' histories (2c113b9, J-121).
+- **10.3 done** (bb53e77, J-122): the unknown-basis share on the real universe (NR-F-20); T-08's real-data assembler and
+  `scripts/t08.py real` (refuses without labels and a whole series; no run).
+- **R-057** (the ruling tier, e6aa600, J-123, J-124): the address minted a launch's supply beside the curve is labelled
+  **`contract`** by a structural rule (`neonrain/chain/labels.py`; it catches exactly one address, on 1,166 launches),
+  its entries left out of T-08 (`labelled_address`, 290); the run's settings pinned (Precision 11); exactly five
+  manifest keys under `--run` (`universe_index`, `histories_index`, `quote_usd`, `launches_labelled`,
+  `address_labels`) with the window-hash checks; the uncapped median corrected from 7 to 20 by dated amendments.
+- **R-057 (5)'s mutation sweep passes** (2cb7c88, fa2e191; J-125 to J-127): scope `neonrain.actors.*`,
+  `scripts.checks.t08*` and `neonrain/chain/labels.py`: **3,356 mutants, 3,299 killed, 57 explained
+  (`docs/MUTATION.md`), 0 open**. On the way: the histories' unstable sort fixed (a total order, `PLACE_TIES`), the
+  slow test's pins unmoved; the stats run's failing case deselected in `scripts/mutation_sweep.sh`. Any later change to
+  those files re-runs their mutants before `--run`.
+
+**The data, in R2** (nothing in git; bucket `neon-rain-chain`, by SHA-256, `scripts/chain/r2.py put FILE` / `get HASH
+DEST`, the proxy injects Cloudflare's token): the Solana universe, all 183 windows (index
+`f7178e0d4b7bdcb1e0abe7318f80fbfb1277544173c43562f3d9e1f166caf8ab`); the holders' histories (index
+`89ae06bcd2851cd802025c3a5f6a5efe515d1eaa3863fa98c2f4860ad5cee25d`); the SOL/USD checkpoint as Helius left it at
+2026-08-15 (`a87c96d08a81fce0b03f7f8da057a99b9edeb17853b3392a9eb9fdb5b10bca47`, about 29,200 of 54,553 points).
+Nothing of Avalanche is in R2 yet. Working copies are under `/home/user/nr-data` (outside the repository, never in
+git).
+
+**Detached runs still going** (started with `setsid`, parent 1; each a shell loop that reruns its command 60 s after
+a failure, and each command resumes from its own checkpoint). **The container is temporary:** what is under
+`/home/user/nr-data`, the run scripts included, is lost with it, so each run's command is written out here.
+- **SOL/USD, public route:** `/home/user/nr-data/quote/run-public.sh` loops `cd /home/user/neon-rain;
+  .venv/bin/python scripts/chain/quote_usd.py fetch --from 1778061615 --to 1794427435 --step 300 --out
+  /home/user/nr-data/quote/solusd.parquet --route public >> /home/user/nr-data/quote/public-run.log 2>&1` until it
+  exits 0, then appends `DONE <date>` to the log. Checkpoint `solusd.parquet.ckpt` beside it, one line a grid point:
+  33,129 of 54,553 at 2026-11-16 06:26 UTC. About 485 points an hour, about 50 hours in all, so whole around
+  2026-11-18. The public RPC sometimes answers 413 "You have used your data allowance" (or -32019, "long-term
+  storage"); the fetcher backs off and carries on. If the container was replaced: `r2.py get` the checkpoint's hash above to
+  `/home/user/nr-data/quote/solusd.parquet.ckpt` and rerun the loop (it re-reads the points since 2026-08-15). A
+  session that finds it running can `r2.py put` a copy of the checkpoint so a restart loses less.
+- **Avalanche:** `/home/user/nr-data/avax/runs/census.sh` (log `census.log` beside it) runs, each step until it exits
+  0: `scripts/chain/avax_census.py fetch --out /home/user/nr-data/avax/census` (558 of 617 creates read at 06:26 UTC;
+  `launches.jsonl` resumes), `CENSUS FETCH DONE`; then `avax_census.py frames --out … --store` (uploads each batch to
+  R2, `batch<TAB>file<TAB>sha256` lines in `census/index.tsv`, a stored batch skipped), `FRAMES DONE`; then
+  `avax_histories.py count --census …` (R-056's rule from the holders' count) and `fetch --census … --out
+  /home/user/nr-data/avax/histories --rule all`, falling back to `--rule sampled` when refused over about 40,000
+  requests, `HISTORIES DONE rule=…`. Beside it `quote.sh` (log `quote.log`): `scripts/chain/avax_quote.py fetch --out
+  /home/user/nr-data/avax/quote/avax_usd.parquet`, `QUOTE DONE` (3,219 points in its checkpoint at 06:26 UTC). Every
+  Avalanche request goes through R-056's one limiter (lock files in `/home/user/nr-data/avax`). Nothing of Avalanche is
+  in R2 until `frames --store`, so a replaced container restarts the census from nothing.
+- **Checking:** `ps -eo pid,etime,args | grep -E 'quote_usd|avax_'`; `wc -l` of each checkpoint; `tail` of each log for
+  its DONE line. Restart a run only when `ps` shows it gone: `setsid nohup SCRIPT >/dev/null 2>&1 &` (two copies would
+  share a checkpoint). Do not start another fetch beside them: the limits are per host.
 
 ## The next session, in order
 
-1. **Cold start** (below); work on a branch from `main` (the old `wip-p10*` branches are all shipped).
-2. **The SOL/USD series**, once Ghost has credits (a reset or a paid month; `getTransactionsForAddress` is Helius's
-   only): get the checkpoint above as `FILE.ckpt` beside `FILE`, then `scripts/chain/quote_usd.py fetch --from
-   1778061615 --to 1794427435 --step 300 --out FILE` resumes; on 429 wait and rerun; then `r2.py put FILE`.
-3. **Close 10.1:** the labelling pass (`scripts/chain/label.py --windows DIR --quote FILE --out DIR --from-r2
-   INDEX.tsv`, the universe index above); NR-F-15 to final; `data/MANIFEST.md` rows (universe index, quote series,
-   holders' index); the ACCESS-ROUTES section R-050 names; 10.1 and 10.2 to DONE.
-4. **10.3's Check:** `unknown_basis_share` measured on the real data and stated.
-5. **T-08's real run** (10.4 (b) to (d)): the real-data assembler (`real_inputs(...) -> scripts.checks.t08.Inputs`:
-   a TokenMarket from the windows, the end labels and the quote series; the entries; the holders' trades strictly before
-   each first buy here), then the run once by R-051 as R-053 amended it, every R-052 (C) check, the real trials file
-   written once. Before believing a positive: the mutation sweep on `neonrain/actors` and `scripts/checks/t08*.py`.
-6. **T-07's real run**, after the truncation test (it passes on synthetic seed 99) is also run on a real sample;
-   then 10.6 (what a top looked like, the design slice only).
+1. **Cold start** (below); work on a branch from `main` (every `wip-*` branch is shipped).
+2. **Check the detached runs** (above); keep the session open while they run, or record where they stopped.
+3. **When SOL/USD is whole** (`DONE` in `public-run.log`, `solusd.parquet` written): `r2.py put` the series and the
+   checkpoint; the labelling pass (`scripts/chain/label.py --windows DIR --quote FILE --out DIR --from-r2
+   universe_index.tsv`); `data/MANIFEST.md`'s `solana-quote-usd` and `solana-labels` rows; NR-F-15 to final; the
+   ACCESS-ROUTES section R-050 names; **close 10.1** (10.1 and 10.2 to DONE). Then the dry assembly (`scripts/t08.py
+   real` without `--run`) for the counts of record (R-057 (2) 1: the uncapped median by the committed command), then
+   **`t08.py real --run` once**, with the five manifest keys (R-057 (4)), on a commit whose sweep scope is unchanged
+   since fa2e191 (else re-run those mutants first). A real "adds nothing" or "weak" goes to Ghost with its power beside
+   it (R-053).
+4. **When the Avalanche census is whole:** the frames (`--store`, R2), the histories (the rule `count` printed goes into
+   the `avalanche-histories` row), `r2.py put` the quote series, the three `avalanche-*` manifest rows' hashes, and
+   R-056's descriptive counts (TODO 10.8 step 7, NR-F-18's cost replaced by measured counts). **T-07's real run comes
+   later**, and any Avalanche T-08 or T-07 only under R-056's floors (80 launches and 4 folds, min_launches 10, counted
+   before any model), else "undecided, not a null" without running.
+5. **T-07's real run on Solana**, after the truncation test is also run on a real sample; then 10.6 (what a top looked
+   like, the design slice only).
 
 
 ## Starting a session cold
@@ -60,7 +104,7 @@ What this environment is, each measured (NR-F-01, NR-F-12, NR-F-14):
 1. **No CI and no local machine** (R-003). `scripts/precommit.sh` in the session is the only gate. A
    `.github/workflows/` file appearing is an intrusion: change nothing and report it.
 2. **What answers from a session:** Solana's public RPC, and Helius with its key injected by the proxy as a header
-   (`mainnet.helius-rpc.com`; `getTransactionsForAddress` works on the free tier, 0.1 credit a transaction);
+   (`mainnet.helius-rpc.com`; `getTransactionsForAddress`, 0.1 credit a transaction; the free month is spent);
    Avalanche's public RPC and its Data API, history included, no key; Ethereum's public RPC for recent blocks only
    (history needs BigQuery or a token, NR-F-14); the Cloudflare API, its token injected (R2). `GCP_SA_KEY_JSON` was
    added as an environment variable on 2026-11-12, after this session began: test it with a free BigQuery dry run.
@@ -70,28 +114,36 @@ What this environment is, each measured (NR-F-01, NR-F-12, NR-F-14):
 
 ## For Ghost: waiting on you
 
+None of these blocks the next session's work.
+
 0. **The stop hook** is answered by R-046. Where it asks for Claude as author, R-041 holds.
-1. **Helius credits** (cost, yours): the free month is spent ("max usage reached"). The SOL/USD series needs about
-   25,000 more points (about 12,500 credits); everything from 10.1's close to T-08's and T-07's real runs waits on it.
-   A reset date, or a paid month (R-047's later question, about 4 to 5 million credits for other launches' price paths,
-   is still after T-08).
-2. **The ruling tier's rulings of 2026-11-14, under your delegation; overrule any:** R-052 (`actors` approved, its
-   five choices, choice 3 overruled; T-08's build rules), R-053 and its two amendments (T-08's power finding; the
-   `LSD_holder_own` shuffle control; a null at low power is yours to close; the 80-launch floor dropped on the synthetic
-   market), R-054 and its two amendments (the aggregates' home in `actors`; T-07's settings: ridge logistic on quintile
-   indicators, momentum over one hour, theta 0.02, floors; the synthetic floor of 2; the calibration rule).
-3. **Earlier rulings still overrulable before the real runs:** R-049, R-050, R-051 and R-045 (b)'s amendment.
-4. **The nightly sweep cannot reach the repository** (J-106): attach the repository, with push access, to the
-   scheduled task's environment. Phase 10's code (actors, t07, t08) is unswept; R-052 (C) 5 needs a sweep before a positive.
-5. **Delete branches on GitHub** (the proxy refuses deletion): `wip-p10`, `wip-p10-ship`, `wip-p10-ship2`, `wip-p10b`
-   to `wip-p10g`, `wip-tkh`, `wip-p9close`, `probe-plain`. `wip-p10` alone still differs from what shipped (its old
-   `actors`, superseded by R-052's).
-6. **A secret's fragment was printed** in this session's own terminal output (a line of a private key, likely
+1. **The ruling tier's rulings of 2026-11-14 and 16, under your delegation; overrule any:** R-052 (`actors`, choice 3
+   overruled; T-08's build rules), R-053 and its two amendments (T-08's power finding, the shuffle control, the
+   floors), R-054 and its two amendments (T-07's settings, floors and calibration rule); R-056 (Avalanche's timing, universe, liquidity
+   and order of work); R-057 (the `contract` label, the corrected median, the run's settings, the manifest, the sweep).
+   Earlier rulings still overrulable before the real runs: R-049, R-050 (and its amendment), R-051, R-045 (b)'s
+   amendment.
+2. **Any real null at low power** (R-053, R-057): a real "adds nothing" or "weak" on T-08 (power 4 of 10 on the
+   synthetic market) or on T-07's top (power 0 of 10) closes nothing by itself; it comes to you with its power, and
+   R-057 (2)'s second probe and widening the holder windows as the remedies on offer.
+3. **The nightly sweep cannot reach the repository** (J-106): attach the repository, with push access, to the
+   scheduled task's environment. R-057 (5)'s scope was swept in-session instead (J-125 to J-127).
+4. **Avalanche's direction** (R-056's For Ghost): the launchpad market is nearly gone (about 1.6 launches a day now,
+   against about 570 a day in the 2025 boom), so the census proves the adapter but cannot carry a trial's conclusion
+   alone: whether Avalanche's universe widens beyond launchpad launches, or Ethereum moves up, is your call. The 2025
+   boom sample (R-056 (2) (B)) is deferred as the replication set; order it now or rule it out.
+5. **The Avalanche Data API's terms of use were not found** (404): it is used unauthenticated under its documented
+   limits for research; a commercial feed would need them read first (R-043 (a)).
+6. **Delete branches on GitHub** (the proxy refuses deletion), all shipped or superseded: `wip-p10`, `wip-p10-ship`,
+   `wip-p10-ship2`, `wip-p10b` to `wip-p10h`, `wip-p11a` to `wip-p11i`, `wip-tkh`, `wip-p9close`, `probe-plain`.
+   `wip-p10` alone still differs from what shipped (its old `actors`, superseded by R-052's).
+7. **A secret's fragment was printed** in an earlier session's own terminal output (a line of a private key, likely
    `GCP_SA_KEY_JSON`), while listing environment variables' names; it went nowhere else. Rotate it if you want to be sure.
-7. **Small, yours:** TKH-04 could point to Precision 3 (a pinned file); `docs/rules/tithe.md`'s "commit nothing" against
+8. **Small, yours:** TKH-04 could point to Precision 3 (a pinned file); `docs/rules/tithe.md`'s "commit nothing" against
    a worker's committed pass; whether a review commit landing eighth carries `tithe:` (J-111); R-022 and R-030 still name
    models (R-039 wants tiers).
-8. **After T-08 (not before):** whether to pay for other launches' price paths (R-047, NR-F-13).
+9. **After T-08 (not before):** whether to pay for other launches' price paths (R-047, NR-F-13); Helius's credits are
+   no longer needed for SOL/USD (the public route).
 
 
 ## Trials: questions settled by running something
