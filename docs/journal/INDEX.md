@@ -134,3 +134,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-128 | Avalanche's step 7: the census and histories stored and counted; the labelling and a trial wait | measurement | `J-121-130.md:73` |
 | J-129 | R-058 recorded; its step (ii) built offline: Avalanche's mint rule, the batch reader, `--chain avalanche`; the catch on the stored batches 0 | decision | `J-121-130.md:83` |
 | J-130 | R-058 amended (the migration's reading stands; Avalanche's create buyers by block); `create_block_buyers` built, mutated, counted on the stored batches | decision | `J-121-130.md:93` |
+| J-131 | The labelling pass's survivors killed before its real run: `labelpass`, `ends` and `rugs` scoped, 1,727 of 1,735 killed, 8 explained | measurement | `J-131-140.md:3` |
