@@ -133,3 +133,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-127 | R-057 (5)'s scope passes: the probe's process pool held by a fast test, 3,299 of 3,356 killed, 57 explained | measurement | `J-121-130.md:63` |
 | J-128 | Avalanche's step 7: the census and histories stored and counted; the labelling and a trial wait | measurement | `J-121-130.md:73` |
 | J-129 | R-058 recorded; its step (ii) built offline: Avalanche's mint rule, the batch reader, `--chain avalanche`; the catch on the stored batches 0 | decision | `J-121-130.md:83` |
+| J-130 | R-058 amended (the migration's reading stands; Avalanche's create buyers by block); `create_block_buyers` built, mutated, counted on the stored batches | decision | `J-121-130.md:93` |

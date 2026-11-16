@@ -122,13 +122,22 @@ chain, no trial, model or score on its frames before T-08's criterion line on So
     (`labelpass.read_batches`: each file against the census index's hash; any catch refused with its counts), the
     `--chain avalanche` argument of `scripts/chain/label.py` (exit 3, nothing written, on a catch or a launch with no
     USD price) and month counts by creation month; offline, on hand-built fixtures (J-129). The catch on the 8 stored
-    batches: 0. Open for the ruling tier: the frames carry no transaction hash, so "outside the migration's
-    transaction" is read as outside its block second; and `labelpass.create_buyers` reads a swap's `index // 1000` as
-    its transaction (Solana's), which Avalanche's log indexes are not, so Avalanche's create buyers (R-049 (c)'s
-    insider set) are not those of its create transaction.
+    batches: 0. Both questions it left were ruled (R-058's amendment of 2026-11-16): the migration's block second
+    stands for the 8 stored batches (6,392 mints, 6,382 paired, 10 exempted = 5 migrations x 2); any new or rewritten
+    batch repeats that count before its pass, and an exempted mint not one of a migration's two returns to the ruling
+    tier.
+  - [x] (ii b) Avalanche's create buyers (R-058's amendment, item 2): `labelpass.create_block_buyers`, the holders of
+    the launch's curve buys at the create's height (a superset of the create transaction's buyers, exact when that
+    block has no later-transaction buy), chosen by chain in `label` (`buyers_by_chain`); Solana's `create_buyers`,
+    `rugs` and `ends` unchanged; tested on hand-built fixtures (`test/test_create_block.py`) and mutated (J-130).
+    `month_counts.json` carries `create_block` (launches with any create-block buy, with more than one create-block
+    buyer) and the Markdown says it. On the 8 stored batches: 90 of 617 launches with a create-block buy, 0 with more
+    than one buyer. The exact reading waits for a batch rebuild carrying the create transaction's log range (not
+    ordered).
   - [ ] (iii) The labelling pass once, when the series covers every launch's created to observed_until (0
-    `no_usd_price`, else it returns to the ruling tier); dead and alive counts as a dated amendment to NR-F-21;
-    the manifest rows.
+    `no_usd_price`, else it returns to the ruling tier); first the migration count of R-058's amendment item 1
+    recorded with the pass; dead and alive counts, and `create_block`'s two counts, as a dated amendment to NR-F-21,
+    rugs on Avalanche stated "insider set by create block"; the manifest rows.
   - [ ] (iv) The decoder (R-058 (4)): history rows to the wallet's trades, pure, offline, in `neonrain/chain`, fixtures
     and mutation; no refetch; a stored row lacking what a trade needs returns to the ruling tier. Ghost may rule it out.
   - [ ] (v) The scored-row count by the committed command, no model, as a further amendment (R-058 (3): the floors

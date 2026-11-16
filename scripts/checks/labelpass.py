@@ -10,14 +10,17 @@ not read) and SOL's USD series (`quote_asset`, `time`, `usd`; R-050), and gives:
   `ok` launches are counted dead or alive and only they are given to the rugs.
 - `rugs`: `neonrain.chain.rugs.rugs` of the `ok` launches, each launch's insider set being `rugs.insiders` of its
   creator (`creates`) and its create buyers: the holders of swaps whose `height` is the create's and whose
-  `index // 1000` is its `transaction_index` (R-049 (c)).
+  `index // 1000` is its `transaction_index` (R-049 (c)); on Avalanche the holders of the launch's curve buys at the
+  create's height (`create_block_buyers`, R-058 (2) as amended 2026-11-16: a superset of the create transaction's).
 - `month_counts`: by creation month (UTC) the launches found, kept, left out (by reason), the ones without a price,
   dead, alive, rugged (0 by construction), the rugs by kind and by insider, and the fetcher's skipped events (counts.json
   is per window, so a window's counts go to the month of its start); and `design_rates`, R-049 (e)'s share of the
   design slice's launches with each rug kind (the first `DESIGN_DAYS` days of the sample, TKH-13).
 Avalanche (R-058 (2)): `read_batches` reads the census batches (`batch_<first id>/`, the same six frames), each file
 checked against its index hash, refuses on any catch of R-058 (1)'s mint rule, and gives `month_counts` a table by
-which a batch's fetcher counts go to its first launch's creation month; `label` and the rest are the same.
+which a batch's fetcher counts go to its first launch's creation month; `label` takes Avalanche's create buyers by
+block, and `month_counts` gains `create_block` (the launches with any create-block buy, and with more than one
+create-block buyer: the only ones where the superset can differ); `rugs` and `ends` are the same.
 Pure functions of frames and files given: no clock, no network (the R2 fetch is the command's).
 """
 import hashlib
@@ -28,7 +31,7 @@ from typing import NamedTuple
 
 import polars as pl
 
-from neonrain.chain import ends, labels, rugs
+from neonrain.chain import arena, ends, labels, rugs
 from neonrain.chain.windows import SAMPLE_FIRST_DAY, SECONDS_PER_DAY
 from scripts.checks import launchfetch, r2store
 
@@ -155,6 +158,34 @@ def create_buyers(swaps: pl.DataFrame, creates: pl.DataFrame) -> dict[str, set[s
     return {launch: set(holders) for launch, holders in grouped.iter_rows()}
 
 
+# Decision: R-058 (2), amended 2026-11-16 (ruling 2)
+def create_block_buyers(swaps: pl.DataFrame, creates: pl.DataFrame, venues: pl.DataFrame) -> dict[str, set[str]]:
+    """launch_id -> the holders of its curve buys (`side` buy on a venue of `kind` curve) whose `height` is its
+    create's: Avalanche's frames tie no log to a transaction, and the token does not exist before its create, so
+    this is the create transaction's buyers plus any later-transaction buyer of the same block."""
+    curves = venues.filter(pl.col("kind") == "curve").select("chain", "launch_id", "venue_id")
+    keys = creates.select("chain", "launch_id", "height")
+    bought = swaps.filter(pl.col("side") == "buy").join(curves, on=["chain", "launch_id", "venue_id"])
+    grouped = bought.join(keys, on=["chain", "launch_id", "height"]).group_by("launch_id").agg(pl.col("holder_id").unique())
+    return {launch: set(holders) for launch, holders in grouped.iter_rows()}
+
+
+def buyers_by_chain(frames: Frames) -> dict[str, set[str]]:
+    """The create buyers of every launch in `frames.creates`: Avalanche's by `create_block_buyers`, the others'
+    (Solana's) by `create_buyers`."""
+    avalanche = pl.col("chain") == arena.CHAIN
+    found = create_buyers(frames.swaps, frames.creates.filter(~avalanche))
+    found.update(create_block_buyers(frames.swaps, frames.creates.filter(avalanche), frames.venues))
+    return found
+
+
+def create_block_counts(frames: Frames) -> dict[str, int]:
+    """R-058 (2) amended: of Avalanche's launches, those with any create-block curve buy and those with more than one
+    create-block buyer."""
+    found = create_block_buyers(frames.swaps, frames.creates.filter(pl.col("chain") == arena.CHAIN), frames.venues)
+    return {"launches_with_buy": len(found), "launches_over_one_buyer": sum(len(b) > 1 for b in found.values())}
+
+
 def insider_sets(frames: Frames, launches: pl.DataFrame, buyers: dict[str, set[str]]) -> dict[str, set[str]]:
     """launch_id -> `rugs.insiders` of each launch in `launches`, from its creator in `creates` and its create buyers."""
     creators = dict(frames.creates.select("launch_id", "creator").iter_rows())
@@ -199,7 +230,7 @@ def label(frames: Frames, quote_usd: pl.DataFrame) -> Labelled:
     states = price_states(frames.launches, frames.venues, quote_usd)
     done = done.join(states, on="launch_id", how="left")
     ok = pick(frames, done.filter(pl.col("price_state") == "ok")["launch_id"])
-    buyers = create_buyers(ok.swaps, ok.creates)
+    buyers = buyers_by_chain(ok)
     members = insider_sets(ok, ok.launches, buyers)
     found = rugs.rugs(ok.launches, ok.venues, ok.swaps, ok.transfers, ok.labels, quote_usd, members)
     return Labelled(done, found, members)
@@ -279,8 +310,11 @@ def quote_span(quote_usd: pl.DataFrame) -> dict:
 
 def month_counts(frames: Frames, done: Labelled, quote_usd: pl.DataFrame, table: pl.DataFrame) -> dict:
     """The whole month_counts document: months, design rates, the series' span and the windows read."""
-    return {"windows": sorted(frames.counts), "quote": quote_span(quote_usd),
-            "months": month_rows(done, frames.counts, table), "design": design_rates(done)}
+    document = {"windows": sorted(frames.counts), "quote": quote_span(quote_usd),
+                "months": month_rows(done, frames.counts, table), "design": design_rates(done)}
+    if (frames.creates["chain"] == arena.CHAIN).any():
+        document["create_block"] = create_block_counts(frames)
+    return document
 
 
 def left_out_cell(reasons: dict[str, int]) -> str:
@@ -312,6 +346,10 @@ def markdown(document: dict) -> str:
     for kind, rate in design["kinds"].items():
         share = "n/a" if rate["share"] is None else f"{rate['share']:.2%}"
         lines.append(f"| {kind} | {rate['launches']} | {share} | {'yes' if rate['outside_band'] else 'no'} |")
+    if "create_block" in document:
+        block = document["create_block"]
+        lines += ["", f"Insider set by create block (R-058 (2)): {block['launches_with_buy']} launches with any "
+                  f"create-block buy, {block['launches_over_one_buyer']} with more than one create-block buyer."]
     return "\n".join(lines) + "\n"
 
 
