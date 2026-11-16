@@ -15,8 +15,12 @@ not read) and SOL's USD series (`quote_asset`, `time`, `usd`; R-050), and gives:
   dead, alive, rugged (0 by construction), the rugs by kind and by insider, and the fetcher's skipped events (counts.json
   is per window, so a window's counts go to the month of its start); and `design_rates`, R-049 (e)'s share of the
   design slice's launches with each rug kind (the first `DESIGN_DAYS` days of the sample, TKH-13).
+Avalanche (R-058 (2)): `read_batches` reads the census batches (`batch_<first id>/`, the same six frames), each file
+checked against its index hash, refuses on any catch of R-058 (1)'s mint rule, and gives `month_counts` a table by
+which a batch's fetcher counts go to its first launch's creation month; `label` and the rest are the same.
 Pure functions of frames and files given: no clock, no network (the R2 fetch is the command's).
 """
+import hashlib
 import json
 from collections import Counter
 from pathlib import Path
@@ -65,25 +69,81 @@ def finished_days(folder: Path) -> list[int]:
     return sorted(found)
 
 
+def read_frames(folders: dict[int, Path], check: dict[int, dict[str, str]] | None = None) -> tuple[dict, dict, dict]:
+    """The six frames of `folders` (key -> folder, read in key order) concatenated, each one's counts.json by key and
+    each one's first launch's creation by key (None with no launch); with `check` (key -> file -> SHA-256, an index),
+    every file is first checked against its hash (FetchError on no row or another hash)."""
+    parts: dict[str, list[pl.DataFrame]] = {name: [] for name in NAMES}
+    counts, firsts = {}, {}
+    for key, where in sorted(folders.items()):
+        if check is not None:
+            check_files(where, check.get(key, {}))
+        counts[key] = json.loads((where / "counts.json").read_text())
+        for name in NAMES:
+            parts[name].append(pl.read_parquet(where / f"{name}.parquet"))
+        firsts[key] = parts["launches"][-1]["created"].min()
+    joined = {name: pl.concat(parts[name]) if parts[name] else pl.DataFrame(schema=launchfetch.SCHEMAS[name])
+              for name in NAMES}
+    return joined, counts, firsts
+
+
+def check_files(where: Path, hashes: dict[str, str]) -> None:
+    """Every file of a window or batch against its SHA-256 in the index; FetchError on the first that differs."""
+    for name in launchfetch.FILES:
+        if hashes.get(name) != hashlib.sha256((where / name).read_bytes()).hexdigest():
+            raise launchfetch.FetchError(f"{where / name} has no row in the index or does not match its hash")
+
+
 def read_windows(folder: Path, days: list[int] | None = None) -> Frames:
     """The finished windows of `folder` (those of `days` when given), their frames concatenated in day order; every
     address minted a launch's tokens other than its curve labelled `contract` (R-057 (1)) unless already labelled."""
-    chosen = [d for d in finished_days(folder) if days is None or d in days]
-    parts: dict[str, list[pl.DataFrame]] = {name: [] for name in NAMES}
-    counts = {}
-    for day in chosen:
-        where = launchfetch.window_folder(folder, day)
-        counts[day] = json.loads((where / "counts.json").read_text())
-        for name in NAMES:
-            parts[name].append(pl.read_parquet(where / f"{name}.parquet"))
-    joined = {name: pl.concat(parts[name]) if parts[name] else pl.DataFrame(schema=launchfetch.SCHEMAS[name])
-              for name in NAMES}
+    chosen = {d: launchfetch.window_folder(folder, d) for d in finished_days(folder) if days is None or d in days}
+    joined, counts, _ = read_frames(chosen)
     mints = joined["transfers"].filter(pl.col("from_id").is_null())
     named = joined["labels"].unique(maintain_order=True)
     known = set(named["address"].to_list())
     found = [r for r in labels.mint_labels(mints.to_dicts(), joined["venues"].to_dicts()) if r["address"] not in known]
     joined["labels"] = pl.concat([named, pl.DataFrame(found, schema=launchfetch.SCHEMAS["labels"])])
     return Frames(**joined, counts=counts)
+
+
+class CatchError(Exception):
+    """R-058 (1): a mint caught on Avalanche; it is not labelled, and the pass returns to the ruling tier with
+    `caught` (address -> launches)."""
+
+    def __init__(self, caught: dict[str, int]) -> None:
+        super().__init__(f"R-058 (1) caught {len(caught)} address(es) on {sum(caught.values())} launch(es): {caught}")
+        self.caught = caught
+
+
+def finished_batches(folder: Path) -> dict[int, Path]:
+    """First id -> folder of the `batch_<first id>` folders under `folder` that hold a counts.json."""
+    return {int(p.name[6:]): p for p in folder.glob("batch_*") if p.name[6:].isdigit() and (p / "counts.json").exists()}
+
+
+# Decision: R-058 (2)
+def read_batches(folder: Path, index_path: Path) -> tuple[Frames, pl.DataFrame]:
+    """Avalanche's census batches under `folder` (`scripts/checks/avaxframes.py`'s `batch_<first id>/`), each file
+    checked against its SHA-256 in `index_path` (FetchError), concatenated in id order, with arena's labels each once
+    (no label added: R-058 (1)); CatchError when `labels.unpaired_mints` catches any mint. Also the table that
+    `month_counts` reads a batch's counts by (`day_index` its first id, `start` its first launch's creation), so a
+    batch's fetcher counts go to its first launch's creation month; FetchError for a batch with no launch, a missing
+    index or no finished batch."""
+    found = finished_batches(folder)
+    if not index_path.is_file() or not found:
+        raise launchfetch.FetchError(f"no index file {index_path} or no finished batch under {folder}")
+    joined, counts, firsts = read_frames(found, launchfetch.read_index(index_path))
+    joined["labels"] = joined["labels"].unique(maintain_order=True)
+    caught = labels.caught_unpaired(joined["transfers"].filter(pl.col("from_id").is_null()).to_dicts(),
+                                    joined["swaps"].to_dicts(), joined["venues"].to_dicts())
+    if caught:
+        raise CatchError(caught)
+    empty = sorted(key for key, start in firsts.items() if start is None)
+    if empty:
+        raise launchfetch.FetchError(f"batches {empty} hold no launch: their counts have no creation month")
+    table = pl.DataFrame({"day_index": list(firsts), "start": list(firsts.values())},
+                         schema={"day_index": pl.Int64, "start": pl.Int64})
+    return Frames(**joined, counts=counts), table
 
 
 def create_buyers(swaps: pl.DataFrame, creates: pl.DataFrame) -> dict[str, set[str]]:
