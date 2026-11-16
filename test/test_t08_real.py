@@ -366,3 +366,4 @@ def test_the_history_orders_rows_at_one_place_whatever_their_order() -> None:
     for order in (rows, rows[::-1]):
         found = t08_real.history(trades(order), entry, swaps())
         assert found.select("token", "side").rows() == [("W", "sell"), ("X", "buy"), ("X", "sell")]
+

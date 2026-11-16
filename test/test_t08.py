@@ -179,3 +179,56 @@ def test_a_buy_and_a_sell_at_one_place_are_read_buy_first_whatever_their_order()
         found = t08.histories(t08.Inputs(None, None, pl.DataFrame(order, schema=schema, orient="row"), {}))  # type: ignore[arg-type]
         assert found == {("s", "L", "h"): [("A", 4, 1, 0, "buy", 1.0), ("A", 5, 1, 0, "buy", 100.0),
                                           ("A", 5, 1, 0, "sell", 50.0), ("B", 5, 1, 0, "buy", 10.0)]}
+
+
+def test_a_null_coordinate_is_its_own_bin_after_the_others() -> None:
+    edges = {n: [1.0, 2.0, 3.0, 4.0] for n in t08.BASE}
+    assert t08.bins({"multiple": None, "held": 2.5, "share": 0.0, "age": 9.0}, edges) == (5, 2, 0, 4)
+
+
+def test_the_stratum_holds_both_its_ends_and_two_launches_are_enough() -> None:
+    rows = [{"chain": "s", "launch_id": f"L{k}", "past": 3, "capped": False, "ends_in_window": False, "y_h": k}
+            for k in (0, 1)]
+    s, kept = t08.statistic(rows, [(0.05, 0.5), (0.95, 0.5)], (False,))
+    assert len(kept) == 2 and s is not None
+
+
+def test_the_history_is_read_in_place_order_by_time_then_height_then_index() -> None:
+    schema = {"chain": pl.String, "launch_id": pl.String, "holder_id": pl.String, "token": pl.String, "time": pl.Int64,
+              "height": pl.Int64, "index": pl.Int64, "side": pl.String, "token_amount": pl.Float64}
+    rows = [("s", "L", "h", "A", 5, 1, 0, "buy", 1.0), ("s", "L", "h", "A", 4, 9, 0, "buy", 1.0),
+            ("s", "L", "h", "A", 4, 2, 5, "buy", 1.0), ("s", "L", "h", "B", 4, 2, 1, "buy", 1.0)]
+    found = t08.histories(t08.Inputs(None, None, pl.DataFrame(rows, schema=schema, orient="row"), {}))  # type: ignore[arg-type]
+    assert [r[1:4] for r in found[("s", "L", "h")]] == [(4, 2, 1), (4, 2, 5), (4, 9, 0), (5, 1, 0)]
+
+
+def test_an_entrys_curve_leaves_out_its_own_token_and_keeps_its_latest_place() -> None:
+    schema = {"chain": pl.String, "launch_id": pl.String, "holder_id": pl.String, "token": pl.String, "time": pl.Int64,
+              "height": pl.Int64, "index": pl.Int64, "side": pl.String, "token_amount": pl.Float64}
+    rows = [("s", "L", "h", "L", 1, 1, 0, "buy", 1.0), ("s", "L", "h", "A", 3, 1, 0, "buy", 1.0)]
+    inputs = t08.Inputs(None, None, pl.DataFrame(rows, schema=schema, orient="row"), {})  # type: ignore[arg-type]
+    curves, counts, latest = t08.entry_curves(inputs, {("s", "L", "h"): False}, {("s", "L", "h"): (10, 1, 0)})
+    assert counts == {("s", "L", "h"): 1} and latest == {("s", "L", "h"): (3, 1, 0)}
+
+
+def test_the_answer_keeps_its_types_with_no_cells_and_falls_back_to_climatology() -> None:
+    from neonrain.tokenharness import scoring
+    clim = scoring.Climatology(0.1, 0.2, [0.5, 0.5], [0.5, 0.5], [0.5, 0.5], [0.5, 0.5], 0.3)
+    cells = pl.DataFrame(schema={"chain": pl.String, "launch_id": pl.String, "t": pl.Int64})
+    holders = pl.DataFrame(schema={"chain": pl.String, "launch_id": pl.String, "t": pl.Int64, "holder_id": pl.String})
+    empty = t08.answer(scoring.Frames(cells, holders), clim, {})
+    vector = pl.List(pl.Float64)
+    assert [empty.cells.schema[n] for n in ("top_dist", "bot_dist", "sell_top", "sell_bot")] == [vector] * 4
+    assert empty.holders.schema["p_sell"] == pl.Float64
+    one = pl.DataFrame([("s", "L", 1, "h"), ("s", "L", 1, "g")], schema=holders.schema, orient="row")
+    found = t08.answer(scoring.Frames(one.select("chain", "launch_id", "t").unique(), one), clim, {("s", "L", 1, "g"): 0.9})
+    assert found.holders["p_sell"].to_list() == [0.9, 0.3]
+
+
+def test_the_own_note_counts_launches_and_episodes_by_chain_and_says_thin_folds_below_four() -> None:
+    from neonrain.tokenharness import split
+    from scripts.checks.t08_lines import own_note
+    rows = pl.DataFrame({"chain": ["a", "b", "b"], "launch_id": ["L", "L", "L"], "age": [10.0, 10.0, 5000.0],
+                         "holder_id": ["h", "h", "g"]})
+    assert own_note(rows, 3600, split.FEW_FOLDS) == "launches=2; episodes=3; holders=3; wallets=2"
+    assert own_note(rows, 3600, split.FEW_FOLDS - 1).endswith("; thin_folds=3")
