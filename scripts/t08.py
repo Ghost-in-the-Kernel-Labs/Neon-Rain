@@ -1,4 +1,4 @@
-"""T-08's CLI (TODO 10.4 (b)); the logic is in scripts/checks/t08*.py. Synthetic rehearsals only, for now.
+"""T-08's CLI (TODO 10.4 (b)); the logic is in scripts/checks/t08*.py.
 
     PYTHONPATH=. .venv/bin/python scripts/t08.py synthetic --seed N --pi P --trials PATH [--day YYYY-MM-DD]
     PYTHONPATH=. .venv/bin/python scripts/t08.py probe --trials PATH --out JSON [--day YYYY-MM-DD] [--workers N]
@@ -8,6 +8,15 @@ to PATH and prints the seed's numbers. `probe` runs seeds 3 to 12 for π 0.5 and
 writes every seed's lines to PATH, and the rule's result (P1, P2, A1, A2, G, undefined seeds, item 6's counts) to
 JSON. PATH is a scratch trials file: one under the repository's harness/ is refused (R-052 (C) 8). The day is the
 lines' date, today by default.
+
+    PYTHONPATH=. .venv/bin/python scripts/t08.py real --windows DIR --histories DIR --quote FILE [--labels FILE]
+        [--manifest NAME=FILE ...] [--run --trials PATH [--day YYYY-MM-DD]]
+
+`real` assembles the real inputs (`scripts/checks/t08_real.py`: the universe's windows, the holders' histories, the
+SOL/USD series, the labelling pass's `launches_labelled.parquet`), checks them, and prints the counts and what it
+refuses on as JSON. It runs T-08 only with both `--run` and `--trials` (the real file is written once, R-052 (C) 8);
+`--run` alone is a usage error. `--manifest` names each data file whose SHA-256 goes into the run's data manifest.
+Exit 1 when the assembly refuses.
 """
 import argparse
 import json
@@ -18,7 +27,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from neonrain.tokenharness import split  # noqa: E402
-from scripts.checks import t08_probe  # noqa: E402
+from scripts.checks import t08_probe, t08_real  # noqa: E402
 
 
 def main(argv: list[str]) -> int:
@@ -30,10 +39,18 @@ def main(argv: list[str]) -> int:
     every = commands.add_parser("probe")
     every.add_argument("--out", type=Path, required=True)
     every.add_argument("--workers", type=int, default=4)
-    for sub in (one, every):
-        sub.add_argument("--trials", type=Path, required=True)
+    real = commands.add_parser("real")
+    for name in ("--windows", "--histories", "--quote"):
+        real.add_argument(name, type=Path, required=True)
+    real.add_argument("--labels", type=Path, default=None)
+    real.add_argument("--manifest", nargs="*", default=[], metavar="NAME=FILE")
+    real.add_argument("--run", action="store_true")
+    for sub in (one, every, real):
+        sub.add_argument("--trials", type=Path, required=sub is not real)
         sub.add_argument("--day", type=date.fromisoformat, default=date.today())
     args = parser.parse_args(argv)
+    if args.command == "real":
+        return real_command(args)
     trials = t08_probe.scratch(args.trials, ROOT)
     if args.command == "synthetic":
         found, manifest = t08_probe.measured(args.seed, args.pi)
@@ -44,6 +61,23 @@ def main(argv: list[str]) -> int:
     print(json.dumps({k: result[k] for k in ("checks", "passes", "guard_dropped", "undefined_seeds",
                                                "returns_to_ruling_tier", "counts", "power")}))
     return 0 if result["passes"] and not result["returns_to_ruling_tier"] else 1
+
+
+def real_command(args: argparse.Namespace) -> int:
+    """`real`: assemble, check, print the counts; T-08 runs only with --run and --trials."""
+    if args.run and args.trials is None:
+        print("refused: --run needs --trials, the trials file T-08 writes once (R-052 (C) 8)", file=sys.stderr)
+        return 2
+    manifest = {name: t08_real.sha256(Path(path)) for name, path in (m.split("=", 1) for m in args.manifest)}
+    report, inputs = t08_real.assemble(args.windows, args.histories, args.quote, args.labels, manifest)
+    print(json.dumps(report, sort_keys=True))
+    if inputs is None:
+        return 1
+    if not args.run:
+        print("not run: T-08 runs once, with --run and --trials (R-052 (C) 8)", file=sys.stderr)
+        return 0
+    print(json.dumps({"trials_so_far": t08_real.run_once(inputs, args.trials, args.day)}))
+    return 0
 
 
 if __name__ == "__main__":
