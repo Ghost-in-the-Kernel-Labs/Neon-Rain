@@ -1595,13 +1595,39 @@ it is `in force`.
   own key keeps the rule structural and stamp-safe, and an unpaired mint is more likely a withheld trade than a grant,
   so it is counted and ruled on rather than labelled. The floors are counted where the criterion reads (scored rows),
   so the launch counts so far only bound them from above.
+- **Amended, 2026-11-16 (the ruling tier, the same day; recorded before step (iii)'s labelling pass; the text above
+  stands as written):**
+  1. **The migration's transaction: the builder's reading stands.** "Outside the pool venue's `start` second" is (1)
+     for the 8 stored batches. Exact there by the builder's count: 6,392 mints, 6,382 paired, 10 exempted = 5
+     migrations x 2 (launchpad, reserve). No refetch, no rewrite. The count is recorded with the pass. Any new or
+     rewritten batch repeats it before its pass; an exempted mint that is not one of a migration's two returns to the
+     ruling tier.
+  2. **Avalanche's create buyers, read by block.** Not exactly findable from the batches: `creates` holds only the
+     create's block and `transaction_index`; swaps and transfers hold block and logIndex; no hash or log range ties
+     a log to a transaction. `create_buyers` as written is wrong there (logIndex // 1000 is almost always 0: every
+     swapper of the create's block when the create is transaction 0, nobody otherwise). **Reading:** the create's
+     buyers are the holders of the launch's curve buys at the create's height. The token does not exist before its
+     create, so this is the create transaction's buyers plus any later-transaction buyer of the same block: a
+     superset, exact when that block has no such buy. **Form:** a chain-specific pure function beside
+     `create_buyers` in `scripts/checks/labelpass.py`; `label` chooses by chain. This amends (2): `rugs` and `ends`
+     unchanged; Solana's path and tests unchanged. **Before step (iii):** built, tested on hand-built fixtures and
+     mutated first; (iii) runs once and `rugs` reads this set. **Reported** in NR-F-21's amendment: the launches
+     with any create-block buy, and those with more than one create-block buyer (the only ones where the superset
+     can differ). Rugs counts on Avalanche are stated "insider set by create block". The exact reading waits for a
+     batch rebuild carrying the create transaction's log range; not ordered now.
+  Why: the batches carry the place of a log but not its transaction, so the only structural reading left is the
+  block; the token cannot be bought before its create, so the block reading misses no create buyer and can only add
+  a same-block buyer, which the second count bounds.
 - **Held by:** `neonrain/chain/labels.py` (`unpaired_mints`) and `test/test_chain_labels.py`;
   `scripts/checks/labelpass.py` (`read_batches`), `scripts/chain/label.py` (`--chain avalanche`),
   `test/test_label_avalanche.py`; TODO.md 10.8 step 7. As built (J-129): the frames carry no transaction hash, so
   "outside the migration's transaction" is read as outside the second of the launch's pool venue (`arena`'s
-  migration block second); on the 8 stored batches the catch is 0.
+  migration block second); on the 8 stored batches the catch is 0. The amendment's item 2:
+  `scripts/checks/labelpass.py` (`create_block_buyers`, `buyers_by_chain`, `create_block_counts`, the
+  `create_block` key of `month_counts.json`) and `test/test_create_block.py`; on the 8 stored batches (617 launches)
+  90 have a create-block buy and 0 more than one create-block buyer (J-130).
 - **Source:** Claude Fable (the ruling tier), 2026-11-16, under Ghost's delegation (R-052's); Ghost may overrule any
-  of these rulings (J-129).
+  of these rulings (J-129). The amendment: the ruling tier, 2026-11-16, under the same delegation (J-130).
 - **Status:** in force
 - **See also:** R-049, R-051, R-056, R-057, NR-F-21
 - **subject:** data
