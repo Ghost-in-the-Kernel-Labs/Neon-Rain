@@ -257,7 +257,9 @@ def assemble(windows_dir: Path, histories_dir: Path, quote_path: Path, labels_pa
     return report, inputs
 
 
-# Decision: R-051, R-053: the real run takes the token harness's documented defaults (TKH-08's H, TKH-13's spans)
+# R-051, R-053: the real run takes the token harness's documented defaults (TKH-08's H, TKH-13's spans); the
+# settings named in Precision 11 and pinned by test_t08_real (TargetConfig() and these; E = H, no embargo key)
+# Decision: R-057 (3)
 REAL_SPANS = {"design": split.DESIGN, "min_train": split.MIN_TRAIN, "step": split.STEP}
 
 

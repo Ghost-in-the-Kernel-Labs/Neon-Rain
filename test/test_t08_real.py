@@ -233,3 +233,18 @@ def test_run_exits_2_on_a_missing_or_extra_manifest_key(monkeypatch: pytest.Monk
     assert module.main(["real", *whole, "--manifest", f"address_labels={tmp_path / 'x'}"]) == 2
     assert ran == []
     assert module.main(["real", *whole]) == 0 and ran == [1]
+
+
+def test_the_real_run_takes_the_token_harness_defaults_as_r057_3_names_them() -> None:
+    # R-057 (3): the literal values of the real run's settings, cited at REAL_SPANS and named in Precision 11
+    from neonrain.tokenharness import scoring, split
+    from neonrain.tokenharness import targets as tg
+    c = tg.TargetConfig()
+    assert (c.H, c.epsilon, c.w, c.M, c.q_min, c.grid_early, c.grid_step, c.m_h, c.delta) == (
+        86_400, 0.05, 0.01, 100.0, 20.0, (60, 300, 900, 1_800), 3_600, 1e-5, 0.01)
+    assert t08_real.REAL_SPANS == {"design": 2_592_000, "min_train": 2_592_000, "step": 1_209_600}  # no embargo: E = H
+    assert (split.GROUPS, scoring.MIN_LAUNCHES, split.LOOKBACK) == (5, 10, 15_811_200)
+    source = (ROOT / "scripts" / "checks" / "t08_real.py").read_text()
+    assert "# Decision: R-057 (3)" in source.split("REAL_SPANS = ")[0].splitlines()[-1]
+    precision = (ROOT / "docs" / "TOKENHARNESS.md").read_text().split("\n11. **T-08's statistic")[1].split("\n12. ")[0]
+    assert "**The real run's settings (R-057 (3)" in precision

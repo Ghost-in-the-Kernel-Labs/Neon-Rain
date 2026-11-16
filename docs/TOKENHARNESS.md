@@ -563,6 +563,10 @@ Each settles a reading the text above left open; each binds the code and the mir
     config hash). The quintile edges of the multiple, the time held, the share and the age are those of the
     design-slice holder cells of the same kind (of scored wallet-entries, under (iv)); a coordinate with fewer than
     100 such cells has no edges (one bin).
+    **The real run's settings (R-057 (3), 2026-11-16, before any run; no golden moves)** are the token harness's
+    defaults, `TargetConfig()` and `REAL_SPANS`: *H* 86,400 s, ε 0.05, `w` 0.01, `M` 100, `q_min` 20 USD, the grid
+    60, 300, 900 and 1,800 s then every 3,600 s, `m_h` 1e-5, δ 0.01, *D* and `min_train` 2,592,000 s each, step
+    1,209,600 s, *E* = *H*, *k* 5, `min_launches` 10 and *L* 15,811,200 s.
 12. **T-08's fourth metric, `LSD_holder_own`** (R-053, before any run; no golden moves): per (fold, group) cell,
     `LSS_holder_own`'s S minus the mean of S over 20 curve shuffles, the shuffles' seeds 0 to 19. A shuffle is (b)
     fitted and scored again on the same rows with each scored wallet-entry's Kaplan–Meier curve swapped for
