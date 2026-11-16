@@ -159,7 +159,7 @@ def positions(swaps: pl.DataFrame, transfers: pl.DataFrame, labels: pl.DataFrame
 def position_at(frame: pl.DataFrame, t: int) -> pl.DataFrame:
     """The state of every holder at the grid cell of second t: its row after its last event with time <= t (TKH-01).
     A holder with no event by t is absent. Sorted by chain, launch_id, holder_id."""
-    last = frame.filter(pl.col("time") <= t).sort([*HOLDER, *PLACE]).group_by(HOLDER, maintain_order=True).last()
+    last = frame.filter(pl.col("time") <= t).sort([*HOLDER, *PLACE]).group_by(HOLDER).last()
     return last.sort(HOLDER).select(frame.columns)
 
 

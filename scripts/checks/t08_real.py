@@ -125,7 +125,7 @@ def history(trades: pl.DataFrame, found: pl.DataFrame, swaps: pl.DataFrame) -> p
     own = trades.rename({"wallet": "holder_id", "launch_id": "token"}).rename({"entry_launch_id": "launch_id"})
     kept = (own.join(found.select("chain", "launch_id", "holder_id", "history_from"), on=["launch_id", "holder_id"])
             .filter(pl.col("time") >= pl.col("history_from")).select(list(HISTORY)).cast(HISTORY)
-            .sort("chain", "launch_id", "holder_id", "time", "height", "index"))
+            .sort("chain", "launch_id", "holder_id", "time", "height", "index", *t08.PLACE_TIES))  # J-125
     firsts = first_buys(swaps)
     for c, ln, h, _, time, height, index, *_ in kept.iter_rows():
         first = firsts[(c, ln, h)]

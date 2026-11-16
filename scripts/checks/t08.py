@@ -38,6 +38,10 @@ BASE = ("multiple", "held", "share", "age")
 INPUTS = ["unrealized_multiple", "time_held", "position_share", "launch_age"]
 LSD = "LSD_holder_own"  # S minus the mean of S over the curve shuffles, uncapped (Precision 12)
 SHUFFLE_SEEDS = tuple(range(20))  # the curve shuffles' seeds 0 to 19 (R-053 (2))
+# Decision: J-125 (the coordinator's ruling 1: polars' default sort is unstable, so one entry's rows at one place came
+# in no fixed order): at one place, by token, then side, "buy" before "sell" (a buy and a sell of one token in one
+# transaction open the position before the sell is read against it), then amount; the order is total
+PLACE_TIES = ("token", "side", "token_amount")
 Place = tuple[int, int, int]
 Curve = tuple[list[float], list[float]]
 
@@ -145,9 +149,9 @@ def costs(market: TokenMarket) -> dict[tuple[str, str, str], tuple[list[int], li
 
 
 def histories(inputs: Inputs) -> dict[tuple[str, str, str], list[tuple]]:
-    """Each entry's history rows in place order."""
+    """Each entry's history rows in place order; rows at one place by PLACE_TIES."""
     found: dict[tuple[str, str, str], list[tuple]] = {}
-    for c, ln, h, *rest in inputs.history.sort("time", "height", "index").select(
+    for c, ln, h, *rest in inputs.history.sort("time", "height", "index", *PLACE_TIES).select(
             "chain", "launch_id", "holder_id", "token", "time", "height", "index", "side",
             "token_amount").iter_rows():
         found.setdefault((c, ln, h), []).append(tuple(rest))
