@@ -155,6 +155,9 @@ chain, no trial, model or score on its frames before T-08's criterion line on So
   - [ ] (v) The scored-row count by the committed command, no model, as a further amendment (R-058 (3): the floors
     read on scored rows). Under 80 launches, or a group with no cell at 10: "undecided" recorded and step 7 closes.
     On Avalanche (R-058's third amendment, item 2): the lower and upper readings are the bounds, the middle is
-    reported and decides nothing; both under 80 "undecided", otherwise back to the ruling tier.
+    reported and decides nothing; both under 80 "undecided", otherwise back to the ruling tier. The command, built
+    (J-136), run once the labelling pass and the AVAX/USD series are whole, once per reading:
+    `scripts/t08.py real --chain avalanche --census DIR --census-index FILE --histories DIR --quote FILE --labels
+    FILE --reading lower|middle|upper` (`avaxt08.assemble`; `--run` refused on Avalanche).
 Check: the census's counts in `docs/FINDINGS.md` (launches, dead, alive, migrated, liquidity removals, missing ids),
 the frames passing `check_token_market`, and the manifest rows with the holder rule written before the first history.

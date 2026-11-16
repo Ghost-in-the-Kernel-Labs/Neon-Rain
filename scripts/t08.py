@@ -21,6 +21,15 @@ files, which also check every window file read against its hash, refused on a mi
 `launches_labelled` (`--labels`), each the file's SHA-256, and `address_labels`, computed by the assembler;
 `--manifest` adds a key by name. Under `--run` the keys must be exactly these five: a missing, repeated or extra one
 exits 2 before anything is read; a dry assembly may have none. Exit 1 when the assembly refuses.
+
+    PYTHONPATH=. .venv/bin/python scripts/t08.py real --chain avalanche --census DIR --census-index FILE
+        --histories DIR --quote FILE [--labels FILE] [--reading lower|middle|upper]
+
+On Avalanche (R-058 (3) and its third amendment) `real` is the dry assembly only (`scripts/checks/avaxt08.py`'s
+`assemble`: the census batches checked against their index, the histories against theirs, the holder rule `all`,
+the labels and the AVAX/USD series), printing the scored-row counts under one reading (lower by default); `--run`
+is refused (exit 2: no trial on Avalanche before T-08's Solana line, R-051, R-056), as is a missing `--census` or
+`--census-index`; Solana's path needs `--windows` (exit 2 without). Exit 1 when the assembly refuses.
 """
 import argparse
 import json
@@ -31,7 +40,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from neonrain.tokenharness import split  # noqa: E402
-from scripts.checks import t08_probe, t08_real  # noqa: E402
+from neonrain.chain import arena_history  # noqa: E402
+from scripts.checks import avaxt08, labelpass, launchfetch, t08_probe, t08_real  # noqa: E402
 
 
 def main(argv: list[str]) -> int:
@@ -44,10 +54,12 @@ def main(argv: list[str]) -> int:
     every.add_argument("--out", type=Path, required=True)
     every.add_argument("--workers", type=int, default=4)
     real = commands.add_parser("real")
-    for name in ("--windows", "--histories", "--quote"):
+    for name in ("--histories", "--quote"):
         real.add_argument(name, type=Path, required=True)
-    for name in ("--labels", "--universe-index", "--histories-index"):
+    for name in ("--windows", "--labels", "--universe-index", "--histories-index", "--census", "--census-index"):
         real.add_argument(name, type=Path, default=None)
+    real.add_argument("--chain", choices=["solana", "avalanche"], default="solana")
+    real.add_argument("--reading", choices=list(arena_history.READINGS), default="lower")
     real.add_argument("--manifest", nargs="*", default=[], metavar="NAME=FILE")
     real.add_argument("--run", action="store_true")
     for sub in (one, every, real):
@@ -70,6 +82,11 @@ def main(argv: list[str]) -> int:
 
 def real_command(args: argparse.Namespace) -> int:
     """`real`: assemble, check, print the counts; T-08 runs only with --run and --trials."""
+    if args.chain == "avalanche":
+        return avalanche_command(args)
+    if args.windows is None:
+        print("refused: Solana's real assembly needs --windows", file=sys.stderr)
+        return 2
     if args.run and args.trials is None:
         print("refused: --run needs --trials, the trials file T-08 writes once (R-052 (C) 8)", file=sys.stderr)
         return 2
@@ -96,6 +113,25 @@ def real_command(args: argparse.Namespace) -> int:
         return 0
     print(json.dumps({"trials_so_far": t08_real.run_once(inputs, args.trials, args.day)}))
     return 0
+
+
+def avalanche_command(args: argparse.Namespace) -> int:
+    """`real --chain avalanche`: the dry assembly's counts only (the module docstring)."""
+    if args.run:
+        print("refused: no T-08 trial on Avalanche before T-08's Solana line (R-051, R-056; R-058 (5))",
+              file=sys.stderr)
+        return 2
+    if args.census is None or args.census_index is None:
+        print("refused: Avalanche's real assembly needs --census and --census-index", file=sys.stderr)
+        return 2
+    try:
+        report = avaxt08.assemble(args.census, args.census_index, args.histories, args.quote, args.labels,
+                                  args.reading)
+    except (t08_real.NotReady, launchfetch.FetchError, labelpass.CatchError) as refused:
+        print(f"refused: {refused}", file=sys.stderr)
+        return 1
+    print(json.dumps(report, sort_keys=True))
+    return 1 if report["refused"] else 0
 
 
 if __name__ == "__main__":
