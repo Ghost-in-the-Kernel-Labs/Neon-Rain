@@ -114,7 +114,24 @@ chain, no trial, model or score on its frames before T-08's criterion line on So
 - [ ] 7. Labelling, R2 objects, `data/MANIFEST.md` rows; NR-F-18's cost replaced by the measured counts.
   Done 2026-11-16: the R2 objects (census index `16df54be…`, histories index `911bfe4b…`), both manifest rows, NR-F-18's
   cost measured, the descriptive counts and R-051's floors counted on launches (NR-F-21: no trial, undecided, not a
-  null). Open: the labelling (dead, alive, end kinds) waits on the AVAX/USD series and on a ruling: `label.py` reads
-  Solana's windows only, and R-057 (1)'s mint rule would label every buyer of this launchpad's curve `contract`.
+  null). The labelling (dead, alive, end kinds) waits on the AVAX/USD series; the ruling it waited on is R-058.
+  R-058 (5)'s order, all of it filler: nothing outranks T-08's Solana line (R-057's steps 6 to 9 first), and no
+  Avalanche work delays them or shares a session's gate with them:
+  - [ ] (i) Finish the AVAX/USD series (step 4; running).
+  - [x] (ii) R-058 (1)'s mint rule (`labels.unpaired_mints`, mutated and tested), the batch reader beside `read_windows`
+    (`labelpass.read_batches`: each file against the census index's hash; any catch refused with its counts), the
+    `--chain avalanche` argument of `scripts/chain/label.py` (exit 3, nothing written, on a catch or a launch with no
+    USD price) and month counts by creation month; offline, on hand-built fixtures (J-129). The catch on the 8 stored
+    batches: 0. Open for the ruling tier: the frames carry no transaction hash, so "outside the migration's
+    transaction" is read as outside its block second; and `labelpass.create_buyers` reads a swap's `index // 1000` as
+    its transaction (Solana's), which Avalanche's log indexes are not, so Avalanche's create buyers (R-049 (c)'s
+    insider set) are not those of its create transaction.
+  - [ ] (iii) The labelling pass once, when the series covers every launch's created to observed_until (0
+    `no_usd_price`, else it returns to the ruling tier); dead and alive counts as a dated amendment to NR-F-21;
+    the manifest rows.
+  - [ ] (iv) The decoder (R-058 (4)): history rows to the wallet's trades, pure, offline, in `neonrain/chain`, fixtures
+    and mutation; no refetch; a stored row lacking what a trade needs returns to the ruling tier. Ghost may rule it out.
+  - [ ] (v) The scored-row count by the committed command, no model, as a further amendment (R-058 (3): the floors
+    read on scored rows). Under 80 launches, or a group with no cell at 10: "undecided" recorded and step 7 closes.
 Check: the census's counts in `docs/FINDINGS.md` (launches, dead, alive, migrated, liquidity removals, missing ids),
 the frames passing `check_token_market`, and the manifest rows with the holder rule written before the first history.

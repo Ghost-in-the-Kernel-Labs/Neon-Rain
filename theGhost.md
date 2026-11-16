@@ -1559,3 +1559,49 @@ it is `in force`.
 - **Status:** in force
 - **See also:** R-049, R-052, R-053, TKH-03, TKH-04, NR-F-20
 - **subject:** method
+
+### R-058: Avalanche's labels: the launchpad's mint rule, the batch reader, the floors read on scored rows, the decoder, the order
+- **Decision:** The ruling tier's answers for labelling Avalanche's census (TODO 10.8 step 7, which R-057 (1)'s mint
+  rule had blocked: on this launchpad it would label every curve buyer `contract`). **(1) The mint rule on
+  Avalanche.** R-057 (1) is pump.fun's and stays as written. On the launchpad `0x8315f1eb…`, a mint to a buyer is a
+  curve buy's token leg, never a grant of supply. There a mint's recipient is `contract` only when no curve swap
+  shares the mint's key (chain, launch, height, index) and the mint is outside the migration's transaction.
+  Structural, read from the mint's own transaction; no behaviour over time, no address named. Expected catch 0
+  (NR-F-21 lists no `mint_without_event`). Any catch is not labelled: it returns to the ruling tier with counts
+  before the pass runs (an unpaired mint may be a withheld trade: `trade_event_unmatched`, `non_positive_quote`,
+  `receipt_missing`). Otherwise Avalanche's labels are `arena.frames`' own (the fixed `LABELS` and contracts).
+  **(2) What the pass reads:** the 8 census batches (index `16df54be…`), each file checked against its hash, and the
+  AVAX/USD series. `labelpass.label`, `ends` and `rugs` unchanged; `rugged` follows R-056 (3). The builder adds a
+  batch reader beside `read_windows` applying (1)'s function (not `mint_labels`); a new pure function in
+  `neonrain/chain/labels.py`, mutated and tested; a chain argument on the command line; month counts by creation
+  month. Built now, offline, on hand-built fixtures. Run once, when the series covers every launch's `created` to
+  `observed_until`; no partial run. `price_state` must show 0 `no_usd_price`, else it returns to the ruling tier.
+  **(3) R-051's floors are read on scored rows:** the 80 launches are the launches of the scored rows (uncapped for
+  T-08's criterion); `min_launches` per cell on the launches of its scored rows (as R-051 counted, `t08_real`'s
+  counts, `t07_probe`'s `Seed.launches`). NR-F-21's 617 / 11 folds / 34 of 55 are upper bounds only. Avalanche stays
+  "undecided, not a null", not run. **(4) The decoder is built, last.** Not a trial (R-056 (1)). Pure, offline, in
+  `neonrain/chain`, fixtures and mutation: history rows to the wallet's trades in the shape T-08's past positions take
+  from Solana's histories. No refetch. If the stored rows lack what a trade needs, it returns to the ruling tier; no
+  new route. **(5) Order.** Nothing outranks T-08's Solana line: R-057's steps 6 to 9 first; no Avalanche work may
+  delay or share a session's gate with them. Then as filler: (i) finish AVAX/USD (running); (ii) the label function
+  and batch reader; (iii) the labelling pass once, dead and alive counts as a dated amendment to NR-F-21, manifest
+  rows; (iv) the decoder; (v) the scored-row count by the committed command, no model, as a further amendment. Under
+  80, or a group with no cell at 10: "undecided" recorded, 10.8 step 7 closes; the remedy (the 2025 boom, R-056
+  (2)(B)) stays tied to Solana's reading and to Ghost. **For Ghost** (none blocks): at Solana's share about 74 scored
+  launches are expected, so the decoder most likely buys a recorded "undecided" plus a chain-neutral proof; he may
+  rule the decoder out.
+- **Why:** On pump.fun a mint outside the curve is a grant of supply known at creation (R-057 (1)); on this launchpad
+  every curve buy is a mint, so the same rule would make every buyer a `contract`. Reading the pairing from the mint's
+  own key keeps the rule structural and stamp-safe, and an unpaired mint is more likely a withheld trade than a grant,
+  so it is counted and ruled on rather than labelled. The floors are counted where the criterion reads (scored rows),
+  so the launch counts so far only bound them from above.
+- **Held by:** `neonrain/chain/labels.py` (`unpaired_mints`) and `test/test_chain_labels.py`;
+  `scripts/checks/labelpass.py` (`read_batches`), `scripts/chain/label.py` (`--chain avalanche`),
+  `test/test_label_avalanche.py`; TODO.md 10.8 step 7. As built (J-129): the frames carry no transaction hash, so
+  "outside the migration's transaction" is read as outside the second of the launch's pool venue (`arena`'s
+  migration block second); on the 8 stored batches the catch is 0.
+- **Source:** Claude Fable (the ruling tier), 2026-11-16, under Ghost's delegation (R-052's); Ghost may overrule any
+  of these rulings (J-129).
+- **Status:** in force
+- **See also:** R-049, R-051, R-056, R-057, NR-F-21
+- **subject:** data
