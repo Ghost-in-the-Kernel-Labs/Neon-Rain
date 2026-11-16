@@ -35,7 +35,7 @@ at the plan.
 | The goldens: the freeze, a harness change (`harness/goldens/`, `harness/token_goldens/`; `baseline_*.json` held by hash, 3.3) | `neonrain/harness/goldens.py`, `scripts/goldens.py` | HAR-14, TKH-28, R-002 | `test/test_golden_files.py`, `test/test_tkh_goldens.py` |
 | A measurement through the frozen harness (a probe of the harness, not a trial, HAR-09) | `scripts/probe/survivorship.py` (the model; run with `PYTHONPATH=.`), `test/test_survivorship_probe.py` | NR-F-09, HAR-09 | its own test |
 | A baseline (a signal: momentum.py; a model's `runner.Fit`: tree.py; a score is P(up), median 0.5; the run: scripts/baseline_run.py) | `neonrain/baselines/momentum.py`, `neonrain/baselines/runner.py` | R-007 | `harness/goldens/` |
-| Phase 10: the chain data, T-08, T-07, a token feature (`neonrain/actors/`) | `docs/ROADMAP.md` §6, `scripts/checks/labelpass.py`, `scripts/checks/historyfetch.py`, `scripts/t08.py`, `scripts/t07.py` | R-045, R-047, R-052 to R-054 | `test/test_<name>.py`, `test/test_t0*.py`, `test/test_actors_*.py` |
+| Phase 10: the chain data (Avalanche: `scripts/*/avax*.py`), T-08, T-07, a token feature (`neonrain/actors/`) | `docs/ROADMAP.md` §6, `scripts/checks/labelpass.py`, `scripts/checks/historyfetch.py`, `scripts/t08.py`, `scripts/t07.py` | R-045, R-047, R-052 to R-054 | `test/test_<name>.py`, `test/test_t0*.py`, `test/test_actors_*.py` |
 | The network | `neonrain/models/` (phase 15) | R-009 | `docs/RESULTS.md` |
 | Reporting a number (a baseline's golden and table: `scripts/baseline_goldens.py`) | `docs/RESULTS.md`, `harness/trials.tsv`, `scripts/baseline_goldens.py` | P-07, R-014, HAR-13 | `test/test_results.py`, `test/test_baseline_results.py` |
 | A bias, a leak, a failed hypothesis | `docs/FINDINGS.md` | P-03 | |
@@ -58,7 +58,7 @@ file, grepped for failures (`FAILED`, `Error`, `refused`, `unexplained`); read i
 
 ## When X happens, read Y
 
-Each line is the situation, then the file to read then and not before.
+Each line: the situation, then the file to read then and not before.
 
 - You are a worker below the strong tier, still red after one attempt at a change:
   `docs/rules/escalation.md` (R-022).
