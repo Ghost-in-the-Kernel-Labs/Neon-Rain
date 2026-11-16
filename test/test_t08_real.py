@@ -356,3 +356,13 @@ def test_run_once_names_every_manifest_problem(tmp_path: Path) -> None:
 def test_the_markets_launches_are_sorted_whatever_the_labels_order() -> None:
     built = t08_real.market(frames(), labelled(("ok", "ok")).reverse(), quote(last=UNTIL + 86_400))
     assert built.launches["launch_id"].to_list() == ["L1", "L2"]
+
+
+# Decision: J-125, the coordinator's ruling 1: one entry's rows at one place come out token, side, amount first
+def test_the_history_orders_rows_at_one_place_whatever_their_order() -> None:
+    entry, _ = t08_real.entries(wallets([wallet(0, SAMPLED[0], "L1", CREATED + 10)]), swaps())
+    rows = [(SAMPLED[0], "L1", "X", CREATED + 9, 49, 0, "sell"), (SAMPLED[0], "L1", "X", CREATED + 9, 49, 0, "buy"),
+            (SAMPLED[0], "L1", "W", CREATED + 9, 49, 0, "sell")]
+    for order in (rows, rows[::-1]):
+        found = t08_real.history(trades(order), entry, swaps())
+        assert found.select("token", "side").rows() == [("W", "sell"), ("X", "buy"), ("X", "sell")]

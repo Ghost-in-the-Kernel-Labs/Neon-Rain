@@ -166,3 +166,16 @@ def test_the_first_buy_is_by_time_then_height_then_index() -> None:
 def test_a_refused_history_row_names_the_rule() -> None:
     with pytest.raises(StampRefused, match=r"\('solana', 'L1', 'h1'\) at 200: a history row at \(100, 5, 2\) .*R-052 \(C\) 2"):
         t08.check_stamp(KEY, 200, FIRST, (100, 5, 2))
+
+
+# Decision: J-125, the coordinator's ruling 1 (the unstable sort a defect): rows of one entry at one place are read in
+# a fixed order, token then side ("buy" before "sell") then amount, whatever order they came in.
+def test_a_buy_and_a_sell_at_one_place_are_read_buy_first_whatever_their_order() -> None:
+    rows = [("s", "L", "h", "A", 5, 1, 0, "sell", 50.0), ("s", "L", "h", "A", 5, 1, 0, "buy", 100.0),
+            ("s", "L", "h", "B", 5, 1, 0, "buy", 10.0), ("s", "L", "h", "A", 4, 1, 0, "buy", 1.0)]
+    schema = {"chain": pl.String, "launch_id": pl.String, "holder_id": pl.String, "token": pl.String, "time": pl.Int64,
+              "height": pl.Int64, "index": pl.Int64, "side": pl.String, "token_amount": pl.Float64}
+    for order in (rows, rows[::-1], [rows[1], rows[3], rows[0], rows[2]]):
+        found = t08.histories(t08.Inputs(None, None, pl.DataFrame(order, schema=schema, orient="row"), {}))  # type: ignore[arg-type]
+        assert found == {("s", "L", "h"): [("A", 4, 1, 0, "buy", 1.0), ("A", 5, 1, 0, "buy", 100.0),
+                                          ("A", 5, 1, 0, "sell", 50.0), ("B", 5, 1, 0, "buy", 10.0)]}
