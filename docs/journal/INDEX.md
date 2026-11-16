@@ -136,3 +136,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-130 | R-058 amended (the migration's reading stands; Avalanche's create buyers by block); `create_block_buyers` built, mutated, counted on the stored batches | decision | `J-121-130.md:93` |
 | J-131 | The labelling pass's survivors killed before its real run: `labelpass`, `ends` and `rugs` scoped, 1,727 of 1,735 killed, 8 explained | measurement | `J-131-140.md:3` |
 | J-132 | rugs refuses a launch whose print times step back in place order: a guard in place of the ruling tier's question | decision | `J-131-140.md:13` |
+| J-133 | R-058 (4)'s decoder not built: Avalanche's stored history rows carry no logs, so a trade's venue event and its quote are missing | deferred | `J-131-140.md:23` |
