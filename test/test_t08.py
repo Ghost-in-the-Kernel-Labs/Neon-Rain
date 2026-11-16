@@ -129,3 +129,40 @@ def test_a_rehearsal_never_writes_under_harness(tmp_path: Path) -> None:
         with pytest.raises(ValueError, match="scratch trials path"):
             scratch(path, tmp_path)
     assert scratch(tmp_path / "scratch.tsv", tmp_path) == (tmp_path / "scratch.tsv").resolve()
+
+
+# The sweep's edges (R-057 (5)): each test below holds one line of scripts/checks/t08.py at its boundary.
+def test_every_buy_while_open_adds_to_the_balance() -> None:
+    # 200 bought: 1.5 is under δ of it (2), so no event; were the second buy dropped it would be (1 of 100)
+    found = t08.past_positions([trade("A", 0, "buy", 100.0), trade("A", 1, "buy", 100.0),
+                                trade("A", 2, "sell", 1.5)], 50)
+    assert found == [("A", 50.0, False)]
+    # 150 bought: 1.0 is under 1.5
+    found = t08.past_positions([trade("A", 0, "buy", 100.0), trade("A", 1, "buy", 50.0),
+                                trade("A", 2, "sell", 1.0)], 50)
+    assert found == [("A", 50.0, False)]
+
+
+def test_a_small_sell_lowers_the_balance_by_its_amount() -> None:
+    # 100, sell 0.5 (no event, 99.5 left), sell 0.9 (under 0.995): still open
+    found = t08.past_positions([trade("A", 0, "buy", 100.0), trade("A", 1, "sell", 0.5),
+                                trade("A", 2, "sell", 0.9)], 50)
+    assert found == [("A", 50.0, False)]
+
+
+def test_the_kaplan_meier_curve_reads_the_values_in_order_whatever_the_tokens() -> None:
+    assert t08.km([("a", 5.0, True), ("b", 1.0, True)]) == ([1.0, 5.0], [0.5, 0.0])
+
+
+def test_the_first_buy_is_by_time_then_height_then_index() -> None:
+    rows = [("s", "L", 3, 9, 2, "A", "buy", 1.0, 1.0, "v"), ("s", "L", 3, 8, 7, "A", "buy", 1.0, 1.0, "v"),
+            ("s", "L", 3, 8, 7, "B", "buy", 1.0, 1.0, "v"), ("s", "L", 3, 8, 1, "B", "buy", 1.0, 1.0, "v"),
+            ("s", "L", 5, 1, 0, "C", "buy", 1.0, 1.0, "v"), ("s", "L", 3, 9, 0, "C", "buy", 1.0, 1.0, "v")]
+    from neonrain.tokenharness.market import SWAPS
+    found = t08.first_buys(pl.DataFrame(rows, schema=SWAPS, orient="row"))
+    assert found == {("s", "L", "A"): (3, 8, 7), ("s", "L", "B"): (3, 8, 1), ("s", "L", "C"): (3, 9, 0)}
+
+
+def test_a_refused_history_row_names_the_rule() -> None:
+    with pytest.raises(StampRefused, match=r"\('solana', 'L1', 'h1'\) at 200: a history row at \(100, 5, 2\) .*R-052 \(C\) 2"):
+        t08.check_stamp(KEY, 200, FIRST, (100, 5, 2))

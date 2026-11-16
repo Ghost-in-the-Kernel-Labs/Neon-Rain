@@ -241,3 +241,118 @@ def test_an_oversold_sell_books_every_proceed() -> None:
     r = last(run([swap(1, 1, 0, "G", "buy", 10, 1), swap(2, 1, 0, "G", "sell", 10 + 1e-8, 3)], mint), "G")
     assert r["oversold"] == 0
     assert r["proceeds_unknown_basis"] == pytest.approx(3 * 1e-8 / (10 + 1e-8), rel=1e-6)
+
+
+# The sweep's edges (R-057 (5)): each test below holds one line of the rules above at its boundary.
+def test_two_incoming_transfers_add_up_in_the_unknown_pool() -> None:
+    # 10 then 20 from the labelled pool: unknown 30
+    assert last(run([], [move(1, 1, 0, "POOL", "A", 10), move(2, 1, 0, "POOL", "A", 20)]), "A")["unknown_qty"] == 30
+
+
+def test_oversold_amounts_add_up() -> None:
+    # nothing minted, so the tolerance is 0: removing 5 then 3 from nothing oversells 8
+    a = last(run([], [move(1, 1, 0, "A", "POOL", 5), move(2, 1, 0, "A", "POOL", 3)]), "A")
+    assert a["oversold"] == 8
+
+
+# One mint of 1e9 before: the tolerance is 1e-9 x 1e9 = 1.0 exactly. A holds 10 and sends 11: the excess 1.0 is not
+# above the tolerance, so it is rounding, not oversold.
+def test_an_excess_exactly_at_the_tolerance_is_not_oversold() -> None:
+    a = last(run([swap(2, 1, 0, "A", "buy", 10, 1)], [move(1, 1, 0, None, "M", 1e9), move(3, 1, 0, "A", "POOL", 11)]),
+             "A")
+    assert a["oversold"] == 0
+
+
+def test_with_nothing_minted_any_excess_is_oversold() -> None:
+    a = last(run([swap(1, 1, 0, "A", "buy", 10, 1)], [move(2, 1, 0, "A", "POOL", 10.0000000005)]), "A")
+    assert a["oversold"] == pytest.approx(5e-10, rel=1e-3)
+
+
+def test_the_tolerance_counts_every_earlier_mint() -> None:
+    # two mints of 1e9: tolerance 2.0, so an excess of 1.5 is rounding
+    moves = [move(1, 1, 0, None, "M", 1e9), move(2, 1, 0, None, "M", 1e9), move(4, 1, 0, "A", "POOL", 11.5)]
+    assert last(run([swap(3, 1, 0, "A", "buy", 10, 1)], moves), "A")["oversold"] == 0
+
+
+def test_the_tolerance_is_the_mints_alone() -> None:
+    # one mint of 1e9: tolerance exactly 1.0, so an excess of 1.0000000005 is oversold
+    a = last(run([swap(2, 1, 0, "A", "buy", 10, 1)], [move(1, 1, 0, None, "M", 1e9),
+                                                       move(3, 1, 0, "A", "POOL", 11.0000000005)]), "A")
+    assert a["oversold"] > 1
+
+
+# A buys 1 for 2 (known 1, cost 2) and is sent 1 (unknown 1); sends 1 of 2: half from each pool, known 0.5, cost 1.
+def test_a_removal_with_exactly_one_known_token_is_still_pro_rata() -> None:
+    a = last(run([swap(1, 1, 0, "A", "buy", 1, 2)], [move(2, 1, 0, "POOL", "A", 1), move(3, 1, 0, "A", "POOL", 1)]),
+             "A")
+    assert (a["known_qty"], a["unknown_qty"], a["known_cost"]) == (0.5, 0.5, 1.0)
+
+
+# A buys 0.5 for 1 (avg 2) and sells 0.25 for 1: the 0.25 cost 0.5, realized 0.5; known 0.25, cost 0.5.
+def test_a_position_under_one_token_has_an_average_and_books_its_sells() -> None:
+    frame = run([swap(1, 1, 0, "A", "buy", 0.5, 1), swap(2, 1, 0, "A", "sell", 0.25, 1)])
+    assert of(frame, "A")["avg_cost"].to_list() == [2.0, 2.0]
+    a = last(frame, "A")
+    assert (a["realized_pnl"], a["known_cost"]) == (0.5, 0.5)
+
+
+def test_proceeds_of_unknown_basis_add_up() -> None:
+    # sent 10, sells 5 for 1 then 5 for 2: no known part, so all 3 is unknown-basis proceeds
+    a = last(run([swap(2, 1, 0, "A", "sell", 5, 1), swap(3, 1, 0, "A", "sell", 5, 2)],
+                 [move(1, 1, 0, "POOL", "A", 10)]), "A")
+    assert (a["proceeds_unknown_basis"], a["realized_pnl"]) == (3, 0)
+
+
+# A buys 10 for 1 and is sent 1; sends 5.5 of 11: 5 known, 0.5 unknown leave; unknown 0.5 stays (not floored).
+def test_an_unknown_pool_under_one_token_is_kept() -> None:
+    a = last(run([swap(1, 1, 0, "A", "buy", 10, 1)], [move(2, 1, 0, "POOL", "A", 1), move(3, 1, 0, "A", "POOL", 5.5)]),
+             "A")
+    assert a["unknown_qty"] == pytest.approx(0.5) and a["known_qty"] == pytest.approx(5)
+
+
+# A buys 0.1 for 0.3 and is sent 0.1; sells all 0.2 for 1: the known part is exactly the known pool (R-052 A,
+# defect 1), so the proceeds split and the PnL are the exact products below, not 0.2 x 0.1 / 0.2's rounding.
+def test_selling_everything_takes_exactly_the_known_pool() -> None:
+    a = last(run([swap(1, 1, 0, "A", "buy", 0.1, 0.3), swap(3, 1, 0, "A", "sell", 0.2, 1.0)],
+                 [move(2, 1, 0, "POOL", "A", 0.1)]), "A")
+    known = 1.0 * (0.1 / 0.2)
+    assert a["realized_pnl"] == known - (0.3 / 0.1) * 0.1
+    assert a["proceeds_unknown_basis"] == 1.0 - known
+
+
+def test_selling_everything_leaves_exactly_nothing() -> None:
+    # 0.3 known and 0.6 unknown: subtracting the parts would leave 1.1e-16 unknown; all of it is gone
+    a = last(run([swap(1, 1, 0, "A", "buy", 0.3, 1), swap(3, 1, 0, "A", "sell", 0.3 + 0.6, 2)],
+                 [move(2, 1, 0, "POOL", "A", 0.6)]), "A")
+    assert (a["known_qty"], a["unknown_qty"], a["known_cost"]) == (0, 0, 0)
+
+
+def test_a_known_pool_that_reaches_zero_takes_its_cost_with_it() -> None:
+    # a removal one float below the whole balance: the known part rounds to the whole known pool, whose cost is
+    # reset, not left as a 1.8e-15 residue (found by a search of the doubles)
+    k, u, c = 24.07629192987422, 4.882096233116014e-08, 15.275779787492437
+    a = last(run([swap(1, 1, 0, "A", "buy", k, c)], [move(2, 1, 0, "POOL", "A", u),
+                                                      move(3, 1, 0, "A", "POOL", math.nextafter(k + u, 0))]), "A")
+    assert (a["known_qty"], a["known_cost"], a["avg_cost"]) == (0, 0, None)
+
+
+def test_transfers_at_one_place_are_taken_in_their_given_order() -> None:
+    # a mint to A and A's transfer to B in one place: A is minted 10 then sends 4
+    frame = run([], [move(1, 1, 0, None, "A", 10), move(1, 1, 0, "A", "B", 4)])
+    assert (last(frame, "A")["unknown_qty"], last(frame, "B")["unknown_qty"]) == (6, 4)
+
+
+def test_a_self_transfer_does_not_stop_the_later_events() -> None:
+    frame = run([], [move(1, 1, 0, "A", "A", 5), move(2, 1, 0, "POOL", "A", 3)])
+    assert of(frame, "A")["unknown_qty"].to_list() == [3]
+
+
+def test_thirteen_rows_are_rows_not_columns() -> None:
+    # as many output rows as columns: the frame is still built row by row
+    frame = run([swap(i, 1, 0, f"H{i:02d}", "buy", 1, 1) for i in range(13)])
+    assert frame.height == 13 == len(COLUMNS) and frame["holder_id"].to_list() == [f"H{i:02d}" for i in range(13)]
+
+
+def test_the_unknown_share_is_defined_under_one_token() -> None:
+    frame = run([swap(1, 1, 0, "A", "buy", 0.25, 1)], [move(2, 1, 0, "POOL", "A", 0.25)])
+    assert unknown_basis_share(position_at(frame, 2)) == 0.5

@@ -278,3 +278,82 @@ def test_on_the_synthetic_market_cutting_every_later_event_changes_nothing_at_or
         mine = cells.filter((pl.col("launch_id") == launch) & (pl.col("t") <= cut))
         again = aggregates(positions(swaps, transfers, market.labels), swaps, market.labels, mine, 3600)
         assert again.to_dicts() == found.filter((pl.col("launch_id") == launch) & (pl.col("t") <= cut)).to_dicts()
+
+
+# The sweep's edges (R-057 (5)): each test below holds one line of the module at its boundary.
+def test_the_latest_place_is_by_height_then_index_at_one_second() -> None:
+    assert latest([(20, 5, 0), (20, 3, 7)]) == (20, 5, 0)  # the height decides before the index
+    assert latest([(20, 0, 5), (20, 1, 0)]) == (20, 1, 0)  # a height of 0 is a height
+    assert latest([(20, 3, 1), (20, 3, 2)]) == (20, 3, 2)  # then the index
+    assert latest([(20, 3, 0), (20, 3, 1)]) == (20, 3, 1)  # an index of 0 is an index
+
+
+def state(known: list[float], unknown: list[float], cost: list[float]) -> pl.DataFrame:
+    avg = [c / k if k > 0 else None for k, c in zip(known, cost)]
+    return pl.DataFrame({"known_qty": known, "unknown_qty": unknown, "known_cost": cost, "avg_cost": avg},
+                        schema={"known_qty": pl.Float64, "unknown_qty": pl.Float64, "known_cost": pl.Float64,
+                                "avg_cost": pl.Float64})
+
+
+def test_the_cost_features_are_defined_under_one_known_token_and_one_unit_of_cost() -> None:
+    from neonrain.actors.aggregates import cost_distance, supply_in_profit
+    # 0.5 tokens that cost 0.5 SOL (avg 1); P 200 USD, SOL 100 USD: multiple 2, distance 1
+    assert supply_in_profit(state([0.5], [0.0], [0.5]), 200.0, 100.0) == 1.0
+    assert cost_distance(state([0.5], [0.0], [0.5]), 200.0, 100.0) == 1.0
+    # 1 token that cost 0.5 (avg 0.5): distance 200 / 50 - 1 = 3
+    assert cost_distance(state([1.0], [0.0], [0.5]), 200.0, 100.0) == 3.0
+
+
+def test_cost_distance_needs_both_known_tokens_and_their_cost() -> None:
+    from neonrain.actors.aggregates import cost_distance
+    assert cost_distance(state([1.0], [0.0], [0.0]), 200.0, 100.0) is None  # no cost: undefined, not a division
+    assert cost_distance(pl.DataFrame({"known_qty": [0.0], "unknown_qty": [5.0], "known_cost": [1.0],
+                                       "avg_cost": [None]}), 200.0, 100.0) is None  # no known tokens
+
+
+def test_holder_concentration_is_null_when_nothing_is_held_and_defined_under_one_token() -> None:
+    from neonrain.actors.aggregates import holder_concentration
+    assert holder_concentration(state([], [], [])) is None
+    assert holder_concentration(state([0.0], [0.0], [0.0])) is None
+    assert holder_concentration(state([0.25, 0.0], [0.0, 0.25], [0.1, 0.0])) == 0.5
+
+
+def test_a_holder_whose_first_buy_is_on_the_windows_open_edge_is_not_new() -> None:
+    from neonrain.actors.aggregates import new_money
+    # the window is (0, 3600]: A first bought at 0, outside it, so its buy at 3000 is no new money
+    assert new_money([(0, "A", 1.0), (3000, "A", 2.0)], {"A": 0}, 3600, 3600, -10, 1.0) == 0
+
+
+def test_a_launch_holding_nothing_has_a_null_unknown_share() -> None:
+    swaps, transfers, labels = frames([buy(10, 2, "A", 100, 1.0), sell(20, 3, "A", 100, 2.0)], [])
+    found = aggregates(positions(swaps, transfers, labels), swaps, labels,
+                       pl.DataFrame([cell(30, 2.0)], schema=CELLS, orient="row"), 3600)
+    row = at(found, 30)
+    assert row["unknown_basis_share"] is None and row["unknown_basis_share_stamp_time"] is None
+    assert row["holder_concentration"] is None
+
+
+def test_a_window_of_one_second_is_allowed() -> None:
+    assert run(window=1).height == 1
+
+
+def test_a_cell_of_a_launch_with_no_events_has_its_row() -> None:
+    other = ("solana", "L2", 40, 0, None, None, None, None, USD, 0)
+    found = run(cells=[cell(40, 2.0), other])
+    assert found.select("launch_id", "t").rows() == [("L", 40), ("L2", 40)]
+    assert at(found.filter(pl.col("launch_id") == "L2"), 40)["holder_concentration"] is None
+
+
+def test_twenty_eight_cells_are_rows_not_columns() -> None:
+    # as many cells as output columns: the frame is still built row by row
+    found = run(cells=[cell(40 + k, 2.0) for k in range(len(columns()))])
+    assert found.height == len(columns()) == 28 and found["t"].to_list() == list(range(40, 68))
+
+
+def test_the_rows_are_sorted_by_chain_then_launch_then_cell() -> None:
+    def other(chain: str, launch: str, t: int) -> tuple:
+        return (chain, launch, t, 0, None, None, None, None, USD, 0)
+    found = run(cells=[other("solana", "M", 41), cell(40, 2.0), other("ethereum", "Z", 40), other("solana", "M", 40),
+                       other("ethereum", "A", 42)])
+    assert found.select("chain", "launch_id", "t").rows() == [
+        ("ethereum", "A", 42), ("ethereum", "Z", 40), ("solana", "L", 40), ("solana", "M", 40), ("solana", "M", 41)]
