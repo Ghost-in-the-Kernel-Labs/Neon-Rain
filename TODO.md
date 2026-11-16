@@ -83,3 +83,18 @@ Check: a measurement on the design slice only, written as a finding.
 
 Plan: `docs/rules/tithe.md`.
 Check: as the rules say.
+
+### 10.8 Avalanche's extractor and census (R-055, R-056)
+
+Plan: `docs/ROADMAP.md` §6, "Avalanche's C-Chain"; R-056. Order: R-056 (1) runs it now, beside 10.1 to 10.7 (its own
+chain, no trial, model or score on its frames before T-08's criterion line on Solana is written); its steps in order:
+- [x] 1. The ruling recorded (R-056); (A)'s manifest design (bounds, holder rule, the % 4 column) and (B)'s design in
+  ROADMAP §6, before any fetch.
+- [x] 2. Offline decoders with unit tests on hand-built fixtures (`neonrain/chain/evm.py`, `neonrain/chain/arena.py`).
+- [ ] 3. The pilot, at most about 2,000 requests; its checks in ROADMAP §6; a failing check returns to the ruling tier.
+- [ ] 4. The AVAX/USD quote series, once its pilot check passes.
+- [ ] 5. The census: creates, transfers, curve receipts, pool logs.
+- [ ] 6. Holders' histories, by the holder rule fixed in the manifest.
+- [ ] 7. Labelling, R2 objects, `data/MANIFEST.md` rows; NR-F-18's cost replaced by the measured counts.
+Check: the census's counts in `docs/FINDINGS.md` (launches, dead, alive, migrated, liquidity removals, missing ids),
+the frames passing `check_token_market`, and the manifest rows with the holder rule written before the first history.
