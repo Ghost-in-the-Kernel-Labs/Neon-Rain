@@ -37,6 +37,7 @@ class FakeChain:
         self.last_slot = slot_of(last_time)
         self.script = list(script or [])
         self.calls: list[str] = []
+        self.version = max((t.get("version", -1) for t in self.txs.values()), default=-1)  # -1: legacy
 
     def reply(self, result: object = None, error: dict | None = None) -> tuple[int, bytes]:
         body = {"jsonrpc": "2.0", "id": 1, "error": error} if error else {"jsonrpc": "2.0", "id": 1, "result": result}
@@ -56,7 +57,15 @@ class FakeChain:
     def getBlockTime(self, slot: int) -> tuple[int, bytes]:  # noqa: N802
         return self.reply(time_of(slot))
 
+    def refused(self, version: int, options: dict) -> bool:
+        """The real RPC's -32015: a block or transaction newer than maxSupportedTransactionVersion (absent: legacy);
+        a version above the newest there is (1) is no request the RPC takes."""
+        assert options.get("maxSupportedTransactionVersion", -1) <= 1
+        return version > options.get("maxSupportedTransactionVersion", -1)
+
     def getBlock(self, slot: int, options: dict) -> tuple[int, bytes]:  # noqa: N802
+        if self.refused(self.version, options):
+            return self.reply(error={"code": -32015, "message": "Transaction version (1) is not supported"})
         if slot % SKIP_EVERY == 3 or slot > self.last_slot:
             return self.reply(error={"code": -32007, "message": f"Slot {slot} was skipped"})
         return self.reply({"blockTime": time_of(slot), "signatures": [f"block{slot}", f"block{slot}b"]})
@@ -70,7 +79,10 @@ class FakeChain:
         return self.reply(older[:options["limit"]])
 
     def getTransaction(self, signature: str, options: dict) -> tuple[int, bytes]:  # noqa: N802
-        return self.reply(self.txs.get(signature))
+        found = self.txs.get(signature)
+        if found is not None and self.refused(found.get("version", -1), options):
+            return self.reply(error={"code": -32015, "message": "Transaction version (1) is not supported"})
+        return self.reply(found)
 
 
 def public_client(chain: FakeChain) -> tuple[q.Client, Clock]:
@@ -131,6 +143,20 @@ def test_the_public_route_writes_the_checkpoint_the_helius_route_writes(tmp_path
     assert counts["points_done"] == counts["points_total"] == 5
     assert counts["transactions"] == 2 + 1 + 5 + 0 + 1  # each read until one prices, at most five
     assert chain.calls.count("getTransaction") == counts["transactions"]
+
+
+def test_a_version_1_transaction_is_read_and_judged_like_any_other(tmp_path: Path) -> None:
+    """Seen 2026-11-17: version-1 transactions on the pool (no swap, the pool's balances unmoved) made every request
+    at version 0 fail, wedging the run at one window; read at MAX_VERSION, each is a non-swap like any other."""
+    entries = chain_entries()
+    entries = [(s, t | {"version": 1} if s["signature"] == "w0noswap" else t) for s, t in entries]
+    points = q.grid(BASE + 600, BASE + 1800)
+    q.fetch_public(public_client(FakeChain(entries, BASE + 5000))[0], points, tmp_path / "v1.ckpt")
+    q.fetch_public(public_client(FakeChain(chain_entries(), BASE + 5000))[0], points, tmp_path / "legacy.ckpt")
+    assert q.read_checkpoint(tmp_path / "v1.ckpt") == q.read_checkpoint(tmp_path / "legacy.ckpt")
+    with pytest.raises(q.QuoteError, match="-32015"):
+        q.call(public_client(FakeChain(entries, BASE + 5000))[0], "getTransaction",
+               ["w0noswap", {"maxSupportedTransactionVersion": 0}])
 
 
 def test_a_limited_public_run_resumes_without_refetching(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
