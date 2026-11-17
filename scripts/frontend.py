@@ -4,8 +4,7 @@
         [--live-solana] [--sol-locks /home/user/nr-data/sol]
 
 Serves `scripts/frontend/index.html` and JSON answers: `/api/networks`, `/api/launches?network=`,
-`/api/view?network=&token=&as_of=` (`scripts/checks/frontend.py`), `/api/heatmap?network=&token=&as_of=&units=`
-(the holders' cost-basis heatmap, `frontheat.py`; units `usd` or the quote's), `/api/record?network=&token=&as_of=` (the
+`/api/view?network=&token=&as_of=` (`scripts/checks/frontend.py`), `/api/record?network=&token=&as_of=` (the
 harness's record at the moment, read from the repository, `frontrecord.py`), `/api/names?network=&name=` (the
 addresses of a name: the names table, then the live folders' names, `frontnames.py`) and `/api/fetch-status`; a GET never fetches.
 The live fetch (R-059 as amended, slice (iii); `scripts/checks/frontlive.py`) is two POSTs with a JSON body
@@ -33,7 +32,7 @@ from urllib.parse import parse_qs, urlparse
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts.chain import avax_quote, quote_usd  # noqa: E402
-from scripts.checks import avaxclient, frontend, frontheat, frontlive, frontlive_sol, frontnames, frontrecord  # noqa: E402
+from scripts.checks import avaxclient, frontend, frontlive, frontlive_sol, frontnames, frontrecord  # noqa: E402
 
 PAGE = Path(__file__).with_name("frontend") / "index.html"
 HOST = "127.0.0.1"
@@ -137,8 +136,6 @@ def answer(data: Path, path: str, query: dict[str, list[str]], live: Live | None
             return 200, frontend.listing(data, one("network"))
         if path == "/api/view":
             return 200, frontend.view(data, one("network"), one("token"), moment(one("as_of")))
-        if path == "/api/heatmap":
-            return 200, frontheat.heatmap(data, one("network"), one("token"), moment(one("as_of")), one("units") == "usd")
         if path == "/api/record":
             key = frontend.network(one("network")).key
             return 200, frontrecord.record(ROOT, key, one("token"), moment(one("as_of")))
