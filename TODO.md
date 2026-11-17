@@ -170,4 +170,12 @@ the frames passing `check_token_market`, and the manifest rows with the holder r
   signal. Not designed yet. To settle before building: what it shows before the network exists (phase 15, R-009);
   that a historical check is a measurement through the frozen harness, never a new trial by eye (HAR-09, R-051);
   which networks it offers (the routes R-050 and R-056 allow); its packages, each with a reason and Ghost's approval
-  (`docs/rules/dependencies.md`); and that nothing it fetches or caches enters the repository.
+  (`docs/rules/dependencies.md`); and that nothing it fetches or caches enters the repository. Settled by R-059.
+  - [x] (i) The first slice (J-138): `scripts/frontend.py --data /home/user/nr-data` serves a page on 127.0.0.1: the
+    network, a launch id, a moment; the price graph (log scale, quote per token) cut at the moment with what came after
+    in grey, the counts, the newest 500 trades; no prediction. Logic in `scripts/checks/frontend.py`.
+  - [ ] (ii) Prices in USD, from the SOL/USD and AVAX/USD series when they are whole.
+  - [ ] (iii) A token not on disk: fetched live through R-050's and R-056's limiters, cached outside the repository.
+  - [ ] (iv) A token by name.
+  - [ ] (v) The harness's recorded results at a moment (a measurement, HAR-09), never the page's own score.
+  - [ ] (vi) The prediction, once phase 15 has a model.
