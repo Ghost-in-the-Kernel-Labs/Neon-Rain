@@ -1745,7 +1745,8 @@ it is `in force`.
 - **Held by:** `test/test_frontend.py`, `test/test_frontlive.py`, `test/test_frontrecord.py`,
   `test/test_frontnames.py`; `scripts/checks/frontend.py`, `scripts/checks/frontlive.py`,
   `scripts/checks/frontrecord.py`, `scripts/checks/frontnames.py`, `scripts/frontend.py`, `scripts/names.py`,
-  `scripts/frontend/index.html`.
+  `scripts/frontend/index.html`; Solana's live fetch, offline: `test/test_frontlive_sol.py`,
+  `scripts/checks/frontlive_sol.py`, `scripts/checks/frontcheck.py`, `scripts/frontend_check.py`.
 - **Source:** Ghost's order of 2026-11-16 and 2026-11-17 ("start on the front end while the fetches run"); the
   five answers by Claude Opus (coordinator), 2026-11-17; Ghost may overrule any of them (J-138).
 - **Status:** in force

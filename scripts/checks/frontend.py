@@ -115,7 +115,8 @@ def token_swaps(data: Path, net: Network, launch_id: str, live: bool = False) ->
 
 def live_record(data: Path, net: Network, launch_id: str) -> dict:
     """A live launch's RECORD with the page's note."""
-    record = json.loads((data / frontlive.FOLDER / net.key / launch_id.lower() / frontlive.RECORD).read_text())
+    folder = launch_id.lower() if net.key == "avalanche" else launch_id  # Solana's base58 is case-sensitive
+    record = json.loads((data / frontlive.FOLDER / net.key / folder / frontlive.RECORD).read_text())
     return {**record, "note": LIVE_NOTE}
 
 

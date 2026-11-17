@@ -1,6 +1,7 @@
 """The front end (R-059): a page on this machine only, over the frames on disk.
 
     .venv/bin/python scripts/frontend.py --data /home/user/nr-data [--port 8765] [--locks /home/user/nr-data/avax]
+        [--live-solana] [--sol-locks /home/user/nr-data/sol]
 
 Serves `scripts/frontend/index.html` and JSON answers: `/api/networks`, `/api/launches?network=`,
 `/api/view?network=&token=&as_of=` (`scripts/checks/frontend.py`), `/api/record?network=&token=&as_of=` (the
@@ -9,7 +10,10 @@ addresses of a name: the names table, then the live folders' names, `frontnames.
 The live fetch (R-059 as amended, slice (iii); `scripts/checks/frontlive.py`) is two POSTs with a JSON body
 `{network, token, prefix}`, refused (403) unless the Origin is this server's own address: `/api/count` (answered
 when counted) and `/api/fetch` (run in a background thread, one at a time; `/api/fetch-status` says how far).
-Avalanche only: every request through R-056's limiter in `--locks`; Solana's answers SOLANA_OFF. Binds 127.0.0.1;
+Avalanche: every request through R-056's limiter in `--locks`. Solana (`scripts/checks/frontlive_sol.py`, Solana's
+public RPC through the Limiter in `--sol-locks`) only with `--live-solana`, off by default and turned on by the
+coordinator once SOL/USD is whole and `scripts/frontend_check.py` has answered identical; off, a Solana POST answers
+SOLANA_OFF. Binds 127.0.0.1;
 refuses a data folder inside the repository (chain data never enters it); writes nothing but `<data>/live` (and
 the shared limiter's own state in `--locks`)."""
 from __future__ import annotations
@@ -22,40 +26,68 @@ import time
 from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from typing import NamedTuple
 from urllib.parse import parse_qs, urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts.chain import avax_quote, quote_usd  # noqa: E402
-from scripts.checks import avaxclient, frontend, frontlive, frontnames, frontrecord  # noqa: E402
+from scripts.checks import avaxclient, frontend, frontlive, frontlive_sol, frontnames, frontrecord  # noqa: E402
 
 PAGE = Path(__file__).with_name("frontend") / "index.html"
 HOST = "127.0.0.1"
 BODY_MAX = 4096
 Make = Callable[[], tuple[avaxclient.Client, frontlive.Guard]]
+Clock = Callable[[], float]
+
+
+class Route(NamedTuple):
+    """One network's live fetch: a fresh (client, guard) per count or fetch, the token's check, the count, the fetch."""
+    make: Make
+    token: Callable[[str], str]
+    count: Callable[[avaxclient.Client, frontlive.Guard, Path, str, Clock], dict]
+    fetch: Callable[[avaxclient.Client, frontlive.Guard, Path, str, Clock, bool, Callable[[dict], None]], dict]
+
+
+def avalanche_count(client: avaxclient.Client, guard: frontlive.Guard, folder: Path, token: str, clock: Clock) -> dict:
+    return frontlive.count(client, avaxclient.Blocks(client), guard, folder, token)
+
+
+def avalanche_fetch(client: avaxclient.Client, guard: frontlive.Guard, folder: Path, token: str, clock: Clock,
+                    prefix: bool, note: Callable[[dict], None]) -> dict:
+    return frontlive.fetch(client, avaxclient.Blocks(client), guard, folder, token, clock, prefix, note)
+
+
+def avalanche(make: Make) -> Route:
+    return Route(make, frontlive.address, avalanche_count, avalanche_fetch)
+
+
+def solana(make: Make) -> Route:
+    return Route(make, frontlive_sol.mint_of, frontlive_sol.count, frontlive_sol.fetch)
 
 
 class Live:
-    """The server's live fetches: a fresh client and guard per count or fetch, one fetch at a time in a thread."""
+    """The server's live fetches, by network (Solana's only when switched on): one fetch at a time in a thread."""
 
-    def __init__(self, folder: Path, make: Make, clock: Callable[[], float]) -> None:
-        self.folder, self.make, self.clock = folder, make, clock
+    def __init__(self, folder: Path, routes: dict[str, Route], clock: Clock) -> None:
+        self.folder, self.routes, self.clock = folder, routes, clock
         self.lock = threading.Lock()
         self.status: dict = {"state": "idle"}
         self.thread: threading.Thread | None = None
 
-    def count(self, token: str) -> dict:
-        client, guard = self.make()
-        return frontlive.count(client, avaxclient.Blocks(client), guard, self.folder, token)
+    def count(self, network: str, token: str) -> dict:
+        route = self.routes[network]
+        client, guard = route.make()
+        return route.count(client, guard, self.folder, token, self.clock)
 
-    def start(self, token: str, prefix: bool) -> dict:
+    def start(self, network: str, token: str, prefix: bool) -> dict:
         """Starts the fetch in a thread; LiveError when one is running or the token is not an address."""
-        token = frontlive.address(token)
+        token = self.routes[network].token(token)
         with self.lock:
             if self.status["state"] == "running":
                 raise frontlive.LiveError("a live fetch is running; one at a time")
-            self.status = {"state": "running", "token": token, "prefix": prefix, "step": "count"}
-            self.thread = threading.Thread(target=self.run, args=(token, prefix), daemon=True)
+            self.status = {"state": "running", "network": network, "token": token, "prefix": prefix, "step": "count"}
+            self.thread = threading.Thread(target=self.run, args=(network, token, prefix), daemon=True)
             self.thread.start()
             return dict(self.status)
 
@@ -63,12 +95,12 @@ class Live:
         with self.lock:
             self.status = {**self.status, **update}
 
-    def run(self, token: str, prefix: bool) -> None:
+    def run(self, network: str, token: str, prefix: bool) -> None:
         """The fetch; its end in `status` (done, refused, stopped with the checkpoint kept, or failed)."""
         try:
-            client, guard = self.make()
-            found = frontlive.fetch(client, avaxclient.Blocks(client), guard, self.folder, token, self.clock, prefix,
-                                    self.note)
+            route = self.routes[network]
+            client, guard = route.make()
+            found = route.fetch(client, guard, self.folder, token, self.clock, prefix, self.note)
             self.note({"state": "done", "record": found})
         except frontlive.LiveError as error:
             self.note({"state": "refused", "error": str(error)})
@@ -129,13 +161,13 @@ def post(live: Live, path: str, body: dict) -> tuple[int, object]:
         net = frontend.network(str(body.get("network", "")))
     except frontend.ViewError as error:
         return 404, {"error": str(error)}
-    if net.key != frontlive.NETWORK:
+    if net.key not in live.routes:
         return 409, {"error": frontlive.SOLANA_OFF if net.key == "solana" else f"no live fetch for {net.name}"}
     token = str(body.get("token", ""))
     try:
         if path == "/api/count":
-            return 200, live.count(token)
-        return 202, live.start(token, body.get("prefix") is True)
+            return 200, live.count(net.key, token)
+        return 202, live.start(net.key, token, body.get("prefix") is True)
     except frontlive.LiveError as error:
         return 400, {"error": str(error)}
     except avaxclient.FetchError as error:
@@ -182,15 +214,20 @@ def handler(data: Path, live: Live) -> type[BaseHTTPRequestHandler]:
     return Handler
 
 
-def real_live(data: Path, locks: Path) -> Live:
-    """Live fetches through urllib, wall time, R-056's shared limiters in `locks` and the live ones in <data>/live."""
+def real_live(data: Path, locks: Path, sol_locks: Path, live_solana: bool = False) -> Live:
+    """Live fetches through urllib, wall time, R-056's shared limiters in `locks` and the live ones in <data>/live;
+    Solana's through the Limiter in `sol_locks`, only when `live_solana`."""
     folder = data / frontlive.FOLDER
 
     def make() -> tuple[avaxclient.Client, frontlive.Guard]:
         shared = {"rpc": avaxclient.Limiter(locks, "rpc", time.time, time.sleep),
                   "data": avaxclient.Limiter(locks, "data", time.time, time.sleep, avaxclient.DAILY_CAP)}
         return frontlive.make_client(quote_usd.transport, shared, folder, time.time, time.sleep)
-    return Live(folder, make, time.time)
+
+    def make_solana() -> tuple[avaxclient.Client, frontlive.Guard]:
+        return frontlive_sol.make_client(quote_usd.transport, sol_locks, folder, time.time, time.sleep)
+    routes = {"avalanche": avalanche(make)} | ({"solana": solana(make_solana)} if live_solana else {})
+    return Live(folder, routes, time.time)
 
 
 def main(argv: list[str]) -> int:
@@ -198,12 +235,15 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--data", type=Path, required=True)
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--locks", type=Path, default=avax_quote.LOCKS)
+    parser.add_argument("--sol-locks", type=Path, default=frontlive_sol.LOCKS)
+    parser.add_argument("--live-solana", action="store_true",
+                        help="Solana's live fetch on (off by default; R-059: SOL/USD whole and the check identical first)")
     args = parser.parse_args(argv)
     data = args.data.resolve()
     if data == ROOT or ROOT in data.parents:
         print(f"refused: {data} is inside the repository; chain data never enters it", file=sys.stderr)
         return 2
-    server = ThreadingHTTPServer((HOST, args.port), handler(data, real_live(data, args.locks)))
+    server = ThreadingHTTPServer((HOST, args.port), handler(data, real_live(data, args.locks, args.sol_locks, args.live_solana)))
     print(f"serving http://{HOST}:{server.server_address[1]}/ over {data}", flush=True)
     server.serve_forever()
     return 0
