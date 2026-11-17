@@ -144,3 +144,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-138 | The front end's first slice: a page over the frames on disk, cut at a moment, no prediction | decision | `J-131-140.md:73` |
 | J-139 | The front end's second slice: prices in USD, from the series so far | decision | `J-131-140.md:83` |
 | J-140 | The fast loop re-based to 60 s and its tests audited for speed | decision | `J-131-140.md:93` |
+| J-141 | The front end's slice (iii) for Avalanche: a launch not on disk, counted, then fetched live on a press | decision | `J-141-150.md:3` |
