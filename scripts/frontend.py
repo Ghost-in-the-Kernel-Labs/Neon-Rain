@@ -5,7 +5,7 @@
 Serves `scripts/frontend/index.html` and JSON answers: `/api/networks`, `/api/launches?network=`,
 `/api/view?network=&token=&as_of=` (`scripts/checks/frontend.py`), `/api/record?network=&token=&as_of=` (the
 harness's record at the moment, read from the repository, `frontrecord.py`), `/api/names?network=&name=` (the
-addresses of a name in `<data>/names`, `frontnames.py`) and `/api/fetch-status`; a GET never fetches.
+addresses of a name: the names table, then the live folders' names, `frontnames.py`) and `/api/fetch-status`; a GET never fetches.
 The live fetch (R-059 as amended, slice (iii); `scripts/checks/frontlive.py`) is two POSTs with a JSON body
 `{network, token, prefix}`, refused (403) unless the Origin is this server's own address: `/api/count` (answered
 when counted) and `/api/fetch` (run in a background thread, one at a time; `/api/fetch-status` says how far).
@@ -108,7 +108,8 @@ def answer(data: Path, path: str, query: dict[str, list[str]], live: Live | None
             key = frontend.network(one("network")).key
             return 200, frontrecord.record(ROOT, key, one("token"), moment(one("as_of")))
         if path == "/api/names":
-            return 200, frontnames.lookup(data, frontend.network(one("network")).key, one("name"))
+            key = frontend.network(one("network")).key
+            return 200, frontnames.lookup(data, key, one("name"), frontlive.live_names(data, key))
         if path == "/api/fetch-status":
             return 200, live.read() if live is not None else {"state": "idle"}
     except BadMoment as error:

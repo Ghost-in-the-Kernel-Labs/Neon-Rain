@@ -147,3 +147,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-141 | The front end's slice (iii) for Avalanche: a launch not on disk, counted, then fetched live on a press | decision | `J-141-150.md:3` |
 | J-142 | The front end's slice (v): the harness's record at a moment, read, and no key made up for a token | decision | `J-141-150.md:13` |
 | J-143 | The front end's slice (iv): names decoded from the create, the Avalanche census's read once, a name offering its addresses | decision | `J-141-150.md:23` |
+| J-144 | A live launch's name kept in its own live folder, never in the names table (R-059 amended again) | decision | `J-141-150.md:33` |

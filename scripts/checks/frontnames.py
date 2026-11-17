@@ -17,7 +17,9 @@ The decoders, pure:
 A string that is not UTF-8, longer than MAX_BYTES, or outside the data is no name; the entry says why.
 
 The table: one JSON line per create read, `{address, tx, name, symbol}` or with `why` and no name; written by
-appending (a cut last line repaired first), so a fetch resumes at the creates not yet in it. This module and the front
+appending (a cut last line repaired first), so a fetch resumes at the creates not yet in it. Only `scripts/names.py`
+writes it, for launches of the census or the universe; a live launch keeps its name in its own live folder
+(`frontlive.NAME`; R-059's amendment on a live launch's name), and the lookup reads the table first, then those. This module and the front
 end's two others are the only ones naming the names folder (`test_frontnames`)."""
 from __future__ import annotations
 
@@ -157,15 +159,20 @@ def append(path: Path, lines: list[dict]) -> None:
             handle.flush()
 
 
-def lookup(data: Path, network: str, asked: str) -> dict:
+def lookup(data: Path, network: str, asked: str, live: list[dict] = ()) -> dict:
     """The addresses whose name or symbol is `asked`, or the address itself (case ignored), at most SHOWN, by
-    address: `{matches: [{address, name, symbol}], more}`. A name is never the identity: every match is offered."""
+    address: `{matches: [{address, name, symbol, live}], more}`. The names table is read first, then `live` (the live
+    folders' names, `frontlive.live_names`), which never replaces a table line and is marked `live`. A name is never
+    the identity: every match is offered."""
     wanted = asked.strip().casefold()
     found: dict[str, dict] = {}
-    for line in read_table(table(data, network)) if wanted else ():
+    lines = [*read_table(table(data, network)), *live] if wanted else []
+    for line in lines:
         names = [str(line.get(k) or "").casefold() for k in ("name", "symbol")]
-        if line.get("name") is not None and wanted in (*names, str(line.get("address")).casefold()):
-            found[line["address"]] = {k: line[k] for k in ("address", "name", "symbol")}
+        if line.get("name") is not None and line["address"] not in found and \
+                wanted in (*names, str(line.get("address")).casefold()):
+            found[line["address"]] = {**{k: line[k] for k in ("address", "name", "symbol")},
+                                      "live": line.get("live") is True}
     rows = [found[a] for a in sorted(found)]
     return {"matches": rows[:SHOWN], "more": max(len(rows) - SHOWN, 0)}
 

@@ -233,6 +233,19 @@ def test_a_post_counts_then_fetches_in_the_background(tmp_path: Path) -> None:
     assert done["state"] == "done" and done["record"]["requests"] == counted["requests"]
     v = cli.answer(tmp_path, "/api/view", {"network": ["avalanche"], "token": [LIVE]})[1]
     assert v["live"] is True and v["summary"]["trades"] == 2
+    assert {p.name for p in tmp_path.iterdir()} == {"live", "locks"}  # live/, and the shared limiter's --locks
+    assert not (tmp_path / "names").exists()  # the server writes the names table never (R-059, a live name)
+
+
+def test_a_live_folder_holding_only_a_name_is_not_a_launch_on_disk(data: Path) -> None:
+    folder = data / "live/avalanche" / LIVE
+    folder.mkdir(parents=True)
+    (folder / "name.json").write_text(json.dumps({"address": LIVE, "tx": "0xc1", "name": "Only", "symbol": "O"}))
+    with pytest.raises(f.NotOnDisk):
+        f.view(data, "avalanche", LIVE)
+    assert all(not r["live"] for r in f.listing(data, "avalanche"))
+    names = cli.answer(data, "/api/names", {"network": ["avalanche"], "name": ["only"]})[1]
+    assert names["matches"] == [{"address": LIVE, "name": "Only", "symbol": "O", "live": True}]
 
 
 def test_a_post_is_refused_for_solana_a_bad_token_and_while_one_runs(tmp_path: Path) -> None:

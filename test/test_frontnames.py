@@ -102,13 +102,22 @@ def test_a_lookup_ignores_case_and_offers_every_address(tmp_path: Path) -> None:
                            {"address": OTHER, "tx": "0xc2", "name": "rain", "symbol": "WET"},
                            {"address": "0x" + "33" * 20, "tx": "0xc3", "name": None, "symbol": None, "why": "x"}])
     found = frontnames.lookup(tmp_path, "avalanche", "  RaIn ")
-    assert found == {"matches": [{"address": TOKEN, "name": "Rain", "symbol": "RAIN"},
-                                 {"address": OTHER, "name": "rain", "symbol": "WET"}], "more": 0}
+    assert found == {"matches": [{"address": TOKEN, "name": "Rain", "symbol": "RAIN", "live": False},
+                                 {"address": OTHER, "name": "rain", "symbol": "WET", "live": False}], "more": 0}
     assert [m["address"] for m in frontnames.lookup(tmp_path, "avalanche", "wet")["matches"]] == [OTHER]
     assert frontnames.lookup(tmp_path, "avalanche", TOKEN.upper()[2:])["matches"] == []  # whole text only
     assert frontnames.lookup(tmp_path, "avalanche", "0x" + "33" * 20)["matches"] == []  # no name, not offered
     assert frontnames.lookup(tmp_path, "avalanche", "")["matches"] == []
     assert frontnames.lookup(tmp_path, "solana", "rain") == {"matches": [], "more": 0}  # no table
+
+
+def test_the_table_is_read_first_and_live_names_are_marked(tmp_path: Path) -> None:
+    write_table(tmp_path, [{"address": TOKEN, "tx": "0xc1", "name": "Rain", "symbol": "RAIN"}])
+    live = [{"address": TOKEN, "tx": "0xc1", "name": "Rain", "symbol": "LIVE", "live": True},
+            {"address": OTHER, "tx": "0xc2", "name": "RAIN", "symbol": "R2", "live": True}]
+    assert frontnames.lookup(tmp_path, "avalanche", "rain", live)["matches"] == [
+        {"address": TOKEN, "name": "Rain", "symbol": "RAIN", "live": False},  # the table's line, not the live one
+        {"address": OTHER, "name": "RAIN", "symbol": "R2", "live": True}]
 
 
 def test_a_lookup_shows_at_most_its_cap(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -191,6 +200,6 @@ def test_the_server_answers_a_name_with_its_addresses(tmp_path: Path) -> None:
 
     write_table(tmp_path, [{"address": TOKEN, "tx": "0xc1", "name": "Rain", "symbol": "RAIN"}])
     status, body = server.answer(tmp_path, "/api/names", {"network": ["avalanche"], "name": ["rain"]})
-    assert status == 200 and body["matches"] == [{"address": TOKEN, "name": "Rain", "symbol": "RAIN"}]
+    assert status == 200 and body["matches"] == [{"address": TOKEN, "name": "Rain", "symbol": "RAIN", "live": False}]
     assert server.answer(tmp_path, "/api/names", {"network": ["solana"], "name": ["rain"]})[1]["matches"] == []
     assert server.answer(tmp_path, "/api/names", {"network": ["ethereum"], "name": ["rain"]})[0] == 404

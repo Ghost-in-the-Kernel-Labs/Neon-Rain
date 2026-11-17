@@ -181,7 +181,8 @@ async function offerNames(name) {
   if (!found.matches.length) return showError(new Error(`no address on record with the name or symbol "${name}" ` +
     "(names: Avalanche's census and live fetches; Solana's are not read yet)"));
   $("names").replaceChildren(...found.matches.map((m) => {
-    const pick = el("button", `${m.address} · ${m.name} (${m.symbol})`, { type: "button" });
+    const pick = el("button", `${m.address} · ${m.name} (${m.symbol})` +
+      (m.live ? " · live fetch, not in the universe" : ""), { type: "button" });
     pick.addEventListener("click", () => { $("token").value = m.address; show(); });
     const item = el("li"); item.append(pick); return item;
   }));
@@ -198,7 +199,8 @@ async function showRecord(v) {
     renderRecord(r);
     const m = n.matches[0];
     $("token-name").hidden = !m;
-    $("token-name").textContent = m ? `Named on chain: ${m.name} (${m.symbol}); chain text, not the identity.` : "";
+    $("token-name").textContent = m ? `Named on chain: ${m.name} (${m.symbol}); chain text, not the identity` +
+      (m.live ? " (live fetch, not in the universe)." : ".") : "";
   } catch (e) { showError(e); }
 }
 
