@@ -286,7 +286,7 @@ what agents ran into, and score the phase's debriefs against the routing rows (R
 | Metric | Target | Why it matters to the agent |
 | --- | --- | --- |
 | Mandatory context (words) | < 1,400 | every task pays it (R-027) |
-| Fast loop (s) | < 40 | unit and doc tests, no data, no model; run after every edit (R-031) |
+| Fast loop (s) | < 60 | unit and doc tests, no data, no model; run after every edit (R-060) |
 | Full check, `precommit.sh` (min) | < 10 | paid before every push while there is no CI (R-003) |
 | Largest source file (lines) | < 400 | fits a read without paging |
 | Files a routing row opens | ≤ 5 | first five reads decide the task |

@@ -9,7 +9,7 @@ until a metric is first measured within its target it is "not armed" and not com
 
 - **AGT-01 A clean clone installs from the lockfile and runs the fast loop with no data, no model
   and no network** beyond `pip`. Nothing a test needs is fetched.
-- **AGT-02 The fast loop (`scripts/fast_loop.sh`) runs under 40 s** (R-031). Doc tests and unit tests only; the harness on the
+- **AGT-02 The fast loop (`scripts/fast_loop.sh`) runs under 60 s** (R-060). Doc tests and unit tests only; the harness on the
   synthetic market is its own target with its own budget.
 - **AGT-03 Mandatory context stays under 1,400 words** (R-027). `CLAUDE.md` plus whatever an agent must read
   before a task.
@@ -40,7 +40,7 @@ Measured facts, not contract items; a tithe pass re-measures them.
 | Metric | Phase 0 target | Measured | Why it matters to the agent |
 | --- | --- | --- | --- |
 | Mandatory context (words) | < 1,400 | 1399 | every task pays it |
-| Fast loop (s) | < 40 | 23.57 | run after every edit |
+| Fast loop (s) | < 60 | 23.57 | run after every edit |
 | Full check, `precommit.sh` (min) | < 10 | 2.60 | paid before every push while there is no CI |
 | Largest source file (lines) | < 400 | 398 | fits a read without paging |
 | Files a routing row opens | ≤ 5 | 5 | first five reads decide the task |

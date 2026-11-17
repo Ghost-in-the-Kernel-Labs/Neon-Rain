@@ -34,7 +34,7 @@ Written by `python3 -I scripts/decisions_index.py` from `theGhost.md`; do not ed
 | R-028 | Four of Ghost-Core's tools adopted; Ghost-Core is read only | in force | agent environment |
 | R-029 | CLAUDE.md's reading goes into conditional files; always-on rules stay inline | in force | agent environment |
 | R-030 | Autonomous development by the roadmap: an escalation ladder, and human items moved back | in force | agent environment |
-| R-031 | The fast loop's target re-based to 40 s | in force | agent environment |
+| R-031 | The fast loop's target re-based to 40 s | superseded by R-060 | agent environment |
 | R-032 | Results by period, the DSR line outside the conflict rule, and V defined exactly | in force | harness |
 | R-033 | The context canary: every reply starts with "Context Canary" | in force | agent environment |
 | R-034 | The tree baseline's hyperparameters, fixed and chosen blind | in force | baselines |
@@ -63,3 +63,4 @@ Written by `python3 -I scripts/decisions_index.py` from `theGhost.md`; do not ed
 | R-057 | T-08's real run: the vault labelled `contract` by a structural rule, the median corrected, the run's settings, the manifest, the sweep | in force | method |
 | R-058 | Avalanche's labels: the launchpad's mint rule, the batch reader, the floors read on scored rows, the decoder, the order | in force | data |
 | R-059 | The front end: a page on this machine over the frames on disk, no packages, no score, no prediction yet | in force | scope |
+| R-060 | The fast loop's target re-based to 60 s | in force | agent environment |

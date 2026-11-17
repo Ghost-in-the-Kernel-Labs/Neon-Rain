@@ -12,10 +12,10 @@ bin=.venv/bin
 fast_logs=$(mktemp -d)
 mapfile -t shards < <($bin/python - <<'PY'
 import glob
-WEIGHT = {"test_t08_pins": 25.0, "test_tkh_mirror": 18.8, "test_tkh_adversarial": 5.6, "test_baselines": 3.0, "test_harness_adversarial": 2.6,
-          "test_tkh_synthetic": 1.9, "test_tkh_split": 1.7, "test_commit_script": 1.6, "test_table": 1.6,
-          "test_indicators": 1.5, "test_next_id": 1.4, "test_tree": 1.3, "test_feature_table": 1.1,
-          "test_checkpoint": 1.1, "test_artifacts": 0.9}
+WEIGHT = {"test_t08_pins": 20.0, "test_tkh_mirror": 16.1, "test_tkh_goldens": 5.3, "test_tkh_adversarial": 5.3,
+          "test_baselines": 2.5, "test_harness_adversarial": 2.3, "test_tkh_split": 1.8, "test_tkh_synthetic": 1.7,
+          "test_commit_script": 1.4, "test_table": 1.3, "test_tree": 1.3, "test_indicators": 1.2,
+          "test_checkpoint": 1.2, "test_actors_aggregates": 1.1, "test_feature_table": 1.1, "test_next_id": 1.0}
 shards: list[tuple[float, list[str]]] = [(0.0, []) for _ in range(4)]
 for f in sorted(glob.glob("test/test_*.py"), key=lambda f: (-WEIGHT.get(f[5:-3], 0.3), f)):
     i = min(range(4), key=lambda k: shards[k][0])

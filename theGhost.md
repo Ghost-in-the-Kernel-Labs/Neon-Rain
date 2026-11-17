@@ -611,7 +611,7 @@ it is `in force`.
 - **Held by:** docs/AGENT.md (AGT-02, the table); `scripts/checks/agent_table.py`; `test/test_metrics.py`.
 - **Source:** Ghost, 2026-10-28, choosing "Re-base to 40 s" over keeping 30 s and waiting for a faster
   box, or 35 s with the older tests shaved.
-- **Status:** in force
+- **Status:** superseded by R-060
 - **See also:** R-024, R-030
 - **subject:** agent environment
 
@@ -1710,4 +1710,17 @@ it is `in force`.
 - **Status:** in force
 - **See also:** R-009, R-050, R-051, R-056
 - **subject:** scope
+
+### R-060: The fast loop's target re-based to 60 s
+- **Decision:** AGT-02's fast loop runs under 60 s (was 40 s, R-031, which this replaces). It stays wall-clock on
+  the session's box (AGT-07), and a test file new to the fast loop is still measured with `--durations` before it is
+  handed back. The fast loop's tests are audited for speed beside this change (J-140).
+- **Why:** the loop measured 25.5 to 29.4 s on 2026-11-17 but 40.07 s once while two chain fetches shared the box,
+  refusing a gate that passed at 25.5 s on the next run; a target near the box's noise refuses good work.
+- **Held by:** docs/AGENT.md (AGT-02, the table); docs/ROADMAP.md's metrics table; `scripts/checks/agent_table.py`;
+  `test/test_metrics.py`.
+- **Source:** Ghost, 2026-11-17 ("Increase the fast loop to 60s. Second, audit the fast loop tests for speed.").
+- **Status:** in force
+- **See also:** R-031, R-048
+- **subject:** agent environment
 

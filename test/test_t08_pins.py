@@ -164,11 +164,18 @@ def coordinates(inputs: t08.Inputs, labels: tg.Labels) -> pl.DataFrame:
     return t08.coordinates(inputs, labels, ts.SYNTHETIC_TARGET.H)[0]
 
 
-def test_coordinates_skip_holders_who_are_no_entry(ran: tuple[t08.Inputs, t08.Run], labelled: tg.Labels) -> None:
+@pytest.fixture(scope="module")
+def every_row(ran: tuple[t08.Inputs, t08.Run], labelled: tg.Labels) -> pl.DataFrame:
+    """The unpatched rows of the whole run, computed once: four tests read them before patching anything (J-140)."""
+    return coordinates(ran[0], labelled)
+
+
+def test_coordinates_skip_holders_who_are_no_entry(ran: tuple[t08.Inputs, t08.Run], labelled: tg.Labels,
+                                                   every_row: pl.DataFrame) -> None:
     inputs, _ = ran
     half = inputs.entries.filter(pl.col("capped"))  # every other entry: the rest are holders, not sampled
     rows = coordinates(inputs._replace(entries=half), labelled)
-    every = coordinates(inputs, labelled)
+    every = every_row
     kept = every.join(half.select("chain", "launch_id", "holder_id"), on=["chain", "launch_id", "holder_id"])
     assert 0 < rows.height < every.height and rows.equals(kept.select(rows.columns))
 
@@ -223,10 +230,10 @@ def test_without_a_usd_price_the_multiple_is_null(monkeypatch: pytest.MonkeyPatc
 
 def test_a_launch_ending_exactly_at_t_plus_h_ends_in_the_window(monkeypatch: pytest.MonkeyPatch,
                                                                  ran: tuple[t08.Inputs, t08.Run],
-                                                                 labelled: tg.Labels) -> None:
+                                                                 labelled: tg.Labels, every_row: pl.DataFrame) -> None:
     from neonrain.tokenharness import price as px
     inputs = ran[0]
-    rows = coordinates(inputs, labelled)
+    rows = every_row
     c, ln, last = rows.group_by("chain", "launch_id").agg(pl.col("t").max()).sort("chain", "launch_id").row(0)
     real = px.launches
     monkeypatch.setattr(px, "launches", lambda market: [x._replace(end=last + ts.SYNTHETIC_TARGET.H)
@@ -296,9 +303,9 @@ def test_the_synthetic_market_takes_its_stable_share_and_an_empty_sample_has_no_
 
 def test_a_holders_cells_before_its_first_buy_here_are_not_rows(monkeypatch: pytest.MonkeyPatch,
                                                                  ran: tuple[t08.Inputs, t08.Run],
-                                                                 labelled: tg.Labels) -> None:
+                                                                 labelled: tg.Labels, every_row: pl.DataFrame) -> None:
     inputs = ran[0]
-    every = coordinates(inputs, labelled)
+    every = every_row
     key = every.select("chain", "launch_id", "holder_id").row(0)
     cells = every.filter((pl.col("chain") == key[0]) & (pl.col("launch_id") == key[1]) & (pl.col("holder_id") == key[2]))
     later = int(cells["t"].sort()[1])  # its first buy moved after its first cell (a transfer in, then a buy)
@@ -309,9 +316,10 @@ def test_a_holders_cells_before_its_first_buy_here_are_not_rows(monkeypatch: pyt
     assert moved.height == cells.height - 1 and moved["t"].min() == later
 
 
-def test_twelve_holder_cells_are_rows_not_columns(ran: tuple[t08.Inputs, t08.Run], labelled: tg.Labels) -> None:
+def test_twelve_holder_cells_are_rows_not_columns(ran: tuple[t08.Inputs, t08.Run], labelled: tg.Labels,
+                                                  every_row: pl.DataFrame) -> None:
     inputs = ran[0]
-    counts = coordinates(inputs, labelled).group_by("chain", "launch_id", "holder_id").len().sort(
+    counts = every_row.group_by("chain", "launch_id", "holder_id").len().sort(
         "len", "chain", "launch_id", "holder_id")
     chosen, total = [], 0
     for c, ln, h, n in counts.iter_rows():
