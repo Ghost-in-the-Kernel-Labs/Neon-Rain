@@ -152,3 +152,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-146 | The T-08 pins file split in two | direction | `J-141-150.md:53` |
 | J-147 | A token Ghost names: the named caps, and LAMBO's count | decision | `J-141-150.md:63` |
 | J-148 | The coordinator's commit swept a worker's unfinished files | failure-caught | `J-141-150.md:73` |
+| J-149 | The front end's slice (vii): the holders' cost-basis heatmap | decision | `J-141-150.md:83` |

@@ -194,3 +194,7 @@ the frames passing `check_token_market`, and the manifest rows with the holder r
     record names no token, so the page says "no measurement on record for this token at this moment" and shows
     apart the network's token trials lines a RESULTS section cites, whole by the moment's day (none yet).
   - [ ] (vi) The prediction, once phase 15 has a model.
+  - [x] (vii) The holders' cost-basis heatmap (J-149; R-059's third amendment, (3)): `/api/heatmap`
+    (`scripts/checks/frontheat.py`), a panel under the chart: per time column the share of the known-basis held
+    supply by `avg_cost` on log price bins, the price line over it, the unknown-basis strip, the labelled addresses
+    apart; cut at the moment; AVAX unless the USD series prices every buy; a picture of the data, no prediction.
