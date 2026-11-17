@@ -150,3 +150,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-144 | A live launch's name kept in its own live folder, never in the names table (R-059 amended again) | decision | `J-141-150.md:33` |
 | J-145 | The front end's slice (iii) for Solana: a pump.fun launch through the public route, built offline, switch off | decision | `J-141-150.md:43` |
 | J-146 | The T-08 pins file split in two | direction | `J-141-150.md:53` |
+| J-147 | A token Ghost names: the named caps, and LAMBO's count | decision | `J-141-150.md:63` |

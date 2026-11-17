@@ -1740,13 +1740,33 @@ it is `in force`.
   not in the universe". **Why:** one folder the server can write keeps (3) a rule a test can hold, and the names
   table stays what the CLI fetched, unmixed with what was looked at by hand. **Source:** Claude Fable (the ruling
   tier), 2026-11-17, under Ghost's delegation (R-052's); Ghost may overrule.
+- **Amended, 2026-11-17 (the ruling tier): a token Ghost names, and the cost-basis view.** (1) For a token Ghost
+  names in chat, the coordinator may run a fetch carrying that token's address (`scripts/frontend_named.py`, in place
+  of the server flag the ruling named, so the server is unchanged); for that address only, the count is at most 400
+  requests, the fetch at most 20,000, and the live requests at most 25,000 per host per UTC day, under R-056's
+  limiter and its daily cap as before. Every other token keeps 60, 2,000 and 10,000. The count is run and reported
+  before the fetch; over 20,000 the oldest prefix is fetched, marked truncated, and the number goes to Ghost. The
+  stop at 429s past 15% stands; a stopped named fetch resumes by hand at 1 request a second; no other fetch is
+  stopped for it, and the AVAX/USD fetch may be slowed to no less than half its rate while it runs. The address and
+  the caps are in the ledger's line. First use: LAMBO, `0x6f43ff77a9c0cf552b5b653268fbfe26a052429b`, for Ghost's
+  interview demo. (2) The window stays the create to 7 days. No whole-life route is built before Ghost's interview; a
+  later one needs its own decision (a decoder for other venues is Ghost's, as slice (iii) says). (3) The page may show
+  a holders' cost-basis view of the frames it already reads: a description of past trades, not a score. It states
+  the window and that it is not today's holders, that it predicts nothing, the cost convention and the unit (AVAX
+  unless the quote series covers the window), and it shows units whose acquisition was not a decoded swap as
+  "unknown basis" with their share of supply, never as zero and never spread over the known cells; pool, router and
+  launchpad addresses are marked. **Why:** Ghost's order for one token does not need the general caps raised; a named
+  fetch may cost the AVAX/USD fetch hours, not a day; a narrow view that says what it is does not overclaim.
+  **Source:** Ghost's order of 2026-11-17 (a heatmap from a token's address, for an interview); Claude Fable (the
+  ruling tier), 2026-11-17, under Ghost's delegation (R-052's); Ghost may overrule (J-147).
 - **Why:** the five points were open in the TODO; each answer is the one the rules already imply (R-009, HAR-09,
   R-050, R-056, the supply-chain and data rules), so the page can be built without a question that costs Ghost hours.
 - **Held by:** `test/test_frontend.py`, `test/test_frontlive.py`, `test/test_frontrecord.py`,
   `test/test_frontnames.py`; `scripts/checks/frontend.py`, `scripts/checks/frontlive.py`,
   `scripts/checks/frontrecord.py`, `scripts/checks/frontnames.py`, `scripts/frontend.py`, `scripts/names.py`,
   `scripts/frontend/index.html`; Solana's live fetch, offline: `test/test_frontlive_sol.py`,
-  `scripts/checks/frontlive_sol.py`, `scripts/checks/frontcheck.py`, `scripts/frontend_check.py`.
+  `scripts/checks/frontlive_sol.py`, `scripts/checks/frontcheck.py`, `scripts/frontend_check.py`; a named token:
+  `test/test_frontend_named.py`, `scripts/frontend_named.py`.
 - **Source:** Ghost's order of 2026-11-16 and 2026-11-17 ("start on the front end while the fetches run"); the
   five answers by Claude Opus (coordinator), 2026-11-17; Ghost may overrule any of them (J-138).
 - **Status:** in force

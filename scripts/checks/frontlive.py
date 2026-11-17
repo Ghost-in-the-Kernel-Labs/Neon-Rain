@@ -21,12 +21,14 @@ repository that no index, labelling pass, trial or probe reads. Solana's is a la
 One count or fetch at a time (a lock file under `<live>`); every request goes through R-056's shared limiter and a
 second per host under `<live>` that holds DAILY live requests a UTC day; a 413, or 429s past STOP_SHARE of this
 fetch's requests (judged from STOP_AFTER requests on), stops it (`Stopped`) with the checkpoint kept. The transport,
-clock and sleep are arguments (MOD-05), so the tests run offline."""
+clock and sleep are arguments (MOD-05), so the tests run offline. A token Ghost names takes `caps(named=True)`
+(R-059's third amendment) through `scripts/frontend_named.py`; the page's caps are read when called."""
 import fcntl
 import json
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from typing import NamedTuple
 
 import polars as pl
 
@@ -47,8 +49,22 @@ STOP_AFTER = 20
 POOL_READS = 1 + avaxcensus.SAMPLE_WINDOWS  # the position's eth_call and the sample's eth_getLogs windows
 NO_DECODER = f"not a launch of {arena.LAUNCHPAD}: no decoder"
 TOO_LARGE_TO_COUNT = f"too large to count: over {COUNT_CAP} requests"
+NAMED = (400, 20_000, 25_000)  # a token Ghost names (R-059's third amendment): count, fetch, live requests a day
 SOLANA_OFF = "Solana live fetch is off until SOL/USD is whole (R-059)"
 HEX = frozenset("0123456789abcdef")
+
+
+class Caps(NamedTuple):
+    """The count's, the fetch's and the live day's requests: COUNT_CAP, FETCH_CAP and DAILY unless a token is named."""
+
+    count: int
+    fetch: int
+    daily: int
+
+
+def caps(named: bool = False) -> Caps:
+    """A named token's caps (NAMED), else the module's, read when called."""
+    return Caps(*NAMED) if named else Caps(COUNT_CAP, FETCH_CAP, DAILY)
 
 
 class LiveError(Exception):
@@ -92,10 +108,12 @@ class Both:
 
 
 def make_client(transport: avaxclient.Transport, shared: dict[str, avaxclient.Limiter], live: Path,
-                clock: Callable[[], float], sleep: Callable[[float], None]) -> tuple[avaxclient.Client, Guard]:
+                clock: Callable[[], float], sleep: Callable[[float], None],
+                daily: int | None = None) -> tuple[avaxclient.Client, Guard]:
     """A client whose every request passes the shared limiter of its host, the live day's cap and the guard."""
     guard = Guard(transport)
-    limiters = {host: Both(limiter, avaxclient.Limiter(live, f"live_{host}", clock, sleep, DAILY))
+    limiters = {host: Both(limiter, avaxclient.Limiter(live, f"live_{host}", clock, sleep,
+                                                    DAILY if daily is None else daily))
                 for host, limiter in shared.items()}
     return avaxclient.Client(guard, limiters, sleep), guard
 
@@ -171,8 +189,9 @@ def span(blocks: avaxclient.Blocks, created: int) -> dict:
     return {"last_block": blocks.head, "before": head + 1, "observed_until": head}
 
 
-def read_rows(client: avaxclient.Client, token: str, first_block: int, plan: dict, pages: int) -> list[dict]:
-    """Every Data API transfer row of the token over the span, at most `pages` pages, else TOO_LARGE_TO_COUNT."""
+def read_rows(client: avaxclient.Client, token: str, first_block: int, plan: dict, pages: int,
+              cap: int | None = None) -> list[dict]:
+    """Every Data API transfer row of the token over the span, at most `pages` pages, else too large to count."""
     params = {"startBlock": first_block, "endBlock": plan["last_block"], "pageSize": 100}
     rows: list[dict] = []
     following = None
@@ -183,7 +202,7 @@ def read_rows(client: avaxclient.Client, token: str, first_block: int, plan: dic
         following = answer.get("nextPageToken")
         if not following:
             return [r for r in rows if int(r["blockTimestamp"]) < plan["before"]]
-    raise LiveError(TOO_LARGE_TO_COUNT)
+    raise LiveError(TOO_LARGE_TO_COUNT if cap is None else f"too large to count: over {cap} requests")
 
 
 def transactions(rows: list[dict], create_tx: str) -> tuple[list[str], int | None]:
@@ -204,9 +223,10 @@ def estimate(plan: dict) -> int:
     return plan["spent"] + len(plan["others"]) + (POOL_READS if plan["pool_at"] is not None else 0)
 
 
-def fitting(plan: dict) -> int:
-    """How many other transactions, oldest first, fit in FETCH_CAP (the pool's reads counted once its first is in)."""
-    budget = FETCH_CAP - plan["spent"]
+def fitting(plan: dict, cap: int | None = None) -> int:
+    """How many other transactions, oldest first, fit in `cap` (FETCH_CAP unless named; the pool's reads counted once
+    its first is in)."""
+    budget = (FETCH_CAP if cap is None else cap) - plan["spent"]
     kept = max(min(len(plan["others"]), budget), 0)
     at = plan["pool_at"]
     if at is not None and kept > at:
@@ -215,13 +235,14 @@ def fitting(plan: dict) -> int:
     return kept
 
 
-def summary(plan: dict) -> dict:
+def summary(plan: dict, limits: Caps | None = None) -> dict:
     """What the page shows after a count."""
+    cap = (limits or caps()).fetch
     total = estimate(plan)
     left = max(total - plan["spent"], 0)
     return {"network": NETWORK, "launch": plan["create"]["token"], "requests": total, "spent": plan["spent"],
-            "minutes": round(left / avaxclient.PER_SECOND / 60, 1), "cap": FETCH_CAP, "over": total > FETCH_CAP,
-            "transactions": len(plan["others"]) + 1, "prefix_transactions": fitting(plan) + 1,
+            "minutes": round(left / avaxclient.PER_SECOND / 60, 1), "cap": cap, "over": total > cap,
+            "transactions": len(plan["others"]) + 1, "prefix_transactions": fitting(plan, cap) + 1,
             "migrated": plan["pool_at"] is not None, "observed_until": plan["observed_until"]}
 
 
@@ -233,12 +254,14 @@ def write_json(path: Path, value: object) -> None:
     temp.replace(path)
 
 
-def plan_launch(client: avaxclient.Client, blocks: avaxclient.Blocks, guard: Guard, token: str, work: Path) -> dict:
+def plan_launch(client: avaxclient.Client, blocks: avaxclient.Blocks, guard: Guard, token: str, work: Path,
+                limits: Caps | None = None) -> dict:
     """The count's reads, kept under `work` (the plan, the rows, the create's receipt); the plan returned."""
     create, first = find_create(client, blocks, token)
     record_name(client, work.parents[3], create)  # work is <data>/live/avalanche/<token>/work
     plan = {"create": create, **span(blocks, create["time"])}
-    rows = read_rows(client, token, create["block"], plan, COUNT_CAP - guard.sent)
+    cap = (limits or caps()).count
+    rows = read_rows(client, token, create["block"], plan, cap - guard.sent, cap)
     plan["others"], plan["pool_at"] = transactions(rows, create["tx"])
     plan["spent"] = guard.sent
     write_json(work / "rows.json", rows)
@@ -253,15 +276,16 @@ def read_plan(work: Path) -> dict | None:
     return json.loads(path.read_text()) if path.is_file() else None
 
 
-def count(client: avaxclient.Client, blocks: avaxclient.Blocks, guard: Guard, live: Path, token: str) -> dict:
+def count(client: avaxclient.Client, blocks: avaxclient.Blocks, guard: Guard, live: Path, token: str,
+          limits: Caps | None = None) -> dict:
     """The count of a launch not yet fetched (a kept plan answers with no request); `cached` when it is whole."""
     token = address(token)
     folder = live / NETWORK / token
     with one_at_a_time(live):
         if (folder / RECORD).is_file():
             return {"cached": True, **json.loads((folder / RECORD).read_text())}
-        plan = read_plan(folder / "work") or plan_launch(client, blocks, guard, token, folder / "work")
-        return {"cached": False, **summary(plan)}
+        plan = read_plan(folder / "work") or plan_launch(client, blocks, guard, token, folder / "work", limits)
+        return {"cached": False, **summary(plan, limits)}
 
 
 def gather(client: avaxclient.Client, work: Path, wanted: list[str], tick: Callable[[int, int], None]) -> dict:
@@ -302,7 +326,7 @@ def finish(folder: Path, live: Path, record: dict, facts: dict) -> dict:
     launches = window.frames["launches"].with_columns(pl.lit(observed, pl.Int64).alias("observed_until"))
     launchfetch.write_window(folder, launchfetch.Window({**window.frames, "launches": launches}, window.counts))
     line = {"time": facts["fetched_at"], "network": NETWORK, "launch": record["token"],
-            "requests": facts["requests"], "truncated": facts["truncated"]}
+            "requests": facts["requests"], "truncated": facts["truncated"], **facts.get("named", {})}
     with (live / LEDGER).open("a") as handle:
         handle.write(json.dumps(line) + "\n")
     if window.counts["launches_kept"] != 1:
@@ -313,7 +337,8 @@ def finish(folder: Path, live: Path, record: dict, facts: dict) -> dict:
 
 
 def fetch(client: avaxclient.Client, blocks: avaxclient.Blocks, guard: Guard, live: Path, token: str,
-          clock: Callable[[], float], prefix: bool = False, progress: Callable[[dict], None] = lambda _: None) -> dict:
+          clock: Callable[[], float], prefix: bool = False, progress: Callable[[dict], None] = lambda _: None,
+          limits: Caps | None = None) -> dict:
     """The live fetch (the module docstring's step 3); RECORD's content. LiveError when refused, FetchError (Stopped,
     DailyCap) when stopped with the checkpoint kept."""
     token = address(token)
@@ -321,12 +346,12 @@ def fetch(client: avaxclient.Client, blocks: avaxclient.Blocks, guard: Guard, li
     with one_at_a_time(live):
         if (folder / RECORD).is_file():
             return json.loads((folder / RECORD).read_text())
-        plan = read_plan(folder / "work") or plan_launch(client, blocks, guard, token, folder / "work")
-        total = estimate(plan)
-        if total > FETCH_CAP and not prefix:
-            raise LiveError(f"{total} requests, over the {FETCH_CAP} a live fetch may spend: refused (the first "
+        plan = read_plan(folder / "work") or plan_launch(client, blocks, guard, token, folder / "work", limits)
+        total, cap = estimate(plan), (limits or caps()).fetch
+        if total > cap and not prefix:
+            raise LiveError(f"{total} requests, over the {cap} a live fetch may spend: refused (the first "
                             f"part only is a second, explicit choice)")
-        kept = plan["others"][:fitting(plan)] if total > FETCH_CAP else plan["others"]
+        kept = plan["others"][:fitting(plan, cap)] if total > cap else plan["others"]
         mark = guard.sent
         try:
             have = gather(client, folder / "work", [plan["create"]["tx"], *kept], lambda done, of: progress(
@@ -337,5 +362,6 @@ def fetch(client: avaxclient.Client, blocks: avaxclient.Blocks, guard: Guard, li
             write_json(folder / "work/plan.json", plan)
         facts = {"fetched_at": int(clock()), "requests": plan["spent"], "truncated": len(kept) < len(plan["others"]),
                  "observed_until": plan["observed_until"], "transactions": len(kept) + 1,
-                 "of": len(plan["others"]) + 1}
+                 "of": len(plan["others"]) + 1,
+                 **({"named": {"named": True, "caps": list(limits)}} if limits is not None else {})}
         return finish(folder, live, record, facts)
