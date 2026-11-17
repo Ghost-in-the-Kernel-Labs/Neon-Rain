@@ -6,10 +6,12 @@
 <title>Neon Rain Viewer</title>
 <style>
 :root { --bg: #fbfbfa; --fg: #1d1d1f; --muted: #6b6b70; --line: #d9d9dc; --known: #2a6fdb; --after: #a9a9b0;
-        --buy: #1a7f4b; --sell: #b3261e; --panel: #ffffff; }
+        --buy: #1a7f4b; --sell: #b3261e; --panel: #ffffff; --heat-lo: #cde2fb; --heat-hi: #0d366b;
+        --unk-lo: #eeeeec; --unk-hi: #6b6b70; }
 @media (prefers-color-scheme: dark) {
   :root { --bg: #141416; --fg: #ececef; --muted: #9a9aa2; --line: #2e2e33; --known: #6ea2ff; --after: #5a5a62;
-          --buy: #4cc38a; --sell: #ff7a70; --panel: #1b1b1e; }
+          --buy: #4cc38a; --sell: #ff7a70; --panel: #1b1b1e; --heat-lo: #184f95; --heat-hi: #cde2fb;
+          --unk-lo: #2a2a2e; --unk-hi: #b8b8be; }
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45 system-ui, sans-serif; }
@@ -35,6 +37,12 @@ td.buy { color: var(--buy); } td.sell { color: var(--sell); }
 #asof-range { width: 100%; }
 .live { color: var(--sell); font-weight: 600; }
 #live-panel button { margin-right: 8px; }
+#heat { height: 380px; }
+#heat-tip { position: fixed; pointer-events: none; background: var(--panel); border: 1px solid var(--line);
+            border-radius: 6px; padding: 6px 8px; font-size: 12px; white-space: pre; }
+.legend { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.ramp { width: 160px; height: 10px; border-radius: 2px; }
+.swatch { display: inline-block; width: 18px; height: 3px; vertical-align: middle; }
 #names { padding-left: 18px; } #names button { font-family: ui-monospace, monospace; text-align: left; }
 </style>
 </head>
@@ -79,6 +87,18 @@ td.buy { color: var(--buy); } td.sell { color: var(--sell); }
     <input type="range" id="asof-range" aria-label="As of">
     <p class="note">Solid: the trades known at the chosen moment. Grey: what came after, for the eye only; checking a
       prediction against it is a run of the frozen harness, not this page.</p>
+  </div>
+  <div class="panel" id="heat-panel"><b>Holders' cost basis</b>
+    <p class="note">This heatmap is a picture of the data: where holders' average entry prices sit against the price.
+      It describes past trades, is not a score and predicts nothing.</p>
+    <p class="note" id="heat-window"></p>
+    <p class="error" id="heat-empty" hidden></p>
+    <svg id="heat" role="img" aria-label="Share of known-basis held supply by average cost over time, with the price"></svg>
+    <div class="legend" id="heat-legend"></div>
+    <p id="heat-now"></p>
+    <p class="note" id="heat-convention"></p>
+    <p class="note" id="heat-labelled"></p>
+    <div id="heat-tip" hidden></div>
   </div>
   <div class="panel stats" id="stats"></div>
   <div class="panel"><b>Prediction</b> <span class="note" id="prediction"></span></div>
@@ -303,6 +323,103 @@ function render(v) {
   $("shown").textContent = `The newest ${v.trades_shown} of ${s.trades} trades known.`;
   draw(v);
   showRecord(v);
+  showHeat(v);
+}
+
+// the holders' cost-basis heatmap (slice (vii)): the server bins; the page only paints
+let heat = null;
+
+async function showHeat(v) {
+  const q = new URLSearchParams({ network: v.network.key, token: v.launch.launch_id, units: usd() ? "usd" : "quote" });
+  if (v.as_of !== null) q.set("as_of", String(v.as_of));
+  try { heat = await get(`/api/heatmap?${q}`); drawHeat(heat); } catch (e) { showError(e); }
+}
+
+const pct = (x) => x === null || x === undefined ? "—" : (100 * x).toFixed(1) + "%";
+
+function mix(a, b, f) {
+  const css = getComputedStyle(document.documentElement);
+  const rgb = (name) => css.getPropertyValue(name).trim().match(/[0-9a-f]{2}/gi).map((h) => parseInt(h, 16));
+  const [x, y] = [rgb(a), rgb(b)];
+  return `rgb(${x.map((c, i) => Math.round(c + (y[i] - c) * f)).join(",")})`;
+}
+
+function heatGeometry(svg, h) {
+  const box = svg.getBoundingClientRect(), W = box.width || 800, H = 380, L = 64, R = 12, T = 22, B = 28;
+  const n = h.times.length, bins = h.edges.length - 1, cw = (W - L - R) / n, bh = (H - T - B) / bins;
+  const a = Math.log10(h.edges[0]), b = Math.log10(h.edges[bins]);
+  const t0 = h.launch.created, t1 = h.times[n - 1];
+  return { W, H, L, R, T, B, n, bins, cw, bh,
+    x: (t) => L + (W - L - R) * (t1 === t0 ? 1 : (t - t0) / (t1 - t0)),
+    y: (p) => T + (H - T - B) * (1 - (Math.log10(p) - a) / (b - a)) };
+}
+
+function drawHeat(h) {
+  const svg = $("heat"); svg.replaceChildren();
+  $("heat-window").textContent = `${h.window} Units: ${h.units} per token.`;
+  $("heat-convention").textContent = h.convention;
+  $("heat-empty").hidden = !h.empty;
+  $("heat-empty").textContent = h.empty ? `Nothing drawn: ${h.empty}.` : "";
+  const marks = h.labelled.map((m) => `${m.class} ${short(m.address)}`).join(", ");
+  $("heat-labelled").textContent = marks ? `Not holders (labelled, left out): ${marks}.` : "";
+  if (h.empty) { $("heat-legend").replaceChildren(); $("heat-now").textContent = ""; return; }
+  const g = heatGeometry(svg, h);
+  svg.setAttribute("viewBox", `0 0 ${g.W} ${g.H}`);
+  // the shading saturates at the 98th percentile of the filled cells, so one early lone holder does not wash out the rest
+  const filled = h.columns.flatMap((c) => c.cells).filter((x) => x > 0).sort((p, q) => p - q);
+  const top = filled.length ? filled[Math.floor(0.98 * (filled.length - 1))] : 1;
+  h.columns.forEach((c, i) => {
+    const x0 = g.L + i * g.cw;
+    if (c.unknown !== null) rect(svg, x0, 4, g.cw + 0.5, 12, mix("--unk-lo", "--unk-hi", c.unknown));
+    c.cells.forEach((share, k) => {
+      if (share > 0) rect(svg, x0, g.T + (g.bins - 1 - k) * g.bh, g.cw + 0.5, g.bh + 0.5,
+        mix("--heat-lo", "--heat-hi", Math.sqrt(Math.min(share / top, 1))));
+    });
+  });
+  text(svg, g.L - 6, 14, "unknown", "end");
+  for (let i = 0; i <= 4; i++) {
+    const p = 10 ** (Math.log10(h.edges[0]) + (Math.log10(h.edges[g.bins]) - Math.log10(h.edges[0])) * i / 4);
+    text(svg, g.L - 6, g.y(p) + 4, num(p), "end");
+  }
+  text(svg, g.L, g.H - 8, utc(h.launch.created), "start"); text(svg, g.W - g.R, g.H - 8, utc(h.times[g.n - 1]), "end");
+  const halo = h.price.map((p) => [g.x(p[0]), g.y(p[1])]);
+  path(svg, halo, "var(--panel)"); svg.lastChild.setAttribute("stroke-width", "4");
+  path(svg, halo, "var(--sell)"); svg.lastChild.setAttribute("stroke-width", "2");
+  heatLegend(top);
+  const last = h.columns[g.n - 1];
+  $("heat-now").textContent = `At ${utc(h.times[g.n - 1])}: ${pct(last.underwater)} of the known-basis supply was ` +
+    `bought above the last price (underwater), ${last.underwater === null ? "—" : pct(1 - last.underwater)} at or ` +
+    `below it (in profit); ${pct(last.unknown)} of held supply has an unknown basis and is not in the cells.`;
+}
+
+function heatLegend(top) {
+  const ramp = el("span", undefined, { class: "ramp" });
+  ramp.style.background = `linear-gradient(90deg, ${mix("--heat-lo", "--heat-hi", 0)}, ${mix("--heat-lo", "--heat-hi", 1)})`;
+  const unk = el("span", undefined, { class: "ramp" });
+  unk.style.background = `linear-gradient(90deg, ${mix("--unk-lo", "--unk-hi", 0)}, ${mix("--unk-lo", "--unk-hi", 1)})`;
+  const line = el("span", undefined, { class: "swatch" }); line.style.background = "var(--sell)";
+  $("heat-legend").replaceChildren(el("span", "Share of known-basis supply in a cell: >0"), ramp,
+    el("span", `${pct(top)} or more (square-root shading; blank: none)`), el("span", "· Unknown basis share of held supply: 0"),
+    unk, el("span", "100%"), el("span", "·"), line, el("span", "price (last trade)"));
+}
+
+function rect(svg, x, y, w, hgt, fill) {
+  const r = document.createElementNS(NS, "rect");
+  Object.entries({ x, y, width: w, height: hgt, fill }).forEach(([k, val]) => r.setAttribute(k, val));
+  svg.appendChild(r);
+}
+
+function heatHover(e) {
+  const tip = $("heat-tip");
+  if (!heat || heat.empty) { tip.hidden = true; return; }
+  const svg = $("heat"), g = heatGeometry(svg, heat), box = svg.getBoundingClientRect();
+  const sx = (e.clientX - box.left) * g.W / box.width, sy = (e.clientY - box.top) * g.H / box.height;
+  const i = Math.floor((sx - g.L) / g.cw), k = g.bins - 1 - Math.floor((sy - g.T) / g.bh);
+  if (i < 0 || i >= g.n || k < 0 || k >= g.bins) { tip.hidden = true; return; }
+  const c = heat.columns[i];
+  tip.textContent = `${utc(heat.times[i])}\navg cost ${num(heat.edges[k])} to ${num(heat.edges[k + 1])} ${heat.units}\n` +
+    `${pct(c.cells[k])} of known-basis supply\nunderwater ${pct(c.underwater)} · unknown basis ${pct(c.unknown)}`;
+  tip.style.left = `${e.clientX + 12}px`; tip.style.top = `${e.clientY + 12}px`; tip.hidden = false;
 }
 
 function draw(v) {
@@ -355,7 +472,9 @@ $("fetch").addEventListener("click", () => startFetch(false));
 $("fetch-prefix").addEventListener("click", () => startFetch(true));
 $("units").addEventListener("change", () => last && render(last));
 $("asof-range").addEventListener("change", (e) => { setAsof(Number(e.target.value)); show(); });
-window.addEventListener("resize", () => last && draw(last));
+window.addEventListener("resize", () => { if (last) draw(last); if (heat) drawHeat(heat); });
+$("heat").addEventListener("mousemove", heatHover);
+$("heat").addEventListener("mouseleave", () => { $("heat-tip").hidden = true; });
 loadNetworks().catch(showError);
 </script>
 </body>
