@@ -105,6 +105,9 @@ def test_the_page_is_served_and_binds_this_machine_only() -> None:
     assert cli.HOST == "127.0.0.1"
     page = cli.PAGE.read_text()
     assert "/api/view" in page and "/api/networks" in page and "<script src" not in page  # no outside code
+    assert "/api/record" in page and "/api/names" in page  # slices (v) and (iv)
+    assert not any(sink in page for sink in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write",
+                                             "eval(", "new Function"))  # chain text is set as text only
 
 
 def write_checkpoint(path: Path, rows: list[tuple[int, float | None]]) -> None:
@@ -230,6 +233,19 @@ def test_a_post_counts_then_fetches_in_the_background(tmp_path: Path) -> None:
     assert done["state"] == "done" and done["record"]["requests"] == counted["requests"]
     v = cli.answer(tmp_path, "/api/view", {"network": ["avalanche"], "token": [LIVE]})[1]
     assert v["live"] is True and v["summary"]["trades"] == 2
+    assert {p.name for p in tmp_path.iterdir()} == {"live", "locks"}  # live/, and the shared limiter's --locks
+    assert not (tmp_path / "names").exists()  # the server writes the names table never (R-059, a live name)
+
+
+def test_a_live_folder_holding_only_a_name_is_not_a_launch_on_disk(data: Path) -> None:
+    folder = data / "live/avalanche" / LIVE
+    folder.mkdir(parents=True)
+    (folder / "name.json").write_text(json.dumps({"address": LIVE, "tx": "0xc1", "name": "Only", "symbol": "O"}))
+    with pytest.raises(f.NotOnDisk):
+        f.view(data, "avalanche", LIVE)
+    assert all(not r["live"] for r in f.listing(data, "avalanche"))
+    names = cli.answer(data, "/api/names", {"network": ["avalanche"], "name": ["only"]})[1]
+    assert names["matches"] == [{"address": LIVE, "name": "Only", "symbol": "O", "live": True}]
 
 
 def test_a_post_is_refused_for_solana_a_bad_token_and_while_one_runs(tmp_path: Path) -> None:

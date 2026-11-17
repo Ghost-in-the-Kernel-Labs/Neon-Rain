@@ -1731,10 +1731,21 @@ it is `in force`.
   and Avalanche, filler behind one limiter, does not; a capped, counted, explicit fetch cannot spend a host's
   allowance by accident; a viewing cache that no index reads cannot leak into a trial. **Source:** Claude Fable (the
   ruling tier), 2026-11-17, under Ghost's delegation (R-052's); Ghost may overrule any of these.
+- **Amended, 2026-11-17 (the ruling tier): a live launch's name.** The server writes under `<data>/live` and nowhere
+  else, as (3) says; `<data>/names/<network>.jsonl` is written only by `scripts/names.py`, for launches of the census
+  or the universe. A live count may spend one request, inside its 60 and counted in the ledger, on the create's
+  transaction when neither place has the token's name, and keeps the name in that launch's own folder under
+  `live/<network>/<launch>/`; a folder that holds a name and no frames is not a launch on disk. The lookup by name
+  reads the names table and the live folders, the table first, and lists a live launch's name marked "live fetch,
+  not in the universe". **Why:** one folder the server can write keeps (3) a rule a test can hold, and the names
+  table stays what the CLI fetched, unmixed with what was looked at by hand. **Source:** Claude Fable (the ruling
+  tier), 2026-11-17, under Ghost's delegation (R-052's); Ghost may overrule.
 - **Why:** the five points were open in the TODO; each answer is the one the rules already imply (R-009, HAR-09,
   R-050, R-056, the supply-chain and data rules), so the page can be built without a question that costs Ghost hours.
-- **Held by:** `test/test_frontend.py`, `test/test_frontlive.py`; `scripts/checks/frontend.py`,
-  `scripts/checks/frontlive.py`, `scripts/frontend.py`, `scripts/frontend/index.html`.
+- **Held by:** `test/test_frontend.py`, `test/test_frontlive.py`, `test/test_frontrecord.py`,
+  `test/test_frontnames.py`; `scripts/checks/frontend.py`, `scripts/checks/frontlive.py`,
+  `scripts/checks/frontrecord.py`, `scripts/checks/frontnames.py`, `scripts/frontend.py`, `scripts/names.py`,
+  `scripts/frontend/index.html`.
 - **Source:** Ghost's order of 2026-11-16 and 2026-11-17 ("start on the front end while the fetches run"); the
   five answers by Claude Opus (coordinator), 2026-11-17; Ghost may overrule any of them (J-138).
 - **Status:** in force

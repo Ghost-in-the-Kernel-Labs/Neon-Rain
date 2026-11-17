@@ -35,6 +35,7 @@ td.buy { color: var(--buy); } td.sell { color: var(--sell); }
 #asof-range { width: 100%; }
 .live { color: var(--sell); font-weight: 600; }
 #live-panel button { margin-right: 8px; }
+#names { padding-left: 18px; } #names button { font-family: ui-monospace, monospace; text-align: left; }
 </style>
 </head>
 <body>
@@ -42,7 +43,8 @@ td.buy { color: var(--buy); } td.sell { color: var(--sell); }
 <h1>Neon Rain Viewer</h1>
 <form id="form">
   <label>Network <select name="network" id="network"></select></label>
-  <label>Token address <input name="token" id="token" list="launches" placeholder="a launch id" autocomplete="off"></label>
+  <label>Token address or name <input name="token" id="token" list="launches" placeholder="a launch id or a name"
+    autocomplete="off"></label>
   <datalist id="launches"></datalist>
   <label>Units <select name="units" id="units"><option value="quote">Quote</option>
     <option value="usd">USD</option></select></label>
@@ -51,6 +53,12 @@ td.buy { color: var(--buy); } td.sell { color: var(--sell); }
 </form>
 <p class="note" id="route"></p>
 <p class="error" id="error" hidden></p>
+<section class="panel" id="names-panel" hidden>
+  <b>Addresses with this name</b> <span class="note">A name is chain text anyone can choose: it is not unique and
+    never the identity. Choose an address.</span>
+  <ul id="names"></ul>
+  <p class="note" id="names-more"></p>
+</section>
 <section class="panel" id="live-panel" hidden>
   <b>Not on disk.</b> <span class="note">A live fetch reads this launch from the chain now (Avalanche only, at most
     2,000 requests at 2 a second, through the shared limiter); it is cached outside the repository, never part of the
@@ -64,6 +72,7 @@ td.buy { color: var(--buy); } td.sell { color: var(--sell); }
 <section id="out" hidden>
   <div class="panel">
     <div class="note" id="title"></div>
+    <div class="note" id="token-name" hidden></div>
     <p class="live" id="live-mark" hidden></p>
     <p class="note" id="usd-note" hidden></p>
     <svg id="chart" role="img" aria-label="Price per token over time"></svg>
@@ -73,6 +82,12 @@ td.buy { color: var(--buy); } td.sell { color: var(--sell); }
   </div>
   <div class="panel stats" id="stats"></div>
   <div class="panel"><b>Prediction</b> <span class="note" id="prediction"></span></div>
+  <div class="panel" id="record"><b>The harness's record at this moment</b>
+    <p id="record-token"></p><p class="note" id="record-why"></p>
+    <div class="table"><table hidden id="record-table"><thead><tr><th>Test</th><th>Metric</th><th>Mean</th>
+      <th>Dispersion</th><th>Trials so far</th><th>Date</th><th>Config</th></tr></thead><tbody id="record-lines">
+      </tbody></table></div>
+    <p class="note" id="record-network"></p><p class="note" id="record-notes"></p></div>
   <div class="panel table"><table><thead><tr><th>Time (UTC)</th><th>Side</th><th>Holder</th><th>Tokens</th>
     <th id="quote-head">Quote</th></tr></thead><tbody id="trades"></tbody></table>
     <p class="note" id="shown"></p></div>
@@ -140,8 +155,11 @@ function showError(e) { $("error").textContent = e.message; $("error").hidden = 
 async function show() {
   $("error").hidden = true;
   $("live-panel").hidden = true;
+  $("names-panel").hidden = true;
   const token = $("token").value.trim();
-  if (!token) return showError(new Error("enter a token address"));
+  if (!token) return showError(new Error("enter a token address or name"));
+  const pattern = ADDRESS[$("network").value];
+  if (pattern && !pattern.test(token)) return offerNames(token);
   const as = asofSeconds();
   const q = new URLSearchParams({ network: $("network").value, token });
   if (as !== null) q.set("as_of", String(as));
@@ -150,6 +168,58 @@ async function show() {
     if (e.body && e.body.not_on_disk) return offerCount();
     showError(e);
   }
+}
+
+// a name is looked up, never trusted: every address bearing it is offered, the choice is the reader's
+const ADDRESS = { avalanche: /^0x[0-9a-fA-F]{40}$/, solana: /^[1-9A-HJ-NP-Za-km-z]{32,44}$/ };
+
+async function offerNames(name) {
+  $("out").hidden = true;
+  const q = new URLSearchParams({ network: $("network").value, name });
+  let found;
+  try { found = await get(`/api/names?${q}`); } catch (e) { return showError(e); }
+  if (!found.matches.length) return showError(new Error(`no address on record with the name or symbol "${name}" ` +
+    "(names: Avalanche's census and live fetches; Solana's are not read yet)"));
+  $("names").replaceChildren(...found.matches.map((m) => {
+    const pick = el("button", `${m.address} · ${m.name} (${m.symbol})` +
+      (m.live ? " · live fetch, not in the universe" : ""), { type: "button" });
+    pick.addEventListener("click", () => { $("token").value = m.address; show(); });
+    const item = el("li"); item.append(pick); return item;
+  }));
+  $("names-more").textContent = found.more ? `${found.more} more not shown.` : "";
+  $("names-panel").hidden = false;
+}
+
+async function showRecord(v) {
+  const q = new URLSearchParams({ network: v.network.key, token: v.launch.launch_id });
+  if (v.as_of !== null) q.set("as_of", String(v.as_of));
+  const names = new URLSearchParams({ network: v.network.key, name: v.launch.launch_id });
+  try {
+    const [r, n] = await Promise.all([get(`/api/record?${q}`), get(`/api/names?${names}`)]);
+    renderRecord(r);
+    const m = n.matches[0];
+    $("token-name").hidden = !m;
+    $("token-name").textContent = m ? `Named on chain: ${m.name} (${m.symbol}); chain text, not the identity` +
+      (m.live ? " (live fetch, not in the universe)." : ".") : "";
+  } catch (e) { showError(e); }
+}
+
+function renderRecord(r) {
+  $("record-token").textContent = r.token_message.charAt(0).toUpperCase() + r.token_message.slice(1) + ".";
+  $("record-why").textContent = `Why: ${r.why}. Nothing here is computed by this page.`;
+  const rows = r.network_measurements;
+  $("record-table").hidden = !rows.length;
+  $("record-lines").replaceChildren(...rows.map((m) => {
+    const row = el("tr");
+    row.append(...[m.section, m.metric, m.mean, m.dispersion, m.trials_so_far, m.date, m.config_hash]
+      .map((x) => el("td", x)));
+    return row;
+  }));
+  const tests = r.sections.map((s) => s.title).join("; ");
+  $("record-network").textContent = (rows.length ? `The network's token trials whole by ${r.lines_until || "now"}, ` +
+    "over their samples, not this token's." : r.network_message + ".") + (tests ? ` Tests on record: ${tests}.` : "");
+  $("record-notes").textContent = `${r.uncited_lines} token trial line(s) no RESULTS section cites (drafts, network ` +
+    `not on record); ${r.equity_lines} equity line(s), not tokens; ${r.goldens}.`;
 }
 
 let pending = null;  // the network and token a count was asked for
@@ -232,6 +302,7 @@ function render(v) {
   }));
   $("shown").textContent = `The newest ${v.trades_shown} of ${s.trades} trades known.`;
   draw(v);
+  showRecord(v);
 }
 
 function draw(v) {

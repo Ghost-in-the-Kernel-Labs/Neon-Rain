@@ -31,6 +31,7 @@ class Chain:
     def __init__(self, seconds: Callable[[int], int], head: int) -> None:
         self.seconds, self.head = seconds, head
         self.receipts: dict[str, dict] = {}
+        self.transactions: dict[str, dict] = {}  # eth_getTransactionByHash's answers (none: null)
         self.extra_logs: list[dict] = []
         self.data: dict[str, list[dict]] = {}
         self.calls: dict[str, str] = {}
@@ -49,6 +50,8 @@ class Chain:
             return None if number > self.head else {"number": hex(number), "timestamp": hex(self.seconds(number))}
         if method == "eth_getTransactionReceipt":
             return self.receipts.get(params[0])
+        if method == "eth_getTransactionByHash":
+            return self.transactions.get(params[0])
         if method == "eth_call":
             return self.calls[params[0]["data"]]
         first, last = int(params[0]["fromBlock"], 16), int(params[0]["toBlock"], 16)

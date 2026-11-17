@@ -4,7 +4,11 @@ repository that no index, labelling pass, trial or probe reads. Solana's is a la
 
   1. The create check (`find_create`), before anything else: the Data API's `addresses/<token>` names the token's
      deployment transaction; its receipt must hold exactly one Create of the launchpad, for this token; anything
-     else is refused, NO_DECODER.
+     else is refused, NO_DECODER. Then its name (slice (iv), R-059's amendment on a live launch's name): the create
+     transaction read once (`record_name`), a request of the count's (inside its COUNT_CAP and in the ledger's
+     count), kept as NAME in the launch's own folder, never in the names table (`scripts/names.py` writes that); no
+     request when the table or the folder has the token's name. A folder holding a name and no RECORD is not a
+     launch on disk.
   2. The count (`count`): the create check, the 7 days' last block (or the head for a younger launch), every page of
      the token's Data API transfers; at most COUNT_CAP requests, else refused, TOO_LARGE_TO_COUNT. The estimate is
      the requests spent so far, a receipt per other transaction, and a migrated launch's eth_call and sample windows
@@ -27,12 +31,13 @@ from pathlib import Path
 import polars as pl
 
 from neonrain.chain import arena, evm
-from scripts.checks import avaxcensus, avaxclient, avaxframes, launchfetch
+from scripts.checks import avaxcensus, avaxclient, avaxframes, frontnames, launchfetch
 
 FOLDER = "live"  # under the data folder; read by the front end only (R-059 (3))
 NETWORK = "avalanche"
 ROUTE = "Avalanche Data API and public RPC (R-056)"
 RECORD = "live.json"
+NAME = "name.json"  # a live launch's names table line, in its own folder (the server writes under live/ only)
 LEDGER = "ledger.jsonl"
 COUNT_CAP = 60
 FETCH_CAP = 2_000
@@ -140,6 +145,23 @@ def find_create(client: avaxclient.Client, blocks: avaxclient.Blocks, token: str
     return create, first
 
 
+def record_name(client: avaxclient.Client, data: Path, create: dict) -> None:
+    """The create's names (one eth_getTransactionByHash, counted with the count's) as NAME in the launch's folder
+    under `<data>/live`, unless the names table (read only) or that folder has the token's name already."""
+    path = data / FOLDER / NETWORK / create["token"] / NAME
+    table = frontnames.table(data, NETWORK)
+    if path.is_file() or any(line.get("address") == create["token"] for line in frontnames.read_table(table)):
+        return
+    found = client.rpc("eth_getTransactionByHash", [create["tx"]])
+    write_json(path, frontnames.avalanche_entry(create["token"], create["tx"], found if isinstance(found, dict) else None))
+
+
+def live_names(data: Path, network: str) -> list[dict]:
+    """The names kept in the live folders of a network, in path order, each marked `live`."""
+    found = sorted((data / FOLDER / network).glob(f"*/{NAME}"))
+    return [{**json.loads(p.read_text()), "live": True} for p in found]
+
+
 def span(blocks: avaxclient.Blocks, created: int) -> dict:
     """The last block read, the second rows must be before, and observed_until: A = 7 days, or the head's second."""
     head = blocks.time("latest")
@@ -214,6 +236,7 @@ def write_json(path: Path, value: object) -> None:
 def plan_launch(client: avaxclient.Client, blocks: avaxclient.Blocks, guard: Guard, token: str, work: Path) -> dict:
     """The count's reads, kept under `work` (the plan, the rows, the create's receipt); the plan returned."""
     create, first = find_create(client, blocks, token)
+    record_name(client, work.parents[3], create)  # work is <data>/live/avalanche/<token>/work
     plan = {"create": create, **span(blocks, create["time"])}
     rows = read_rows(client, token, create["block"], plan, COUNT_CAP - guard.sent)
     plan["others"], plan["pool_at"] = transactions(rows, create["tx"])

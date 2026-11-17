@@ -209,3 +209,42 @@ def test_only_the_front_end_names_the_live_folder() -> None:
              if names.search(p.read_text())}
     assert found <= allowed and "scripts/checks/frontlive.py" in found
     assert frontlive.FOLDER == "live"
+
+
+
+
+def test_a_live_count_keeps_the_name_in_its_folder_counted_and_never_in_the_table(tmp_path: Path) -> None:
+    from test_frontnames import abi
+
+    chain = serve(migrated())
+    chain.transactions["0xc1"] = {"hash": "0xc1", "to": avaxcensus.arena.LAUNCHPAD,
+                                  "input": abi("0x30f51a46", [b"Live", b"LV"])}
+    client, blocks, guard = wired(chain, tmp_path)
+    first = frontlive.count(client, blocks, guard, tmp_path / "live", TOKEN)["spent"]
+    folder = tmp_path / "live/avalanche" / TOKEN
+    assert json.loads((folder / frontlive.NAME).read_text()) == {"address": TOKEN, "tx": "0xc1", "name": "Live",
+                                                                 "symbol": "LV"}
+    assert frontlive.live_names(tmp_path, "avalanche") == [{"address": TOKEN, "tx": "0xc1", "name": "Live",
+                                                            "symbol": "LV", "live": True}]
+    (folder / "work/plan.json").unlink()  # counted again: the folder has the name, no request for it
+    client, blocks, guard = wired(chain, tmp_path)
+    assert frontlive.count(client, blocks, guard, tmp_path / "live", TOKEN)["spent"] == first - 1
+    found = frontlive.fetch(client, blocks, guard, tmp_path / "live", TOKEN, lambda: 0)
+    ledger = [json.loads(x) for x in (tmp_path / "live/ledger.jsonl").read_text().splitlines()]
+    assert ledger[-1]["requests"] == found["requests"] == guard.sent  # the ledger counts what the count spent
+    assert not (tmp_path / "names").exists()
+
+
+def test_a_name_in_the_table_is_not_read_again_live(tmp_path: Path) -> None:
+    from scripts.checks import frontnames
+
+    frontnames.append(frontnames.table(tmp_path, "avalanche"),
+                      [{"address": TOKEN, "tx": "0xc1", "name": "Census", "symbol": "C"}])
+    before = frontnames.table(tmp_path, "avalanche").read_text()
+    spent = {}
+    for name, folder in (("named", tmp_path), ("unnamed", tmp_path / "other")):
+        client, blocks, guard = wired(serve(migrated()), folder)
+        spent[name] = frontlive.count(client, blocks, guard, folder / "live", TOKEN)["spent"]
+    assert spent["named"] == spent["unnamed"] - 1 <= frontlive.COUNT_CAP  # the name's request, inside the 60
+    assert not (tmp_path / "live/avalanche" / TOKEN / frontlive.NAME).exists()
+    assert frontnames.table(tmp_path, "avalanche").read_text() == before  # read, never written
