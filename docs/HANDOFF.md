@@ -77,10 +77,10 @@ a failure, and each command resumes from its own checkpoint). **The container is
 2. **Check the detached runs** (above); keep the session open while they run, or record where they stopped. **A container
    restart or an idle session stops them** (seen twice on 2026-11-16; the disk survived both times): restart with
    `setsid nohup bash /home/user/nr-data/quote/run-public.sh` and `.../avax/runs/quote.sh` (each resumes from its
-   checkpoint). Newest R2 restart copies (2026-11-17 05:18 UTC): SOL/USD checkpoint, 38,578 points
-   (`aaedc998880836e6e9bc787368e654de680709b6351194e810eb12cc9dc2f6ea`); AVAX/USD checkpoint, 16,674 points
-   (`5c7553bc6ad87a40258b111717ea363959a48270790191aa2b0873363ad9af5f`), of 54,553 and 54,722; about 450 and 1,300
-   points an hour since J-137's fix. The census, frames and histories are whole and in R2 (manifest rows).
+   checkpoint). Newest R2 restart copies (2026-11-17 16:35 UTC): SOL/USD checkpoint, 43,811 points
+   (`856e01865d35aa1a08bfe2b80160f7aa11d7f603b63182f8683fff13b6fdb5b5`); AVAX/USD checkpoint, 26,846 points
+   (`9fbb51dc6e3843310cc324e6b6856b11ae487c787eddb730a71c8e961e5b34ea`), of 54,553 and 54,722; about 450 and 600 to
+   1,300 points an hour since J-137's fix. The census, frames and histories are whole and in R2 (manifest rows).
 3. **When SOL/USD is whole** (`DONE` in `public-run.log`, `solusd.parquet` written): `r2.py put` the series and the
    checkpoint; the labelling pass (`scripts/chain/label.py --windows DIR --quote FILE --out DIR --from-r2
    universe_index.tsv`); `data/MANIFEST.md`'s `solana-quote-usd` and `solana-labels` rows; NR-F-15 to final; the
@@ -100,6 +100,14 @@ a failure, and each command resumes from its own checkpoint). **The container is
    fetch ordered). The per-group cell floor is not computed by the command; build it only if it decides something.
 5. **T-07's real run on Solana**, after the truncation test is also run on a real sample; then 10.6 (what a top looked
    like, the design slice only).
+6. **The front end (Ghost's order; R-059 and its two amendments; TODO "Later: the front end"):** slices (i) to (v)
+   are shipped (J-138 to J-145): `.venv/bin/python scripts/frontend.py --data /home/user/nr-data` serves
+   `http://127.0.0.1:8765/` (a session that finds it gone restarts it the same way, detached). Avalanche's live fetch
+   is on; Solana's is built and off. **After 3's SOL/USD is whole, in order:** run `.venv/bin/python
+   scripts/frontend_check.py --solana MINT --data /home/user/nr-data --scratch DIR` once on a small universe launch
+   older than 7 days (DIR outside the repository and the data folder); "identical" lets the server be restarted with
+   `--live-solana`, any difference goes to the ruling tier; then Solana's names, counted first (over 10,000 requests
+   goes to the ruling tier). Slice (vi), the prediction, waits for phase 15.
 
 
 ## Starting a session cold
@@ -155,6 +163,10 @@ None of these blocks the next session's work.
    models (R-039 wants tiers).
 9. **After T-08 (not before):** whether to pay for other launches' price paths (R-047, NR-F-13); Helius's credits are
    no longer needed for SOL/USD (the public route).
+10. **The front end's three questions** (R-059's first amendment, none blocks): whether to pay for a Solana RPC so busy
+   launches (10,000 to 26,000 trades) are fetched whole, not their first 2,000 requests; whether tokens outside the two
+   launchpads get a decoder (the same direction question as 4); whether the page is for you alone (if not, the hosts'
+   terms of use are read first, 5, and it stays bound to 127.0.0.1 until then).
 
 
 ## Trials: questions settled by running something
