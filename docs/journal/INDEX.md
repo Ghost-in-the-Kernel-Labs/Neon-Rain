@@ -142,3 +142,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-136 | (5)(v)'s Avalanche path built: `scripts/t08.py real --chain avalanche`, the dry assembly's counts under a reading | decision | `J-131-140.md:53` |
 | J-137 | The SOL/USD public fetch wedged on version-1 transactions; read up to version 1 | failure-missed | `J-131-140.md:63` |
 | J-138 | The front end's first slice: a page over the frames on disk, cut at a moment, no prediction | decision | `J-131-140.md:73` |
+| J-139 | The front end's second slice: prices in USD, from the series so far | decision | `J-131-140.md:83` |
