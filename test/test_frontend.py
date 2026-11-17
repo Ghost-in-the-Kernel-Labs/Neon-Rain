@@ -105,6 +105,9 @@ def test_the_page_is_served_and_binds_this_machine_only() -> None:
     assert cli.HOST == "127.0.0.1"
     page = cli.PAGE.read_text()
     assert "/api/view" in page and "/api/networks" in page and "<script src" not in page  # no outside code
+    assert "/api/record" in page and "/api/names" in page  # slices (v) and (iv)
+    assert not any(sink in page for sink in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write",
+                                             "eval(", "new Function"))  # chain text is set as text only
 
 
 def write_checkpoint(path: Path, rows: list[tuple[int, float | None]]) -> None:

@@ -3,7 +3,9 @@
     .venv/bin/python scripts/frontend.py --data /home/user/nr-data [--port 8765] [--locks /home/user/nr-data/avax]
 
 Serves `scripts/frontend/index.html` and JSON answers: `/api/networks`, `/api/launches?network=`,
-`/api/view?network=&token=&as_of=` (`scripts/checks/frontend.py`) and `/api/fetch-status`; a GET never fetches.
+`/api/view?network=&token=&as_of=` (`scripts/checks/frontend.py`), `/api/record?network=&token=&as_of=` (the
+harness's record at the moment, read from the repository, `frontrecord.py`), `/api/names?network=&name=` (the
+addresses of a name in `<data>/names`, `frontnames.py`) and `/api/fetch-status`; a GET never fetches.
 The live fetch (R-059 as amended, slice (iii); `scripts/checks/frontlive.py`) is two POSTs with a JSON body
 `{network, token, prefix}`, refused (403) unless the Origin is this server's own address: `/api/count` (answered
 when counted) and `/api/fetch` (run in a background thread, one at a time; `/api/fetch-status` says how far).
@@ -25,7 +27,7 @@ from urllib.parse import parse_qs, urlparse
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts.chain import avax_quote, quote_usd  # noqa: E402
-from scripts.checks import avaxclient, frontend, frontlive  # noqa: E402
+from scripts.checks import avaxclient, frontend, frontlive, frontnames, frontrecord  # noqa: E402
 
 PAGE = Path(__file__).with_name("frontend") / "index.html"
 HOST = "127.0.0.1"
@@ -80,6 +82,17 @@ class Live:
             return dict(self.status)
 
 
+class BadMoment(ValueError):
+    """An `as_of` that is not a Unix second."""
+
+
+def moment(text: str) -> int | None:
+    """`as_of` as a Unix second, None when empty; BadMoment when it is not one."""
+    if text and not text.lstrip("-").isdigit():
+        raise BadMoment(f"as_of {text!r} is not a Unix time in seconds")
+    return int(text) if text else None
+
+
 def answer(data: Path, path: str, query: dict[str, list[str]], live: Live | None = None) -> tuple[int, object]:
     """(status, JSON body) of one GET."""
     def one(name: str) -> str:
@@ -90,12 +103,16 @@ def answer(data: Path, path: str, query: dict[str, list[str]], live: Live | None
         if path == "/api/launches":
             return 200, frontend.listing(data, one("network"))
         if path == "/api/view":
-            as_of = one("as_of")
-            if as_of and not as_of.lstrip("-").isdigit():
-                return 400, {"error": f"as_of {as_of!r} is not a Unix time in seconds"}
-            return 200, frontend.view(data, one("network"), one("token"), int(as_of) if as_of else None)
+            return 200, frontend.view(data, one("network"), one("token"), moment(one("as_of")))
+        if path == "/api/record":
+            key = frontend.network(one("network")).key
+            return 200, frontrecord.record(ROOT, key, one("token"), moment(one("as_of")))
+        if path == "/api/names":
+            return 200, frontnames.lookup(data, frontend.network(one("network")).key, one("name"))
         if path == "/api/fetch-status":
             return 200, live.read() if live is not None else {"state": "idle"}
+    except BadMoment as error:
+        return 400, {"error": str(error)}
     except frontend.NotOnDisk as error:
         return 404, {"error": str(error), "not_on_disk": True}
     except frontend.ViewError as error:

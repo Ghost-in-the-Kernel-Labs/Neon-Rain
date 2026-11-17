@@ -1733,8 +1733,10 @@ it is `in force`.
   ruling tier), 2026-11-17, under Ghost's delegation (R-052's); Ghost may overrule any of these.
 - **Why:** the five points were open in the TODO; each answer is the one the rules already imply (R-009, HAR-09,
   R-050, R-056, the supply-chain and data rules), so the page can be built without a question that costs Ghost hours.
-- **Held by:** `test/test_frontend.py`, `test/test_frontlive.py`; `scripts/checks/frontend.py`,
-  `scripts/checks/frontlive.py`, `scripts/frontend.py`, `scripts/frontend/index.html`.
+- **Held by:** `test/test_frontend.py`, `test/test_frontlive.py`, `test/test_frontrecord.py`,
+  `test/test_frontnames.py`; `scripts/checks/frontend.py`, `scripts/checks/frontlive.py`,
+  `scripts/checks/frontrecord.py`, `scripts/checks/frontnames.py`, `scripts/frontend.py`, `scripts/names.py`,
+  `scripts/frontend/index.html`.
 - **Source:** Ghost's order of 2026-11-16 and 2026-11-17 ("start on the front end while the fetches run"); the
   five answers by Claude Opus (coordinator), 2026-11-17; Ghost may overrule any of them (J-138).
 - **Status:** in force

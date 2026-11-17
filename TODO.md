@@ -180,6 +180,13 @@ the frames passing `check_token_market`, and the manifest rows with the holder r
   - [x] (iii) A token not on disk, Avalanche: done (J-141): counted, then fetched live on a press through R-056's limiter
     into `<data>/live` (`scripts/checks/frontlive.py`), marked live and truncated when so.
   - [ ] (iii) A token not on disk, Solana: built later, off until SOL/USD is whole (R-059 as amended).
-  - [ ] (iv) A token by name.
-  - [ ] (v) The harness's recorded results at a moment (a measurement, HAR-09), never the page's own score.
+  - [x] (iv) A token by name, Avalanche: done (J-143): the launchpad's two create methods decoded
+    (`scripts/checks/frontnames.py`), the census's names read once through R-056's limiter into
+    `<data>/names/avalanche.jsonl` (`scripts/names.py`), a live count recording its launch's name; the page's token
+    field takes a name and offers every matching address (case ignored; text only, never the identity).
+  - [ ] (iv) Names, Solana: the pump.fun create decoder and the table code built offline (J-143); no request until
+    SOL/USD is whole, then counted first (R-059 as amended).
+  - [x] (v) The harness's record at a moment (J-142): read, never computed (`scripts/checks/frontrecord.py`); the
+    record names no token, so the page says "no measurement on record for this token at this moment" and shows
+    apart the network's token trials lines a RESULTS section cites, whole by the moment's day (none yet).
   - [ ] (vi) The prediction, once phase 15 has a model.

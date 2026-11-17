@@ -145,3 +145,5 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-139 | The front end's second slice: prices in USD, from the series so far | decision | `J-131-140.md:83` |
 | J-140 | The fast loop re-based to 60 s and its tests audited for speed | decision | `J-131-140.md:93` |
 | J-141 | The front end's slice (iii) for Avalanche: a launch not on disk, counted, then fetched live on a press | decision | `J-141-150.md:3` |
+| J-142 | The front end's slice (v): the harness's record at a moment, read, and no key made up for a token | decision | `J-141-150.md:13` |
+| J-143 | The front end's slice (iv): names decoded from the create, the Avalanche census's read once, a name offering its addresses | decision | `J-141-150.md:23` |

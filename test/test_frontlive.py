@@ -209,3 +209,21 @@ def test_only_the_front_end_names_the_live_folder() -> None:
              if names.search(p.read_text())}
     assert found <= allowed and "scripts/checks/frontlive.py" in found
     assert frontlive.FOLDER == "live"
+
+
+
+def test_a_live_count_records_the_launchs_name_once(tmp_path: Path) -> None:
+    from test_frontnames import abi
+
+    chain = serve(migrated())
+    chain.transactions["0xc1"] = {"hash": "0xc1", "to": avaxcensus.arena.LAUNCHPAD,
+                                  "input": abi("0x30f51a46", [b"Live", b"LV"])}
+    client, blocks, guard = wired(chain, tmp_path)
+    first = frontlive.count(client, blocks, guard, tmp_path / "live", TOKEN)["spent"]
+    table = tmp_path / "names/avalanche.jsonl"
+    assert [json.loads(x) for x in table.read_text().splitlines()] == [
+        {"address": TOKEN, "tx": "0xc1", "name": "Live", "symbol": "LV"}]
+    (tmp_path / "live/avalanche" / TOKEN / "work/plan.json").unlink()  # counted again: the name is not read again
+    client, blocks, guard = wired(chain, tmp_path)
+    assert frontlive.count(client, blocks, guard, tmp_path / "live", TOKEN)["spent"] == first - 1
+    assert len(table.read_text().splitlines()) == 1
