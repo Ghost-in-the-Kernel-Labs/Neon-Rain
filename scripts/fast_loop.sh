@@ -12,7 +12,7 @@ bin=.venv/bin
 fast_logs=$(mktemp -d)
 mapfile -t shards < <($bin/python - <<'PY'
 import glob
-WEIGHT = {"test_t08_pins": 20.0, "test_tkh_mirror": 16.1, "test_tkh_goldens": 5.3, "test_tkh_adversarial": 5.3,
+WEIGHT = {"test_tkh_mirror": 16.1, "test_t08_rows": 11.9, "test_t08_pins": 10.8, "test_tkh_goldens": 5.3, "test_tkh_adversarial": 5.3,
           "test_baselines": 2.5, "test_harness_adversarial": 2.3, "test_tkh_split": 1.8, "test_tkh_synthetic": 1.7,
           "test_commit_script": 1.4, "test_table": 1.3, "test_tree": 1.3, "test_indicators": 1.2,
           "test_checkpoint": 1.2, "test_actors_aggregates": 1.1, "test_feature_table": 1.1, "test_next_id": 1.0}
