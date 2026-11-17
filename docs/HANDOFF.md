@@ -77,10 +77,11 @@ a failure, and each command resumes from its own checkpoint). **The container is
 2. **Check the detached runs** (above); keep the session open while they run, or record where they stopped. **A container
    restart or an idle session stops them** (seen twice on 2026-11-16; the disk survived both times): restart with
    `setsid nohup bash /home/user/nr-data/quote/run-public.sh` and `.../avax/runs/quote.sh` (each resumes from its
-   checkpoint). Newest R2 restart copies (2026-11-17 16:35 UTC): SOL/USD checkpoint, 43,811 points
-   (`856e01865d35aa1a08bfe2b80160f7aa11d7f603b63182f8683fff13b6fdb5b5`); AVAX/USD checkpoint, 26,846 points
-   (`9fbb51dc6e3843310cc324e6b6856b11ae487c787eddb730a71c8e961e5b34ea`), of 54,553 and 54,722; about 450 and 600 to
-   1,300 points an hour since J-137's fix. The census, frames and histories are whole and in R2 (manifest rows).
+   checkpoint). Newest R2 restart copies (2026-11-17 21:27 UTC): SOL/USD checkpoint, 45,574 points
+   (`695f0fad6bb847c97e9cb5cdf2f0b637287a28c797b1ff5f31e1c6f0097fe40b`); AVAX/USD checkpoint, 29,689 points
+   (`0c8b328f1b1fec9cfc13ce3803c84ac0e8d903ab83b928f0aa106d8dced7ee09`), of 54,553 and 54,722; about 410 and 590
+   points an hour that evening. SOL/USD's public RPC answers many reads 413 "You have used your data allowance" (and
+   some -32019 long-term storage): the fetch retries by itself; a paid RPC is Ghost's question (item 10). The census, frames and histories are whole and in R2 (manifest rows).
 3. **When SOL/USD is whole** (`DONE` in `public-run.log`, `solusd.parquet` written): `r2.py put` the series and the
    checkpoint; the labelling pass (`scripts/chain/label.py --windows DIR --quote FILE --out DIR --from-r2
    universe_index.tsv`); `data/MANIFEST.md`'s `solana-quote-usd` and `solana-labels` rows; NR-F-15 to final; the
