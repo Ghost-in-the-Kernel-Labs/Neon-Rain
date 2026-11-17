@@ -1701,6 +1701,36 @@ it is `in force`.
   that fetches from a network caches outside the repository only. Later slices, in order: prices in USD from the
   quote series; a live fetch of a token not on disk (through R-050's and R-056's limiters); names; the harness's
   recorded results at a moment; the prediction once phase 15 has a model.
+- **Amended, 2026-11-17 (the ruling tier): the live fetch, slice (iii).** (1) Built now. Avalanche is live now,
+  every request through `avaxclient.Client` and R-056's one limiter (`/home/user/nr-data/avax`). Solana's fetcher (a
+  public-route launch history: `getSignaturesForAddress`, then `getTransaction`, decoded by `neonrain/chain/pump.py`,
+  sent through the same `Limiter` class, at most 2 a second) is built and tested offline now and sends no request
+  until SOL/USD is whole and the route has given the same swaps rows as Helius's on one launch on disk; it is
+  switched on by a server flag, off by default, by the coordinator. No Helius request from the page. (2) Only a
+  launch of pump.fun or of `0x8315f1eb…`, checked at its create before anything else; any other token is refused
+  with the reason. The cost is counted first (at most 60 requests, else refused as too large to count). A live fetch
+  is at most 2,000 requests: over that it is refused with the count shown, or, on a second explicit choice, the
+  oldest prefix that fits is fetched, cut at a whole transaction, marked truncated on the page and in the cache,
+  `observed_until` the last trade read, no end, end kind or rug computed. One live fetch at a time, checkpointed; at
+  most 10,000 live requests per host per UTC day; a 413, or 429s past 15%, stops it. Each live fetch is a line in
+  `/home/user/nr-data/live/ledger.jsonl` (time, network, launch, requests, truncated). (3) The cache is
+  `/home/user/nr-data/live/<network>/<launch>/`, TKH-03's frames in the census layout with `live.json`: never in
+  git, never in R2, no manifest row; read by the front end only, never by a labelling pass, an index, T-08, T-07,
+  the harness, a probe or a count in a document; the page marks it "live fetch, not in the universe". The server
+  may write under `<data>/live` and nowhere else (this replaces "writes nothing" in (5) for that folder only). (4)
+  The page fetches only on an explicit press, after the count and the time are shown; the fetch is a POST whose
+  Origin must be the server's own address; nothing is fetched by a GET. (5) Names (slice iv): decoded from the
+  create's call data, kept in `/home/user/nr-data/names/<network>.jsonl`, outside the repository; a name is
+  untrusted chain text, shown as text only, matched case-insensitively to a list of addresses, never the identity;
+  Avalanche's census names may be fetched now through the limiter (about 620 requests), Solana's after SOL/USD,
+  counted first. Slice (v) reads the record only and says "no measurement on record" where there is none. Order:
+  (iii) Avalanche live, (v), (iv) offline, then the Solana switch when SOL/USD is done; none ahead of HANDOFF's
+  step 3. **For Ghost** (none blocks): whether to pay for a Solana RPC so busy launches are fetched whole; whether
+  tokens outside the two launchpads get a decoder; whether the page is for him alone, the hosts' terms of use to be
+  read before anyone else uses it. **Why:** the limits are per host and SOL/USD is on T-08's path, so Solana waits
+  and Avalanche, filler behind one limiter, does not; a capped, counted, explicit fetch cannot spend a host's
+  allowance by accident; a viewing cache that no index reads cannot leak into a trial. **Source:** Claude Fable (the
+  ruling tier), 2026-11-17, under Ghost's delegation (R-052's); Ghost may overrule any of these.
 - **Why:** the five points were open in the TODO; each answer is the one the rules already imply (R-009, HAR-09,
   R-050, R-056, the supply-chain and data rules), so the page can be built without a question that costs Ghost hours.
 - **Held by:** `test/test_frontend.py`; `scripts/checks/frontend.py`, `scripts/frontend.py`,
