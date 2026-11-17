@@ -67,7 +67,8 @@ a failure, and each command resumes from its own checkpoint). **The container is
   Avalanche request goes through R-056's one limiter (lock files in `/home/user/nr-data/avax`). Nothing of Avalanche is
   in R2 until `frames --store`, so a replaced container restarts the census from nothing.
 - **Checking:** `ps -eo pid,etime,args | grep -E 'quote_usd|avax_'`; `wc -l` of each checkpoint; `tail` of each log for
-  its DONE line. Restart a run only when `ps` shows it gone: `setsid nohup SCRIPT >/dev/null 2>&1 &` (two copies would
+  its DONE line. A loop alive with a checkpoint unchanged for half an hour is wedged, not slow: the same error each
+  minute in the log is one window failing for good (J-137: version-1 transactions); a 413 alone passes. Restart a run only when `ps` shows it gone: `setsid nohup SCRIPT >/dev/null 2>&1 &` (two copies would
   share a checkpoint). Do not start another fetch beside them: the limits are per host.
 
 ## The next session, in order
@@ -76,10 +77,10 @@ a failure, and each command resumes from its own checkpoint). **The container is
 2. **Check the detached runs** (above); keep the session open while they run, or record where they stopped. **A container
    restart or an idle session stops them** (seen twice on 2026-11-16; the disk survived both times): restart with
    `setsid nohup bash /home/user/nr-data/quote/run-public.sh` and `.../avax/runs/quote.sh` (each resumes from its
-   checkpoint). Newest R2 restart copies (2026-11-16 21:25 UTC): SOL/USD checkpoint, 34,962 points
-   (`70a3549186387ee31c699cf30278f7279a121f89128850f7be80b6db649c6ded`); AVAX/USD checkpoint, 6,965 points
-   (`a9b1e7f64b0e0b3bcb3416064a82fe8577178a658331fd54bf5f8f4d5094aa5a`). At 22:56 UTC: 35,786 of 54,553 and 9,014 of
-   54,722; about 590 and 1,290 points an hour. The census, frames and histories are whole and in R2 (manifest rows).
+   checkpoint). Newest R2 restart copies (2026-11-17 03:16 UTC): SOL/USD checkpoint, 37,831 points
+   (`adaa57dd2d2546adea02f6af4e320f4c03ceec8eafe892b7f3c373e384f73203`); AVAX/USD checkpoint, 14,212 points
+   (`88f51f69dba60c844fae3f31056a0c23ee41f1b03e22873724d819ca2b59c18b`), of 54,553 and 54,722; about 590 and 1,290
+   points an hour. The census, frames and histories are whole and in R2 (manifest rows).
 3. **When SOL/USD is whole** (`DONE` in `public-run.log`, `solusd.parquet` written): `r2.py put` the series and the
    checkpoint; the labelling pass (`scripts/chain/label.py --windows DIR --quote FILE --out DIR --from-r2
    universe_index.tsv`); `data/MANIFEST.md`'s `solana-quote-usd` and `solana-labels` rows; NR-F-15 to final; the
