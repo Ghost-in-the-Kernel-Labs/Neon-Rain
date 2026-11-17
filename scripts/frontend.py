@@ -1,29 +1,87 @@
 """The front end (R-059): a page on this machine only, over the frames on disk.
 
-    .venv/bin/python scripts/frontend.py --data /home/user/nr-data [--port 8765]
+    .venv/bin/python scripts/frontend.py --data /home/user/nr-data [--port 8765] [--locks /home/user/nr-data/avax]
 
-Serves `scripts/frontend/index.html` and three JSON answers, `/api/networks`, `/api/launches?network=` and
-`/api/view?network=&token=&as_of=` (`scripts/checks/frontend.py`). Binds 127.0.0.1; refuses a data folder inside the
-repository (chain data never enters it); fetches nothing and writes nothing."""
+Serves `scripts/frontend/index.html` and JSON answers: `/api/networks`, `/api/launches?network=`,
+`/api/view?network=&token=&as_of=` (`scripts/checks/frontend.py`) and `/api/fetch-status`; a GET never fetches.
+The live fetch (R-059 as amended, slice (iii); `scripts/checks/frontlive.py`) is two POSTs with a JSON body
+`{network, token, prefix}`, refused (403) unless the Origin is this server's own address: `/api/count` (answered
+when counted) and `/api/fetch` (run in a background thread, one at a time; `/api/fetch-status` says how far).
+Avalanche only: every request through R-056's limiter in `--locks`; Solana's answers SOLANA_OFF. Binds 127.0.0.1;
+refuses a data folder inside the repository (chain data never enters it); writes nothing but `<data>/live` (and
+the shared limiter's own state in `--locks`)."""
 from __future__ import annotations
 
 import argparse
 import json
 import sys
+import threading
+import time
+from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from scripts.checks import frontend  # noqa: E402
+from scripts.chain import avax_quote, quote_usd  # noqa: E402
+from scripts.checks import avaxclient, frontend, frontlive  # noqa: E402
 
 PAGE = Path(__file__).with_name("frontend") / "index.html"
 HOST = "127.0.0.1"
+BODY_MAX = 4096
+Make = Callable[[], tuple[avaxclient.Client, frontlive.Guard]]
 
 
-def answer(data: Path, path: str, query: dict[str, list[str]]) -> tuple[int, object]:
-    """(status, JSON body) of one API request."""
+class Live:
+    """The server's live fetches: a fresh client and guard per count or fetch, one fetch at a time in a thread."""
+
+    def __init__(self, folder: Path, make: Make, clock: Callable[[], float]) -> None:
+        self.folder, self.make, self.clock = folder, make, clock
+        self.lock = threading.Lock()
+        self.status: dict = {"state": "idle"}
+        self.thread: threading.Thread | None = None
+
+    def count(self, token: str) -> dict:
+        client, guard = self.make()
+        return frontlive.count(client, avaxclient.Blocks(client), guard, self.folder, token)
+
+    def start(self, token: str, prefix: bool) -> dict:
+        """Starts the fetch in a thread; LiveError when one is running or the token is not an address."""
+        token = frontlive.address(token)
+        with self.lock:
+            if self.status["state"] == "running":
+                raise frontlive.LiveError("a live fetch is running; one at a time")
+            self.status = {"state": "running", "token": token, "prefix": prefix, "step": "count"}
+            self.thread = threading.Thread(target=self.run, args=(token, prefix), daemon=True)
+            self.thread.start()
+            return dict(self.status)
+
+    def note(self, update: dict) -> None:
+        with self.lock:
+            self.status = {**self.status, **update}
+
+    def run(self, token: str, prefix: bool) -> None:
+        """The fetch; its end in `status` (done, refused, stopped with the checkpoint kept, or failed)."""
+        try:
+            client, guard = self.make()
+            found = frontlive.fetch(client, avaxclient.Blocks(client), guard, self.folder, token, self.clock, prefix,
+                                    self.note)
+            self.note({"state": "done", "record": found})
+        except frontlive.LiveError as error:
+            self.note({"state": "refused", "error": str(error)})
+        except avaxclient.FetchError as error:
+            self.note({"state": "stopped", "error": f"{error}; the checkpoint is kept: fetch again to resume"})
+        except Exception as error:  # noqa: BLE001 (a thread's end must reach the page, whatever it is)
+            self.note({"state": "failed", "error": f"{type(error).__name__}: {error}"})
+
+    def read(self) -> dict:
+        with self.lock:
+            return dict(self.status)
+
+
+def answer(data: Path, path: str, query: dict[str, list[str]], live: Live | None = None) -> tuple[int, object]:
+    """(status, JSON body) of one GET."""
     def one(name: str) -> str:
         return (query.get(name) or [""])[0]
     try:
@@ -36,19 +94,62 @@ def answer(data: Path, path: str, query: dict[str, list[str]]) -> tuple[int, obj
             if as_of and not as_of.lstrip("-").isdigit():
                 return 400, {"error": f"as_of {as_of!r} is not a Unix time in seconds"}
             return 200, frontend.view(data, one("network"), one("token"), int(as_of) if as_of else None)
+        if path == "/api/fetch-status":
+            return 200, live.read() if live is not None else {"state": "idle"}
+    except frontend.NotOnDisk as error:
+        return 404, {"error": str(error), "not_on_disk": True}
     except frontend.ViewError as error:
         return 404, {"error": str(error)}
     return 404, {"error": f"no such path {path}"}
 
 
-def handler(data: Path) -> type[BaseHTTPRequestHandler]:
+def post(live: Live, path: str, body: dict) -> tuple[int, object]:
+    """(status, JSON body) of one POST whose Origin was checked."""
+    if path not in ("/api/count", "/api/fetch"):
+        return 404, {"error": f"no such path {path}"}
+    try:
+        net = frontend.network(str(body.get("network", "")))
+    except frontend.ViewError as error:
+        return 404, {"error": str(error)}
+    if net.key != frontlive.NETWORK:
+        return 409, {"error": frontlive.SOLANA_OFF if net.key == "solana" else f"no live fetch for {net.name}"}
+    token = str(body.get("token", ""))
+    try:
+        if path == "/api/count":
+            return 200, live.count(token)
+        return 202, live.start(token, body.get("prefix") is True)
+    except frontlive.LiveError as error:
+        return 400, {"error": str(error)}
+    except avaxclient.FetchError as error:
+        return 502, {"error": f"{error}; count again to resume"}
+
+
+def handler(data: Path, live: Live) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:  # noqa: N802 (the library's name)
             url = urlparse(self.path)
             if url.path in ("/", "/index.html"):
                 self.send(200, "text/html; charset=utf-8", PAGE.read_bytes())
                 return
-            status, body = answer(data, url.path, parse_qs(url.query))
+            status, body = answer(data, url.path, parse_qs(url.query), live)
+            self.send(status, "application/json", json.dumps(body).encode())
+
+        def do_POST(self) -> None:  # noqa: N802
+            own = f"http://{HOST}:{self.server.server_address[1]}"
+            if self.headers.get("Origin") != own:
+                self.reply(403, {"error": f"refused: a live fetch is asked from this page only ({own})"})
+                return
+            size = int(self.headers.get("Content-Length") or 0)
+            try:
+                body = json.loads(self.rfile.read(size)) if 0 < size <= BODY_MAX else None
+            except ValueError:
+                body = None
+            if not isinstance(body, dict):
+                self.reply(400, {"error": f"a JSON object of at most {BODY_MAX} bytes is wanted"})
+                return
+            self.reply(*post(live, urlparse(self.path).path, body))
+
+        def reply(self, status: int, body: object) -> None:
             self.send(status, "application/json", json.dumps(body).encode())
 
         def send(self, status: int, kind: str, body: bytes) -> None:
@@ -63,17 +164,29 @@ def handler(data: Path) -> type[BaseHTTPRequestHandler]:
     return Handler
 
 
+def real_live(data: Path, locks: Path) -> Live:
+    """Live fetches through urllib, wall time, R-056's shared limiters in `locks` and the live ones in <data>/live."""
+    folder = data / frontlive.FOLDER
+
+    def make() -> tuple[avaxclient.Client, frontlive.Guard]:
+        shared = {"rpc": avaxclient.Limiter(locks, "rpc", time.time, time.sleep),
+                  "data": avaxclient.Limiter(locks, "data", time.time, time.sleep, avaxclient.DAILY_CAP)}
+        return frontlive.make_client(quote_usd.transport, shared, folder, time.time, time.sleep)
+    return Live(folder, make, time.time)
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--data", type=Path, required=True)
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--locks", type=Path, default=avax_quote.LOCKS)
     args = parser.parse_args(argv)
     data = args.data.resolve()
     if data == ROOT or ROOT in data.parents:
         print(f"refused: {data} is inside the repository; chain data never enters it", file=sys.stderr)
         return 2
-    server = ThreadingHTTPServer((HOST, args.port), handler(data))
-    print(f"serving http://{HOST}:{args.port}/ over {data}", flush=True)
+    server = ThreadingHTTPServer((HOST, args.port), handler(data, real_live(data, args.locks)))
+    print(f"serving http://{HOST}:{server.server_address[1]}/ over {data}", flush=True)
     server.serve_forever()
     return 0
 

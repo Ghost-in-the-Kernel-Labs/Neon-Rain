@@ -177,7 +177,9 @@ the frames passing `check_token_market`, and the manifest rows with the holder r
   - [x] (ii) Prices in USD (J-139): a units switch; a trade's USD price is the last series row at or before it (the
     harness's rule), from the whole series when written, else the fetch's checkpoint so far, continuity-checked; a
     row more than an hour old is no price, and the page counts the trades not covered yet.
-  - [ ] (iii) A token not on disk: fetched live through R-050's and R-056's limiters, cached outside the repository.
+  - [x] (iii) A token not on disk, Avalanche: done (J-141): counted, then fetched live on a press through R-056's limiter
+    into `<data>/live` (`scripts/checks/frontlive.py`), marked live and truncated when so.
+  - [ ] (iii) A token not on disk, Solana: built later, off until SOL/USD is whole (R-059 as amended).
   - [ ] (iv) A token by name.
   - [ ] (v) The harness's recorded results at a moment (a measurement, HAR-09), never the page's own score.
   - [ ] (vi) The prediction, once phase 15 has a model.

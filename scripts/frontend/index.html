@@ -33,6 +33,8 @@ table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nu
 th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 td.buy { color: var(--buy); } td.sell { color: var(--sell); }
 #asof-range { width: 100%; }
+.live { color: var(--sell); font-weight: 600; }
+#live-panel button { margin-right: 8px; }
 </style>
 </head>
 <body>
@@ -49,9 +51,20 @@ td.buy { color: var(--buy); } td.sell { color: var(--sell); }
 </form>
 <p class="note" id="route"></p>
 <p class="error" id="error" hidden></p>
+<section class="panel" id="live-panel" hidden>
+  <b>Not on disk.</b> <span class="note">A live fetch reads this launch from the chain now (Avalanche only, at most
+    2,000 requests at 2 a second, through the shared limiter); it is cached outside the repository, never part of the
+    universe. Nothing is fetched until you press Fetch.</span>
+  <p><button type="button" id="count">Count</button></p>
+  <p class="note" id="count-out"></p>
+  <p><button type="button" id="fetch" hidden></button><button type="button" id="fetch-prefix" hidden>Fetch the
+    first part only</button></p>
+  <p class="note" id="progress"></p>
+</section>
 <section id="out" hidden>
   <div class="panel">
     <div class="note" id="title"></div>
+    <p class="live" id="live-mark" hidden></p>
     <p class="note" id="usd-note" hidden></p>
     <svg id="chart" role="img" aria-label="Price per token over time"></svg>
     <input type="range" id="asof-range" aria-label="As of">
@@ -75,11 +88,23 @@ const num = (x) => x === null ? "—" : Math.abs(x) >= 1e12 || (x !== 0 && Math.
   : x.toLocaleString(undefined, { maximumFractionDigits: Math.abs(x) >= 1e3 ? 0 : 6 });
 const short = (s) => s && s.length > 14 ? s.slice(0, 6) + "…" + s.slice(-4) : s;
 
-async function get(path) {
-  const reply = await fetch(path);
+async function get(path, options) {
+  const reply = await fetch(path, options);
   const body = await reply.json();
-  if (!reply.ok) throw new Error(body.error || reply.statusText);
+  if (!reply.ok) throw Object.assign(new Error(body.error || reply.statusText), { body });
   return body;
+}
+
+// a live fetch is a POST; the browser sends this page's Origin, which the server checks
+const send = (path, payload) => get(path, { method: "POST", headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(payload) });
+
+// chain text (ids, holders, names) is set as text only, never as markup
+function el(tag, text, attrs) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = String(text);
+  Object.entries(attrs || {}).forEach(([k, v]) => node.setAttribute(k, v));
+  return node;
 }
 
 const usd = () => $("units").value === "usd";
@@ -95,7 +120,7 @@ function setAsof(t) {
 
 async function loadNetworks() {
   networks = await get("/api/networks");
-  $("network").innerHTML = networks.map((n) => `<option value="${n.key}">${n.name}</option>`).join("");
+  $("network").replaceChildren(...networks.map((n) => el("option", n.name, { value: n.key })));
   await loadLaunches();
 }
 
@@ -104,8 +129,9 @@ async function loadLaunches() {
   $("route").textContent = `${net.name}: frames fetched by ${net.route}; prices per token in ${net.quote} or USD.`;
   try {
     const rows = await get(`/api/launches?network=${net.key}`);
-    $("launches").innerHTML = rows.map((r) =>
-      `<option value="${r.launch_id}">${r.trades} trades, created ${utc(r.created)}</option>`).join("");
+    $("launches").replaceChildren(...rows.map((r) => el("option",
+      `${r.trades} trades, created ${utc(r.created)}${r.live ? " (live fetch, not in the universe)" : ""}`,
+      { value: r.launch_id })));
   } catch (e) { showError(e); }
 }
 
@@ -113,12 +139,69 @@ function showError(e) { $("error").textContent = e.message; $("error").hidden = 
 
 async function show() {
   $("error").hidden = true;
+  $("live-panel").hidden = true;
   const token = $("token").value.trim();
   if (!token) return showError(new Error("enter a token address"));
   const as = asofSeconds();
   const q = new URLSearchParams({ network: $("network").value, token });
   if (as !== null) q.set("as_of", String(as));
-  try { last = await get(`/api/view?${q}`); render(last); } catch (e) { $("out").hidden = true; showError(e); }
+  try { last = await get(`/api/view?${q}`); render(last); } catch (e) {
+    $("out").hidden = true;
+    if (e.body && e.body.not_on_disk) return offerCount();
+    showError(e);
+  }
+}
+
+let pending = null;  // the network and token a count was asked for
+
+function offerCount() {
+  pending = { network: $("network").value, token: $("token").value.trim() };
+  $("live-panel").hidden = false;
+  $("count").hidden = false;
+  ["count-out", "progress"].forEach((id) => { $(id).textContent = ""; });
+  ["fetch", "fetch-prefix"].forEach((id) => { $(id).hidden = true; });
+}
+
+async function count() {
+  $("count").disabled = true;
+  $("count-out").textContent = "Counting (at most 60 requests)…";
+  try {
+    const c = await send("/api/count", pending);
+    if (c.cached) return show();
+    $("count-out").textContent = `${c.transactions} transactions; about ${c.requests} requests in all ` +
+      `(${c.spent} spent counting), about ${c.minutes} minutes at 2 a second` +
+      (c.migrated ? "; migrated to its pool" : "") + ".";
+    if (c.over) {
+      $("count-out").textContent += ` Over the ${c.cap} a live fetch may spend: refused whole. The first part ` +
+        `only is its oldest ${c.prefix_transactions} transactions, marked truncated.`;
+      $("fetch-prefix").hidden = false;
+    } else {
+      $("fetch").textContent = `Fetch (${c.requests} requests, about ${c.minutes} min)`;
+      $("fetch").hidden = false;
+    }
+  } catch (e) { $("count-out").textContent = ""; showError(e); }
+  finally { $("count").disabled = false; }
+}
+
+async function startFetch(prefix) {
+  ["fetch", "fetch-prefix", "count"].forEach((id) => { $(id).hidden = true; });
+  try { await send("/api/fetch", { ...pending, prefix }); } catch (e) { return showError(e); }
+  poll();
+}
+
+async function poll() {
+  let s;
+  try { s = await get("/api/fetch-status"); } catch (e) { return showError(e); }
+  if (s.state === "running") {
+    $("progress").textContent = s.step === "receipts" ? `Fetching: ${s.done} of ${s.of} transactions, ` +
+      `${s.requests} requests so far.` : "Counting…";
+    setTimeout(poll, 1000);
+    return;
+  }
+  $("progress").textContent = "";
+  if (s.state === "done") return show();
+  showError(new Error(`${s.state}: ${s.error}`));
+  $("count").hidden = false;
 }
 
 function render(v) {
@@ -127,24 +210,32 @@ function render(v) {
   const u = v.usd, ser = u.series;
   $("title").textContent = `${v.network.name} · ${v.launch.launch_id} · created ${utc(v.launch.created)}` +
     (v.as_of === null ? " · every trade on disk" : ` · as of ${utc(v.as_of)}`);
-  $("stats").innerHTML = [["Trades", s.trades], ["Buys", s.buys], ["Sells", s.sells], ["Holders", s.holders],
+  const r = v.live_record;
+  $("live-mark").hidden = !v.live;
+  $("live-mark").textContent = !v.live ? "" : `Live fetch, not in the universe: fetched ${utc(r.fetched_at)}, ` +
+    `${r.requests} requests, observed until ${utc(r.observed_until)}` + (r.truncated ? `; TRUNCATED: the oldest ` +
+    `${r.transactions} of ${r.of} transactions only, no end, end kind or rug.` : ".");
+  $("stats").replaceChildren(...[["Trades", s.trades], ["Buys", s.buys], ["Sells", s.sells], ["Holders", s.holders],
     [`Volume (${quote})`, num(s.volume)], ["Volume (USD)", ser.source === "none" ? "—" : num(u.volume)], ["First", s.first ? utc(s.first) : "—"], ["Last", s.last ? utc(s.last) : "—"],
-    ["Trades after", v.after_trades]].map(([k, x]) => `<div>${k}<b>${x}</b></div>`).join("");
+    ["Trades after", v.after_trades]].map(([k, x]) => { const d = el("div", k); d.append(el("b", x)); return d; }));
   $("usd-note").hidden = !usd();
   $("usd-note").textContent = ser.source === "none" ? `No USD series for ${quote} on disk yet.` :
     `USD from the ${quote}/USD ${ser.source === "whole" ? "series" : "fetch so far"} (${ser.rows} rows, ` +
     `${utc(ser.first)} to ${utc(ser.last)}); ${u.uncovered} of ${s.trades} known trades have no USD price yet.`;
   $("prediction").textContent = v.prediction.available ? "" : v.prediction.why;
   $("quote-head").textContent = quote;
-  $("trades").innerHTML = v.trades.map(([t, side, holder, tokens, q]) =>
-    `<tr><td>${utc(t)}</td><td class="${side}">${side}</td><td title="${holder}">${short(holder)}</td>` +
-    `<td>${num(tokens)}</td><td>${num(q)}</td></tr>`).join("");
+  $("trades").replaceChildren(...v.trades.map(([t, side, holder, tokens, q]) => {
+    const row = el("tr");
+    row.append(el("td", utc(t)), el("td", side, { class: side === "sell" ? "sell" : "buy" }),
+      el("td", short(holder), { title: holder }), el("td", num(tokens)), el("td", num(q)));
+    return row;
+  }));
   $("shown").textContent = `The newest ${v.trades_shown} of ${s.trades} trades known.`;
   draw(v);
 }
 
 function draw(v) {
-  const svg = $("chart"); svg.innerHTML = "";
+  const svg = $("chart"); svg.replaceChildren();
   const known = usd() ? v.usd.known : v.known, after = usd() ? v.usd.after : v.after;
   const all = known.concat(after);
   const box = svg.getBoundingClientRect(), W = box.width || 800, H = 320, L = 64, R = 12, T = 12, B = 28;
@@ -188,6 +279,9 @@ function text(svg, a, b, s, anchor) {
 
 $("form").addEventListener("submit", (e) => { e.preventDefault(); show(); });
 $("network").addEventListener("change", loadLaunches);
+$("count").addEventListener("click", count);
+$("fetch").addEventListener("click", () => startFetch(false));
+$("fetch-prefix").addEventListener("click", () => startFetch(true));
 $("units").addEventListener("change", () => last && render(last));
 $("asof-range").addEventListener("change", (e) => { setAsof(Number(e.target.value)); show(); });
 window.addEventListener("resize", () => last && draw(last));

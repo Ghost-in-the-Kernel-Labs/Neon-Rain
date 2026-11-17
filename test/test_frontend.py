@@ -74,8 +74,8 @@ def test_the_refusals_name_what_is_missing(data: Path, tmp_path: Path) -> None:
 
 
 def test_the_listing_puts_the_most_traded_first(data: Path) -> None:
-    assert f.listing(data, "avalanche") == [{"launch_id": TOKEN, "created": 100, "trades": 4},
-                                            {"launch_id": OTHER, "created": 200, "trades": 1}]
+    assert f.listing(data, "avalanche") == [{"launch_id": TOKEN, "created": 100, "trades": 4, "live": False},
+                                            {"launch_id": OTHER, "created": 200, "trades": 1, "live": False}]
     assert len(f.listing(data, "avalanche", limit=1)) == 1
 
 
@@ -159,3 +159,115 @@ def test_no_series_gives_no_usd_price(data: Path) -> None:
     v = f.view(data, "avalanche", TOKEN)
     assert v["usd"]["known"] == [] and v["usd"]["uncovered"] == 4 and v["usd"]["volume"] == 0.0
     assert v["usd"]["series"] == {"source": "none", "rows": 0, "first": None, "last": None}
+
+
+LIVE = "0x" + "11" * 20  # test_chain_arena's TOKEN: the hand-built launch the fake chain serves
+
+
+def write_live(data: Path, token: str, record: bool = True, truncated: bool = False) -> None:
+    """A live fetch's folder by hand: its launch, one swap and (unless `record` is False) its RECORD."""
+    folder = data / "live/avalanche" / token
+    folder.mkdir(parents=True)
+    pl.DataFrame([{"chain": "avalanche", "launch_id": token, "created": 500, "observed_until": 990}]).write_parquet(
+        folder / "launches.parquet")
+    pl.DataFrame([swap(token, 510, 50, 0, "w9", "buy", 10.0, 1.0)]).write_parquet(folder / "swaps.parquet")
+    if record:
+        (folder / "live.json").write_text(json.dumps({"fetched_at": 1000, "requests": 42, "truncated": truncated,
+                                                      "observed_until": 990}))
+
+
+def test_a_live_fetch_is_read_from_its_cache_and_marked(data: Path) -> None:
+    token = "0x" + "ab" * 20
+    write_live(data, token, truncated=True)
+    v = f.view(data, "avalanche", token.upper().replace("0X", "0x"))
+    assert v["live"] is True and v["known"] == [[510, 0.1]]
+    assert v["live_record"] == {"fetched_at": 1000, "requests": 42, "truncated": True, "observed_until": 990,
+                                "note": "live fetch, not in the universe"}
+    census = f.view(data, "avalanche", TOKEN)
+    assert census["live"] is False and census["live_record"] is None
+    rows = f.listing(data, "avalanche")
+    assert [(r["launch_id"], r["live"]) for r in rows] == [(TOKEN, False), (OTHER, False), (token, True)]
+
+
+def test_a_live_folder_without_its_record_is_not_whole_and_not_read(data: Path) -> None:
+    token = "0x" + "cd" * 20
+    write_live(data, token, record=False)
+    with pytest.raises(f.NotOnDisk):
+        f.view(data, "avalanche", token)
+    assert all(not r["live"] for r in f.listing(data, "avalanche"))
+    status, body = cli.answer(data, "/api/view", {"network": ["avalanche"], "token": [token]})
+    assert status == 404 and body["not_on_disk"] is True
+
+
+def test_live_fetches_alone_are_listed_and_viewed(tmp_path: Path) -> None:
+    write_live(tmp_path, LIVE)
+    assert f.listing(tmp_path, "avalanche") == [{"launch_id": LIVE, "created": 500, "trades": 1, "live": True}]
+    assert f.view(tmp_path, "avalanche", LIVE)["live"] is True
+
+
+def fake_live(tmp_path: Path) -> cli.Live:
+    """The server's Live over test_frontlive's fake chain."""
+    from test_avax_census import serve
+    from test_chain_arena import migrated
+    from test_frontlive import wired
+
+    def make() -> tuple:
+        client, _, guard = wired(serve(migrated()), tmp_path)
+        return client, guard
+    return cli.Live(tmp_path / "live", make, lambda: 1_900_000_000)
+
+
+def test_a_post_counts_then_fetches_in_the_background(tmp_path: Path) -> None:
+    live = fake_live(tmp_path)
+    assert cli.answer(tmp_path, "/api/fetch-status", {}, live)[1] == {"state": "idle"}
+    status, counted = cli.post(live, "/api/count", {"network": "avalanche", "token": LIVE})
+    assert status == 200 and counted["transactions"] == 4 and not counted["over"]
+    assert not (tmp_path / "live/avalanche" / LIVE / "live.json").exists()  # a count fetches no receipt
+    status, started = cli.post(live, "/api/fetch", {"network": "avalanche", "token": LIVE, "prefix": False})
+    assert status == 202 and started["state"] == "running"
+    live.thread.join(30)
+    done = live.read()
+    assert done["state"] == "done" and done["record"]["requests"] == counted["requests"]
+    v = cli.answer(tmp_path, "/api/view", {"network": ["avalanche"], "token": [LIVE]})[1]
+    assert v["live"] is True and v["summary"]["trades"] == 2
+
+
+def test_a_post_is_refused_for_solana_a_bad_token_and_while_one_runs(tmp_path: Path) -> None:
+    live = fake_live(tmp_path)
+    for path in ("/api/count", "/api/fetch"):  # a GET never fetches
+        assert cli.answer(tmp_path, path, {"network": ["avalanche"], "token": [LIVE]}, live)[0] == 404
+    assert not (tmp_path / "live").exists()
+    assert cli.post(live, "/api/fetch", {"network": "solana", "token": LIVE}) == (
+        409, {"error": "Solana live fetch is off until SOL/USD is whole (R-059)"})
+    assert cli.post(live, "/api/count", {"network": "ethereum", "token": LIVE})[0] == 404
+    assert cli.post(live, "/api/count", {"network": "avalanche", "token": "0x1"})[0] == 400
+    assert cli.post(live, "/api/other", {"network": "avalanche", "token": LIVE})[0] == 404
+    live.status = {"state": "running"}
+    assert cli.post(live, "/api/fetch", {"network": "avalanche", "token": LIVE}) == (
+        400, {"error": "a live fetch is running; one at a time"})
+
+
+def test_a_post_from_another_origin_is_refused(tmp_path: Path) -> None:
+    import threading
+    import urllib.error
+    import urllib.request
+
+    server = cli.ThreadingHTTPServer((cli.HOST, 0), cli.handler(tmp_path, fake_live(tmp_path)))
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    own = f"http://{cli.HOST}:{server.server_address[1]}"
+    body = json.dumps({"network": "solana", "token": LIVE}).encode()
+
+    def status(origin: str | None) -> int:
+        request = urllib.request.Request(own + "/api/count", body, {"Content-Type": "application/json",
+                                                                     **({"Origin": origin} if origin else {})})
+        try:
+            return urllib.request.urlopen(request, timeout=10).status
+        except urllib.error.HTTPError as error:
+            return error.code
+    try:
+        assert status(None) == 403 and status("http://evil.example") == 403
+        assert status(own.replace("127.0.0.1", "localhost")) == 403
+        assert status(own) == 409  # through the Origin check: Solana is off
+    finally:
+        server.shutdown()
+        server.server_close()
