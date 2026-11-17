@@ -153,3 +153,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-147 | A token Ghost names: the named caps, and LAMBO's count | decision | `J-141-150.md:63` |
 | J-148 | The coordinator's commit swept a worker's unfinished files | failure-caught | `J-141-150.md:73` |
 | J-149 | The front end's slice (vii): the holders' cost-basis heatmap | decision | `J-141-150.md:83` |
+| J-150 | The one pause of the AVAX/USD fetch for LAMBO, and LAMBO left out | decision | `J-141-150.md:93` |

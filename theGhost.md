@@ -1759,6 +1759,19 @@ it is `in force`.
   fetch may cost the AVAX/USD fetch hours, not a day; a narrow view that says what it is does not overclaim.
   **Source:** Ghost's order of 2026-11-17 (a heatmap from a token's address, for an interview); Claude Fable (the
   ruling tier), 2026-11-17, under Ghost's delegation (R-052's); Ghost may overrule (J-147).
+- **Amended, 2026-11-17 (the ruling tier): the named fetch and the AVAX/USD fetch.** The public RPC host refused the
+  named count twice (4 of 20) while the AVAX/USD fetch held it in slow mode (117,005 requests that day, 10 to 15% of
+  the last 1,000 refused). The coordinator, who started the AVAX/USD fetch, may pause it once for LAMBO's count and
+  fetch: its checkpoint confirmed on disk and in R2 first, stopped by a terminate signal to its own process group,
+  restarted at most 6 hours later whatever the live fetch's state, its resume from the checkpoint confirmed in its
+  log. The count runs first; a fetch that would not fit 5 hours at 2 requests a second is the oldest prefix that does,
+  marked truncated. The live stop at 429s past 15% is unchanged: if it trips with AVAX/USD paused, AVAX/USD restarts
+  at once and the demo uses a census launch on disk. A second or a longer pause is Ghost's. This replaces "no other
+  fetch is stopped for it" in the amendment before; no fetch another agent started is stopped. The pause is a
+  journal entry (the two times, the requests, the hours phase 10 lost). **Why:** the stop rule was right, the host
+  was full; loosening the rule would add load to a refusing host, and a 6-hour pause of a fetch with 42 hours left
+  costs phase 10 less than the demo is worth to Ghost. **Source:** Claude Fable (the ruling tier), 2026-11-17, under
+  Ghost's delegation (R-052's); Ghost may overrule (J-150).
 - **Why:** the five points were open in the TODO; each answer is the one the rules already imply (R-009, HAR-09,
   R-050, R-056, the supply-chain and data rules), so the page can be built without a question that costs Ghost hours.
 - **Held by:** `test/test_frontend.py`, `test/test_frontlive.py`, `test/test_frontrecord.py`,

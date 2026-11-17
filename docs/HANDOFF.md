@@ -168,6 +168,11 @@ None of these blocks the next session's work.
    launches (10,000 to 26,000 trades) are fetched whole, not their first 2,000 requests; whether tokens outside the two
    launchpads get a decoder (the same direction question as 4); whether the page is for you alone (if not, the hosts'
    terms of use are read first, 5, and it stays bound to 127.0.0.1 until then).
+11. **The interview demo and LAMBO** (R-059's third and fourth amendments, J-147 to J-150): the heatmap (slice (vii))
+   runs on every launch on disk; LAMBO (`0x6f43ff77…429b`, an Arena launch of 2025-06-07) could not be counted: the
+   public Avalanche RPC refused about 20% of its requests even with the AVAX/USD fetch paused (22:58 to 22:59 UTC,
+   2026-11-17, the one pause the ruling allowed). A paid Avalanche RPC would fetch it (its first 7 days only); a
+   second pause, or a whole-life route past 7 days, is yours.
 
 
 ## Trials: questions settled by running something
