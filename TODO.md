@@ -174,7 +174,9 @@ the frames passing `check_token_market`, and the manifest rows with the holder r
   - [x] (i) The first slice (J-138): `scripts/frontend.py --data /home/user/nr-data` serves a page on 127.0.0.1: the
     network, a launch id, a moment; the price graph (log scale, quote per token) cut at the moment with what came after
     in grey, the counts, the newest 500 trades; no prediction. Logic in `scripts/checks/frontend.py`.
-  - [ ] (ii) Prices in USD, from the SOL/USD and AVAX/USD series when they are whole.
+  - [x] (ii) Prices in USD (J-139): a units switch; a trade's USD price is the last series row at or before it (the
+    harness's rule), from the whole series when written, else the fetch's checkpoint so far, continuity-checked; a
+    row more than an hour old is no price, and the page counts the trades not covered yet.
   - [ ] (iii) A token not on disk: fetched live through R-050's and R-056's limiters, cached outside the repository.
   - [ ] (iv) A token by name.
   - [ ] (v) The harness's recorded results at a moment (a measurement, HAR-09), never the page's own score.

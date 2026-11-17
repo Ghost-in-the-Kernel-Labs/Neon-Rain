@@ -1,5 +1,6 @@
 """R-059's front end, offline: hand-made frames in a temporary folder (made-up ids, no chain data), the view cut at a
 moment, the refusals, and the server's answers."""
+import json
 from pathlib import Path
 
 import polars as pl
@@ -104,3 +105,57 @@ def test_the_page_is_served_and_binds_this_machine_only() -> None:
     assert cli.HOST == "127.0.0.1"
     page = cli.PAGE.read_text()
     assert "/api/view" in page and "/api/networks" in page and "<script src" not in page  # no outside code
+
+
+def write_checkpoint(path: Path, rows: list[tuple[int, float | None]]) -> None:
+    """quoteusd's checkpoint lines, one per grid point (a None price is a point with no row)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lines = [json.dumps({"g": t, "row": None if usd is None else [t, usd], "tx": 1}) for t, usd in rows]
+    path.write_text("\n".join(lines) + "\n")
+
+
+def test_usd_is_the_last_series_row_at_or_before_each_trade(data: Path) -> None:
+    write_checkpoint(data / "avax/quote/avax_usd.parquet.ckpt", [(100, 10.0), (115, 11.0), (125, None), (130, 11.5)])
+    v = f.view(data, "avalanche", TOKEN, as_of=120)
+    assert v["usd"]["known"] == [[110, pytest.approx(0.1)], [120, pytest.approx(0.22)]]  # 110 reads 100's, 120 reads 115's
+    assert v["usd"]["after"] == [[300, pytest.approx(0.69)]]  # after the moment, still the row at or before it
+    assert v["usd"]["volume"] == pytest.approx(1.0 * 10 + 0.5 * 10 + 2.0 * 11)
+    assert v["usd"]["uncovered"] == 0
+    assert v["usd"]["series"] == {"source": "checkpoint", "rows": 3, "first": 100, "last": 130}
+
+
+def test_a_moment_never_reads_a_later_usd_row(data: Path) -> None:
+    write_checkpoint(data / "avax/quote/avax_usd.parquet.ckpt", [(111, 10.0), (130, 11.0)])
+    v = f.view(data, "avalanche", TOKEN)
+    assert v["usd"]["known"] == [[120, pytest.approx(0.2)], [300, pytest.approx(0.66)]]  # 110 has no row before it
+    assert v["usd"]["uncovered"] == 2  # the two trades at 110
+
+
+def test_a_stale_row_is_no_price(data: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    write_checkpoint(data / "avax/quote/avax_usd.parquet.ckpt", [(99, 10.0), (100, 10.0)])
+    monkeypatch.setattr(f, "STALE", 15)
+    v = f.view(data, "avalanche", TOKEN)
+    assert v["usd"]["known"] == [[110, pytest.approx(0.1)]] and v["usd"]["uncovered"] == 2  # 120 is 20 s on
+    monkeypatch.setattr(f, "STALE", 20)
+    assert f.view(data, "avalanche", TOKEN)["usd"]["known"][-1] == [120, pytest.approx(0.2)]
+
+
+def test_the_checkpoint_is_continuity_checked_as_the_writer_checks_it(data: Path) -> None:
+    write_checkpoint(data / "avax/quote/avax_usd.parquet.ckpt", [(100, 10.0), (105, 10.1), (108, 99.0), (115, 10.2)])
+    series, source = f.usd_series(data, f.network("avalanche"))
+    assert source == "checkpoint" and series["usd"].to_list() == [10.0, 10.1, 10.2]
+
+
+def test_the_whole_series_is_read_before_the_checkpoint(data: Path) -> None:
+    write_checkpoint(data / "avax/quote/avax_usd.parquet.ckpt", [(100, 10.0)])
+    pl.DataFrame({"quote_asset": ["AVAX"] * 2, "time": [200, 100], "usd": [30.0, 20.0]}).write_parquet(
+        data / "avax/quote/avax_usd.parquet")
+    series, source = f.usd_series(data, f.network("avalanche"))
+    assert source == "whole" and series.rows() == [(100, 20.0), (200, 30.0)]
+    assert f.view(data, "avalanche", TOKEN)["usd"]["known"][0] == [110, pytest.approx(0.2)]
+
+
+def test_no_series_gives_no_usd_price(data: Path) -> None:
+    v = f.view(data, "avalanche", TOKEN)
+    assert v["usd"]["known"] == [] and v["usd"]["uncovered"] == 4 and v["usd"]["volume"] == 0.0
+    assert v["usd"]["series"] == {"source": "none", "rows": 0, "first": None, "last": None}
