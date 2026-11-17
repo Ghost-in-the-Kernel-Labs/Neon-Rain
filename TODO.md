@@ -179,7 +179,10 @@ the frames passing `check_token_market`, and the manifest rows with the holder r
     row more than an hour old is no price, and the page counts the trades not covered yet.
   - [x] (iii) A token not on disk, Avalanche: done (J-141): counted, then fetched live on a press through R-056's limiter
     into `<data>/live` (`scripts/checks/frontlive.py`), marked live and truncated when so.
-  - [ ] (iii) A token not on disk, Solana: built later, off until SOL/USD is whole (R-059 as amended).
+  - [ ] (iii) A token not on disk, Solana: built offline (J-145), switch off; to turn on: SOL/USD whole, then
+    `.venv/bin/python scripts/frontend_check.py --solana MINT --data /home/user/nr-data --scratch DIR` identical
+    (MINT a small launch of the universe older than seven days, DIR outside the repository and the data folder),
+    then `scripts/frontend.py --live-solana`.
   - [x] (iv) A token by name, Avalanche: done (J-143): the launchpad's two create methods decoded
     (`scripts/checks/frontnames.py`), the census's names read once through R-056's limiter into
     `<data>/names/avalanche.jsonl` (`scripts/names.py`), a live count keeping its launch's name in its own live

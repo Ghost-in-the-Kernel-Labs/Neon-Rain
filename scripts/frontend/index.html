@@ -60,8 +60,8 @@ td.buy { color: var(--buy); } td.sell { color: var(--sell); }
   <p class="note" id="names-more"></p>
 </section>
 <section class="panel" id="live-panel" hidden>
-  <b>Not on disk.</b> <span class="note">A live fetch reads this launch from the chain now (Avalanche only, at most
-    2,000 requests at 2 a second, through the shared limiter); it is cached outside the repository, never part of the
+  <b>Not on disk.</b> <span class="note">A live fetch reads this launch from the chain now (Avalanche; Solana only when
+    the server's --live-solana is on; at most 2,000 requests at 2 a second, through the shared limiter); it is cached outside the repository, never part of the
     universe. Nothing is fetched until you press Fetch.</span>
   <p><button type="button" id="count">Count</button></p>
   <p class="note" id="count-out"></p>
@@ -263,7 +263,7 @@ async function poll() {
   let s;
   try { s = await get("/api/fetch-status"); } catch (e) { return showError(e); }
   if (s.state === "running") {
-    $("progress").textContent = s.step === "receipts" ? `Fetching: ${s.done} of ${s.of} transactions, ` +
+    $("progress").textContent = (s.step === "receipts" || s.step === "transactions") ? `Fetching: ${s.done} of ${s.of} transactions, ` +
       `${s.requests} requests so far.` : "Counting…";
     setTimeout(poll, 1000);
     return;

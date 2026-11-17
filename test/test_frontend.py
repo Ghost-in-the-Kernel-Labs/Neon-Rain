@@ -217,7 +217,7 @@ def fake_live(tmp_path: Path) -> cli.Live:
     def make() -> tuple:
         client, _, guard = wired(serve(migrated()), tmp_path)
         return client, guard
-    return cli.Live(tmp_path / "live", make, lambda: 1_900_000_000)
+    return cli.Live(tmp_path / "live", {"avalanche": cli.avalanche(make)}, lambda: 1_900_000_000)
 
 
 def test_a_post_counts_then_fetches_in_the_background(tmp_path: Path) -> None:

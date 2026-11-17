@@ -204,7 +204,8 @@ def test_a_launch_younger_than_seven_days_is_read_to_the_head(tmp_path: Path) ->
 
 def test_only_the_front_end_names_the_live_folder() -> None:
     names = re.compile(r"""nr-data/live|/\s*["']live["']|["']live/|FOLDER\s*=\s*["']live["']""")
-    allowed = {"scripts/checks/frontend.py", "scripts/checks/frontlive.py", "scripts/frontend.py"}
+    allowed = {"scripts/checks/frontend.py", "scripts/checks/frontlive.py", "scripts/checks/frontlive_sol.py",
+               "scripts/frontend.py"}  # frontlive_sol (Solana's writer of the folder) names it through FOLDER
     found = {str(p.relative_to(ROOT)) for folder in ("scripts", "neonrain") for p in (ROOT / folder).rglob("*.py")
              if names.search(p.read_text())}
     assert found <= allowed and "scripts/checks/frontlive.py" in found

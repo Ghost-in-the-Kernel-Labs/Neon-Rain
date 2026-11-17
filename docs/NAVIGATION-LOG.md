@@ -86,3 +86,9 @@ Last review: 5d9a380 (2026-11-16, the review of eleven debriefs, J-124: verdicts
 - **Opened:** scripts/t08.py, scripts/checks/t08_real.py (`assemble`, `real_inputs`, `market`, `readiness`), labelpass.py (`read_batches`, `read_quote`, `CatchError`), avaxt08.py, test/test_t08_real.py (`cli`), test/test_label_avalanche.py (the batch fixtures), test/tkh_frames.py, test/test_readability.py.
 - **Complaints:** the readability rules (no `*args` in a helper) are only in test_readability.py; a mutmut stats run fails on them with "runner returned 1" and nothing else, so the cause was found by running the suite inside `mutants/`.
 - **Suggestions:** the coding rules test_readability.py holds could be listed in one line of docs/AGENT.md or MUTATION.md's stats-run note.
+
+### 2026-11-17 Front end slice (iii), Solana, offline (Claude Opus, strong tier)
+- **Task:** a public-route live fetch for one pump.fun mint, the server's `--live-solana` switch, and the equality check as a command, no request sent.
+- **Opened:** theGhost.md R-059, scripts/checks/frontlive.py, frontend.py, frontnames.py, launchfetch.py, quoteusd.py, avaxclient.py, neonrain/chain/pump.py, scripts/frontend.py and its page, test/test_frontlive.py, test_frontend.py, test_frontnames.py, test_launchfetch.py, test_chain_pump.py, test_quoteusd_public.py, docs/ACCESS-ROUTES.md §7, docs/journal/J-141-150.md.
+- **Complaints:** that `getTransaction` lacks Helius's `transactionIndex` (which `pump` keys every row by) and that `getSignaturesForAddress` carries it is written only in ACCESS-ROUTES §7's prose and a fake's field; nothing near `pump.py` says which RPC shapes it accepts.
+- **Suggestions:** one line in `pump.py`'s docstring: a public-route row is `getTransaction`'s result plus its signature's `transactionIndex` (`frontlive_sol.transaction`).
