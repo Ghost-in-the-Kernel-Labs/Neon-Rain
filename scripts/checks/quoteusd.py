@@ -18,6 +18,7 @@ WSOL = "So11111111111111111111111111111111111111112"
 STEP = 300
 MIN_USDC = 100.0
 LIMIT = 5
+MAX_VERSION = 1  # the newest transaction version read: a lower one makes the RPC refuse a block or transaction that holds a newer one (-32015)
 MAX_PER_SECOND = 8
 MAX_TRIES = 5
 Transport = Callable[[str, str, dict[str, str], bytes | None], tuple[int, bytes]]
@@ -304,7 +305,7 @@ def anchor(client: Client, when: int, near: tuple[int, int]) -> tuple[int, int, 
     a known (slot, blockTime): every signature of the pool timed before `when` is older than the anchor."""
     slot = aim(near[0], near[1], when)
     options = {"encoding": "json", "transactionDetails": "signatures", "rewards": False,
-               "maxSupportedTransactionVersion": 0, "commitment": "finalized"}
+               "maxSupportedTransactionVersion": MAX_VERSION, "commitment": "finalized"}
     for _ in range(ANCHOR_TRIES):
         try:
             block = call(client, "getBlock", [slot, options])
@@ -389,7 +390,7 @@ def fetch_public(client: Client, points: list[int], checkpoint: Path, limit_requ
 def public_point(client: Client, pager: Pager, point: int, step: int, counts: dict[str, int]) -> tuple[Row | None, int]:
     """(row, candidates) of one grid point: its window's candidates read in order until one has a price."""
     found = window(pager.down_to(point), point, step)
-    options = {"encoding": "json", "maxSupportedTransactionVersion": 0, "commitment": "finalized"}
+    options = {"encoding": "json", "maxSupportedTransactionVersion": MAX_VERSION, "commitment": "finalized"}
     for signature in found:
         counts["transactions"] += 1
         row = row_for([call(client, "getTransaction", [signature["signature"], options])])

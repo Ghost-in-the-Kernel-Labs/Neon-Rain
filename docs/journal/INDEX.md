@@ -140,3 +140,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-134 | R-058 (4)'s decoder built on the second amendment: Avalanche's history rows to the wallet's curve trades | decision | `J-131-140.md:33` |
 | J-135 | R-058's third amendment built: burns marked by the launchpad's payment, the three readings, Avalanche's histories reader | decision | `J-131-140.md:43` |
 | J-136 | (5)(v)'s Avalanche path built: `scripts/t08.py real --chain avalanche`, the dry assembly's counts under a reading | decision | `J-131-140.md:53` |
+| J-137 | The SOL/USD public fetch wedged on version-1 transactions; read up to version 1 | failure-missed | `J-131-140.md:63` |
