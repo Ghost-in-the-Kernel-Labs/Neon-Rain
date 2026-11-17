@@ -161,3 +161,13 @@ chain, no trial, model or score on its frames before T-08's criterion line on So
     FILE --reading lower|middle|upper` (`avaxt08.assemble`; `--run` refused on Avalanche).
 Check: the census's counts in `docs/FINDINGS.md` (launches, dead, alive, migrated, liquidity removals, missing ids),
 the frames passing `check_token_market`, and the manifest rows with the holder rule written before the first history.
+
+## Later: the front end (Ghost's order, 2026-11-16)
+
+- [ ] 1. A UI front end. A dropdown selects the network and its RPC; then a token is entered by name or address,
+  and the page builds the token's graph and its data output. Historical views as well: a past moment chosen, so a
+  prediction made there can be checked against what came after, to see whether the prediction holds a meaningful
+  signal. Not designed yet. To settle before building: what it shows before the network exists (phase 15, R-009);
+  that a historical check is a measurement through the frozen harness, never a new trial by eye (HAR-09, R-051);
+  which networks it offers (the routes R-050 and R-056 allow); its packages, each with a reason and Ghost's approval
+  (`docs/rules/dependencies.md`); and that nothing it fetches or caches enters the repository.
