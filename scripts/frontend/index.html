@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Neon Rain Viewer</title>
+<style>
+:root { --bg: #fbfbfa; --fg: #1d1d1f; --muted: #6b6b70; --line: #d9d9dc; --known: #2a6fdb; --after: #a9a9b0;
+        --buy: #1a7f4b; --sell: #b3261e; --panel: #ffffff; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #141416; --fg: #ececef; --muted: #9a9aa2; --line: #2e2e33; --known: #6ea2ff; --after: #5a5a62;
+          --buy: #4cc38a; --sell: #ff7a70; --panel: #1b1b1e; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45 system-ui, sans-serif; }
+main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 18px; margin: 0 0 12px; }
+form { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-bottom: 12px; }
+label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+select, input, button { font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px;
+                        background: var(--panel); color: var(--fg); }
+input[name=token] { min-width: min(420px, 100%); }
+button { cursor: pointer; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px; margin-bottom: 12px; }
+.note { color: var(--muted); font-size: 12px; }
+.error { color: var(--sell); }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.stats div b { display: block; font-size: 16px; }
+svg { width: 100%; height: 320px; display: block; }
+svg text { fill: var(--muted); font-size: 11px; }
+.table { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td.buy { color: var(--buy); } td.sell { color: var(--sell); }
+#asof-range { width: 100%; }
+</style>
+</head>
+<body>
+<main>
+<h1>Neon Rain Viewer</h1>
+<form id="form">
+  <label>Network <select name="network" id="network"></select></label>
+  <label>Token address <input name="token" id="token" list="launches" placeholder="a launch id" autocomplete="off"></label>
+  <datalist id="launches"></datalist>
+  <label>As of (UTC, empty for all) <input name="asof" id="asof" type="datetime-local" step="1"></label>
+  <button type="submit">Show</button>
+</form>
+<p class="note" id="route"></p>
+<p class="error" id="error" hidden></p>
+<section id="out" hidden>
+  <div class="panel">
+    <div class="note" id="title"></div>
+    <svg id="chart" role="img" aria-label="Price per token over time"></svg>
+    <input type="range" id="asof-range" aria-label="As of">
+    <p class="note">Solid: the trades known at the chosen moment. Grey: what came after, for the eye only; checking a
+      prediction against it is a run of the frozen harness, not this page.</p>
+  </div>
+  <div class="panel stats" id="stats"></div>
+  <div class="panel"><b>Prediction</b> <span class="note" id="prediction"></span></div>
+  <div class="panel table"><table><thead><tr><th>Time (UTC)</th><th>Side</th><th>Holder</th><th>Tokens</th>
+    <th id="quote-head">Quote</th></tr></thead><tbody id="trades"></tbody></table>
+    <p class="note" id="shown"></p></div>
+</section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+let networks = [], last = null;
+
+const utc = (t) => new Date(t * 1000).toISOString().replace("T", " ").slice(0, 19);
+const num = (x) => x === null ? "—" : Math.abs(x) >= 1e4 || (x !== 0 && Math.abs(x) < 1e-3)
+  ? x.toExponential(3) : x.toLocaleString(undefined, { maximumFractionDigits: 6 });
+const short = (s) => s && s.length > 14 ? s.slice(0, 6) + "…" + s.slice(-4) : s;
+
+async function get(path) {
+  const reply = await fetch(path);
+  const body = await reply.json();
+  if (!reply.ok) throw new Error(body.error || reply.statusText);
+  return body;
+}
+
+function asofSeconds() {
+  const v = $("asof").value;
+  return v ? Math.floor(Date.parse(v + "Z") / 1000) : null;
+}
+
+function setAsof(t) {
+  $("asof").value = t === null ? "" : new Date(t * 1000).toISOString().slice(0, 19);
+}
+
+async function loadNetworks() {
+  networks = await get("/api/networks");
+  $("network").innerHTML = networks.map((n) => `<option value="${n.key}">${n.name}</option>`).join("");
+  await loadLaunches();
+}
+
+async function loadLaunches() {
+  const net = networks.find((n) => n.key === $("network").value);
+  $("route").textContent = `${net.name}: frames fetched by ${net.route}; prices in ${net.quote} per token.`;
+  try {
+    const rows = await get(`/api/launches?network=${net.key}`);
+    $("launches").innerHTML = rows.map((r) =>
+      `<option value="${r.launch_id}">${r.trades} trades, created ${utc(r.created)}</option>`).join("");
+  } catch (e) { showError(e); }
+}
+
+function showError(e) { $("error").textContent = e.message; $("error").hidden = false; }
+
+async function show() {
+  $("error").hidden = true;
+  const token = $("token").value.trim();
+  if (!token) return showError(new Error("enter a token address"));
+  const as = asofSeconds();
+  const q = new URLSearchParams({ network: $("network").value, token });
+  if (as !== null) q.set("as_of", String(as));
+  try { last = await get(`/api/view?${q}`); render(last); } catch (e) { $("out").hidden = true; showError(e); }
+}
+
+function render(v) {
+  $("out").hidden = false;
+  const s = v.summary, quote = v.network.quote;
+  $("title").textContent = `${v.network.name} · ${v.launch.launch_id} · created ${utc(v.launch.created)}` +
+    (v.as_of === null ? " · every trade on disk" : ` · as of ${utc(v.as_of)}`);
+  $("stats").innerHTML = [["Trades", s.trades], ["Buys", s.buys], ["Sells", s.sells], ["Holders", s.holders],
+    [`Volume (${quote})`, num(s.volume)], ["First", s.first ? utc(s.first) : "—"], ["Last", s.last ? utc(s.last) : "—"],
+    ["Trades after", v.after_trades]].map(([k, x]) => `<div>${k}<b>${x}</b></div>`).join("");
+  $("prediction").textContent = v.prediction.available ? "" : v.prediction.why;
+  $("quote-head").textContent = quote;
+  $("trades").innerHTML = v.trades.map(([t, side, holder, tokens, q]) =>
+    `<tr><td>${utc(t)}</td><td class="${side}">${side}</td><td title="${holder}">${short(holder)}</td>` +
+    `<td>${num(tokens)}</td><td>${num(q)}</td></tr>`).join("");
+  $("shown").textContent = `The newest ${v.trades_shown} of ${s.trades} trades known.`;
+  draw(v);
+}
+
+function draw(v) {
+  const svg = $("chart"); svg.innerHTML = "";
+  const all = v.known.concat(v.after);
+  const box = svg.getBoundingClientRect(), W = box.width || 800, H = 320, L = 64, R = 12, T = 12, B = 28;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  if (!all.length) { text(svg, W / 2, H / 2, "no priced trade", "middle"); return; }
+  const t0 = Math.min(...all.map((p) => p[0])), t1 = Math.max(...all.map((p) => p[0])) || t0 + 1;
+  const lp = all.map((p) => Math.log10(p[1])), y0 = Math.min(...lp), y1 = Math.max(...lp);
+  const x = (t) => L + (W - L - R) * (t1 === t0 ? 0.5 : (t - t0) / (t1 - t0));
+  const y = (p) => T + (H - T - B) * (y1 === y0 ? 0.5 : 1 - (Math.log10(p) - y0) / (y1 - y0));
+  for (let i = 0; i <= 4; i++) {
+    const e = y0 + (y1 - y0) * i / 4, yy = y(10 ** e);
+    line(svg, L, yy, W - R, yy, "var(--line)");
+    text(svg, L - 6, yy + 4, num(10 ** e), "end");
+  }
+  text(svg, L, H - 8, utc(t0), "start"); text(svg, W - R, H - 8, utc(t1), "end");
+  path(svg, v.after.map((p) => [x(p[0]), y(p[1])]), "var(--after)");
+  path(svg, v.known.map((p) => [x(p[0]), y(p[1])]), "var(--known)");
+  if (v.as_of !== null && v.as_of >= t0 && v.as_of <= t1) line(svg, x(v.as_of), T, x(v.as_of), H - B, "var(--fg)", "4 3");
+  const range = $("asof-range");
+  range.min = t0; range.max = t1; range.value = v.as_of === null ? t1 : Math.min(Math.max(v.as_of, t0), t1);
+}
+
+function line(svg, a, b, c, d, stroke, dash) {
+  const el = document.createElementNS(NS, "line");
+  Object.entries({ x1: a, y1: b, x2: c, y2: d, stroke, "stroke-dasharray": dash || "" })
+    .forEach(([k, val]) => el.setAttribute(k, val));
+  svg.appendChild(el);
+}
+function path(svg, pts, stroke) {
+  if (!pts.length) return;
+  const el = document.createElementNS(NS, "polyline");
+  el.setAttribute("points", pts.map((p) => p.join(",")).join(" "));
+  el.setAttribute("fill", "none"); el.setAttribute("stroke", stroke); el.setAttribute("stroke-width", "1.5");
+  svg.appendChild(el);
+}
+function text(svg, a, b, s, anchor) {
+  const el = document.createElementNS(NS, "text");
+  el.setAttribute("x", a); el.setAttribute("y", b); el.setAttribute("text-anchor", anchor); el.textContent = s;
+  svg.appendChild(el);
+}
+
+$("form").addEventListener("submit", (e) => { e.preventDefault(); show(); });
+$("network").addEventListener("change", loadLaunches);
+$("asof-range").addEventListener("change", (e) => { setAsof(Number(e.target.value)); show(); });
+window.addEventListener("resize", () => last && draw(last));
+loadNetworks().catch(showError);
+</script>
+</body>
+</html>

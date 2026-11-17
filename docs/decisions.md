@@ -62,3 +62,4 @@ Written by `python3 -I scripts/decisions_index.py` from `theGhost.md`; do not ed
 | R-056 | Avalanche's extractor: built and its census fetched now; the universe; the V4 pool's liquidity read, not assumed; the order of work | in force | data |
 | R-057 | T-08's real run: the vault labelled `contract` by a structural rule, the median corrected, the run's settings, the manifest, the sweep | in force | method |
 | R-058 | Avalanche's labels: the launchpad's mint rule, the batch reader, the floors read on scored rows, the decoder, the order | in force | data |
+| R-059 | The front end: a page on this machine over the frames on disk, no packages, no score, no prediction yet | in force | scope |

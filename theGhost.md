@@ -1684,3 +1684,30 @@ it is `in force`.
 - **Status:** in force
 - **See also:** R-049, R-051, R-056, R-057, NR-F-21
 - **subject:** data
+
+### R-059: The front end: a page on this machine over the frames on disk, no packages, no score, no prediction yet
+- **Decision:** Ghost's order of 2026-11-16 (TODO "Later: the front end"), started 2026-11-17 in slices. The
+  first slice settles the five points the TODO listed. **(1) Before the network (phase 15, R-009)** the page shows the
+  data and says it predicts nothing; it shows no baseline's score and no made-up signal. **(2) A historical view** is a
+  moment chosen: the graph, the table and the counts are cut at it (the trades at or before it, what was known then),
+  and what came after is drawn apart in grey, for the eye only. Checking a prediction against what came after is a
+  measurement through the frozen token harness (HAR-09, R-051), shown from its record when one exists, never
+  computed by the page. **(3) The networks** are the chains whose frames are on disk, by the routes that fetched them:
+  Solana (R-050) and Avalanche (R-056); Ethereum when its frames exist. A token is entered by its address (the
+  launch id); by name when a later slice reads names. **(4) No package:** Python's own `http.server` and polars
+  (already locked), one HTML page with its own script and an SVG chart, no outside code loaded. A package needs
+  `docs/rules/dependencies.md` and Ghost's approval as any other. **(5) Nothing enters the repository:** the server
+  binds 127.0.0.1, refuses a data folder inside the repository, reads the frames and writes nothing; a later slice
+  that fetches from a network caches outside the repository only. Later slices, in order: prices in USD from the
+  quote series; a live fetch of a token not on disk (through R-050's and R-056's limiters); names; the harness's
+  recorded results at a moment; the prediction once phase 15 has a model.
+- **Why:** the five points were open in the TODO; each answer is the one the rules already imply (R-009, HAR-09,
+  R-050, R-056, the supply-chain and data rules), so the page can be built without a question that costs Ghost hours.
+- **Held by:** `test/test_frontend.py`; `scripts/checks/frontend.py`, `scripts/frontend.py`,
+  `scripts/frontend/index.html`.
+- **Source:** Ghost's order of 2026-11-16 and 2026-11-17 ("start on the front end while the fetches run"); the
+  five answers by Claude Opus (coordinator), 2026-11-17; Ghost may overrule any of them (J-138).
+- **Status:** in force
+- **See also:** R-009, R-050, R-051, R-056
+- **subject:** scope
+
