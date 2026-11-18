@@ -170,3 +170,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-164 | The ruling on the series' end: SOL/USD extended by two points, the pass rerun, T-08's dry assembly exits 0 | decision | `J-161-170.md:33` |
 | J-165 | T-08's incomplete transfers: R-057's amendment, a launch left out whole, the dry assembly's counts and phantom bound | decision | `J-161-170.md:43` |
 | J-166 | T-08 widened before its one run: every holder window, the floor read on scored rows, the phantom control | decision | `J-161-170.md:53` |
+| J-167 | The widened fetch waits for Helius; the phantom control built | deferred | `J-161-170.md:63` |

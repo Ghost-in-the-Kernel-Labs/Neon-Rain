@@ -197,7 +197,9 @@ None of these blocks the next session's work.
    second pause, or a whole-life route past 7 days, is yours.
 12. **Helius's credits for T-08's widened fetch (J-167):** about 151,000 credits (R-045 as amended 2026-11-18); Helius
    answered "max usage reached" on 2026-11-18 07:06 UTC, so the 137 windows wait on a renewed or paid month. A different
-   route is the ruling tier's question (rows of the same shape).
+   route is the ruling tier's question (rows of the same shape). **Ghost's answer, 2026-11-18: wait for Helius's free
+   month to renew** (not his own Alchemy key, the colleague's, or a paid Helius month). When a test call answers, resume:
+   `setsid nohup /home/user/nr-data/sol/histories_fetch.sh >> /home/user/nr-data/sol/histories_fetch.log 2>&1 &`.
 
 ## Trials: questions settled by running something
 
