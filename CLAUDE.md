@@ -30,12 +30,13 @@ at the plan.
 | The equity adversarial tests (TODO 1.6) | `test/test_harness_adversarial.py`, `test/mirror_har07.py` (written blind; never edit) | HAR-03, HAR-08, HAR-10, HAR-12 | those two, `test/test_mirror.py` |
 | The token harness (phase 9, frozen) | `docs/TOKENHARNESS.md` (the TKH you change), `neonrain/tokenharness/market.py` | TKH-01 to TKH-24, TKH-29 | `test/test_tkh_market.py`, `test/test_tkh_scoring.py` |
 | The token synthetic market, adversarial tests, mirror | `neonrain/tokenharness/synthetic.py`, `test/test_tkh_adversarial.py`, `test/mirror_tkh.py` (written blind; never edit) | TKH-25 to TKH-27 | `test/test_tkh_mirror.py` |
-| A dataset: fetch, manifest, universe; the calendar; a measuring script (`scripts/probe/`, run with `PYTHONPATH=.`) | `scripts/fetch/`, `data/MANIFEST.md` (phase 2); `neonrain/universe/calendar.py` | R-006; a dataset's licence: `neon-rain-data`'s theGhost.md (D-001, D-002) | `test/test_manifest.py`, `test/test_calendar.py` |
+| A dataset: fetch, manifest, universe; the calendar | `scripts/fetch/`, `data/MANIFEST.md` (phase 2); `neonrain/universe/calendar.py` | R-006; a dataset's licence: `neon-rain-data`'s theGhost.md (D-001, D-002) | `test/test_manifest.py`, `test/test_calendar.py` |
 | An equity feature family | `docs/modules.json` (`features`), `neonrain/features/returns.py` (the model: one file a family; MOD-04), `neonrain/features/common.py`, `neonrain/harness/market.py` (the stamps) | HAR-12, MOD-04; `docs/GLOSSARY.md` (its term first) | one unit test per feature |
 | The goldens: the freeze, a harness change (`harness/goldens/`, `harness/token_goldens/`; `baseline_*.json` held by hash, 3.3) | `neonrain/harness/goldens.py`, `scripts/goldens.py` | HAR-14, TKH-28, R-002 | `test/test_golden_files.py`, `test/test_tkh_goldens.py` |
 | A measurement through the frozen harness (a probe of the harness, not a trial, HAR-09) | `scripts/probe/survivorship.py` (the model; run with `PYTHONPATH=.`), `test/test_survivorship_probe.py` | NR-F-09, HAR-09 | its own test |
 | A baseline (a signal: momentum.py; a model's `runner.Fit`: tree.py; a score is P(up), median 0.5; the run: scripts/baseline_run.py) | `neonrain/baselines/momentum.py`, `neonrain/baselines/runner.py` | R-007 | `harness/goldens/` |
 | Phase 10: the chain data (Avalanche: `scripts/*/avax*.py`), T-08, T-07, a token feature (`neonrain/actors/`) | `docs/ROADMAP.md` §6, `scripts/checks/labelpass.py`, `scripts/checks/historyfetch.py`, `scripts/t08.py`, `scripts/t07.py` | R-045, R-047, R-052 to R-054 | `test/test_<name>.py`, `test/test_t0*.py`, `test/test_actors_*.py` |
+| The front end: the viewer, its heatmap, a live fetch, the Windows package | `scripts/checks/frontend.py`, `scripts/checks/frontheat.py`, `docs/LOCAL.md` | R-059, R-061, R-062 | `test/test_frontend.py`, `test/test_frontheat.py`, `test/test_portable.py` |
 | The network | `neonrain/models/` (phase 15) | R-009 | `docs/RESULTS.md` |
 | Reporting a number (a baseline's golden and table: `scripts/baseline_goldens.py`) | `docs/RESULTS.md`, `harness/trials.tsv`, `scripts/baseline_goldens.py` | P-07, R-014, HAR-13 | `test/test_results.py`, `test/test_baseline_results.py` |
 | A bias, a leak, a failed hypothesis | `docs/FINDINGS.md` | P-03 | |
@@ -49,12 +50,12 @@ at the plan.
 
 `python3.12 -m venv .venv && .venv/bin/pip install --only-binary :all: --require-hashes -r
 requirements.lock` once per session.
-`scripts/fast_loop.sh` is the fast loop (no data, no model, no network); `.venv/bin/pytest <file>` runs one file; run `.venv/bin/ruff check .` beside it.
-Commit with `scripts/commit.sh` (the arguments of `git commit`): a `tithe:` commit always passes, any other is refused seven commits after the last tithe (R-012); `--check` says the count. `scripts/precommit.sh` is the gate before `main`: fast and slow tests, ruff,
+`scripts/fast_loop.sh` is the fast loop (no data, no model, no network); run `.venv/bin/ruff check .` beside it.
+Commit with `scripts/commit.sh` (the arguments of `git commit`): every eighth commit is a `tithe:` (R-012; `--check` says the count). `scripts/precommit.sh` is the gate before `main`: fast and slow tests, ruff,
 the metrics (mutation is `scripts/mutation_sweep.sh`, nightly, R-048); quote its last line in the commit. After changing CLAUDE.md or a file a row names, run
 `.venv/bin/python scripts/metrics.py --write`. Long output (`precommit.sh`, the sweep) goes to a
 file, grepped for failures (`FAILED`, `Error`, `refused`, `unexplained`); read it only on a hit.
-`.venv/bin/python scripts/next_id.py decision` (or `journal`) gives the next free id after fetching `main`: take one from it before writing a decision or a journal entry. `docs/decisions.md` is written by `scripts/decisions_index.py`.
+`.venv/bin/python scripts/next_id.py decision` (or `journal`) gives the next free id (it fetches `main`); take one before writing either. `docs/decisions.md` is written by `scripts/decisions_index.py`.
 
 ## When X happens, read Y
 
