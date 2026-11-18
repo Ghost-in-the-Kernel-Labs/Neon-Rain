@@ -99,6 +99,14 @@ R-057's order (the ruling tier, 2026-11-16):
   carrying `incomplete_transfers=19` and `incomplete_entries=52`. Open for the coordinator: the uncapped scored rows
   outside a launch's last window come from 45 launches, under R-051's 80 (RESULTS' note). Refetching by token-account
   histories waits for Ghost, recommended before phase 12.
+  **Widened before the run, 2026-11-18 (J-166, J-167; R-045, R-051, R-052 (C) 9, R-057 as amended that date):** the 45
+  launches of scored rows under Precision 11 (iv) are under R-051's 80, so the holder windows widen to all 183. Done:
+  the amendments and RESULTS' note; `HOLDER_WINDOW_EVERY` 1 (`histories.py fetch --windows holder` takes every window,
+  `t08_real.entries` accepts them); `LSS_holder_own_moved` (Precision 14, the ruling's "13") built, seeds 0 to 2
+  unmoved. **Blocked:** the fetch of the other 137 windows stopped at once on Helius's "max usage reached" (429), 0
+  windows added; it resumes by `index.tsv` when Helius answers (Ghost's credits). Then: the new `histories_index` and
+  its MANIFEST row; the dry assembly on 183 windows (the (iv) count is `phantom.of_launches`; under 80, no run, back to
+  the ruling tier; "exactly 19" incomplete launches must hold); the scoped sweep again if code changed; `--run` once.
 
 ### 10.6 What a top looked like
 

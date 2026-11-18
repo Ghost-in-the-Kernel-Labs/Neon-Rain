@@ -307,6 +307,21 @@ def test_run_extracts_the_sampled_wallets_own_trade(tmp_path: Path) -> None:
                                   "venue_kind": "curve"}]
 
 
+def test_run_takes_every_window_since_r045_was_amended_2026_11_18(tmp_path: Path) -> None:
+    # R-045 (b) as amended 2026-11-18: every window is a holder window; day 1 (once outside, % 4) is fetched now,
+    # and a window already whole is skipped, so the 46 fetched before resume and the 137 are added
+    who = pick(1, True)[0]
+    for day in (0, 1):
+        write_universe(tmp_path / "uni" / f"day_{day:03d}", [swap(who, "L1", ENTRY, 10, 1)])
+    buy = curve_buy(who, ALICE_ATA, 1_000_000_000_000, time=ENTRY - 100)
+    out = tmp_path / "out"
+    assert hf.run(fetcher_for(Helius({who: [buy]})), windows().head(1), tmp_path / "uni", out, Clock()) == [
+        (0, "fetched")]
+    done = hf.run(fetcher_for(Helius({who: [buy]})), windows().head(2), tmp_path / "uni", out, Clock())
+    assert done == [(0, "skipped"), (1, "fetched")]
+    assert pl.read_parquet(out / "day_001" / "wallets.parquet")["wallet"].to_list() == [who]
+
+
 def test_run_stores_the_three_files_and_skips_a_stored_window(tmp_path: Path) -> None:
     from test_launchfetch import Bucket
 

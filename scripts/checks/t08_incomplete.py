@@ -9,8 +9,9 @@ venue's quote in USD, the cells `targets.launch_labels` takes holdings at; a lau
 `without` drops such launches whole (launches row, venues, swaps, transfers; so their cells and entries). The
 tolerance is unchanged, nothing is floored or inferred, and the harness still refuses what slips through.
 
-`never_falls` and `phantom_bound` give R-057's amendment (3)'s phantom-holder upper bound, before `--run`: the
-wallet-entries with no transfer out of their address after their last buy, through `observed_until`, and their
+`never_falls` (`t08`'s, the one never-mover predicate, which `t08.run` also reads for R-052 (C) 9's
+`LSS_holder_own_moved`) and `phantom_bound` give R-057's amendment (3)'s phantom-holder upper bound, before `--run`:
+the wallet-entries with no transfer out of their address after their last buy, through `observed_until`, and their
 share of the uncapped scored rows and of those rows' launches. Pure functions of their arguments.
 """
 import polars as pl
@@ -19,11 +20,9 @@ from neonrain.harness.market import LayoutRefused
 from neonrain.tokenharness import price as px
 from neonrain.tokenharness import targets as tg
 from neonrain.tokenharness.market import Ledger, TokenMarket, chain_labels, transfer_rows
-from scripts.checks.t08 import MIN_PAST
+from scripts.checks.t08 import MIN_PAST, Key
 
 LaunchKey = tuple[str, str]
-Key = tuple[str, str, str]
-PLACE = ["time", "height", "index"]
 
 
 def refuses(launch: px.Launch, transfers: pl.DataFrame, labels: dict[str, str], series: px.UsdSeries,
@@ -78,21 +77,6 @@ def notes(left_out: dict) -> tuple[str, str]:
     entries = left_out["incomplete_transfers_entries"]
     return (f"incomplete_transfers={len(left_out['incomplete_transfers'])}",
             f"incomplete_entries={entries['uncapped'] + entries['capped']}")
-
-
-def latest(frame: pl.DataFrame, who: str) -> dict[Key, tuple[int, int, int]]:
-    """Each (chain, launch_id, `who`)'s last place (time, height, index) in the frame."""
-    ordered = frame.sort(PLACE).select("chain", "launch_id", who, *PLACE)
-    return {(c, ln, h): (t, height, index) for c, ln, h, t, height, index in ordered.iter_rows()}
-
-
-def never_falls(entries: pl.DataFrame, swaps: pl.DataFrame, transfers: pl.DataFrame) -> set[Key]:
-    """The wallet-entries with no transfer out of their address placed after their last buy in the launch."""
-    holders = entries["holder_id"].unique().to_list()
-    buys = latest(swaps.filter((pl.col("side") == "buy") & pl.col("holder_id").is_in(holders)), "holder_id")
-    outs = latest(transfers.filter(pl.col("from_id").is_in(holders)), "from_id")
-    keys = entries.select("chain", "launch_id", "holder_id").iter_rows()
-    return {key for key in keys if key not in outs or outs[key] <= buys[key]}
 
 
 def phantom_bound(rows: pl.DataFrame, phantoms: set[Key]) -> dict:

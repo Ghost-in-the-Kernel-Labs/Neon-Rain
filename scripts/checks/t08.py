@@ -1,6 +1,6 @@
 """T-08 (TODO 10.4 (b)): does a wallet's own history predict its selling? The two models of docs/RESULTS.md's "T-08",
 (a) `pooled_hazard` and (b) `own_history`, run through the frozen token harness, and their trials lines (R-051,
-R-052 (B), R-053, Precisions 11 and 12 of docs/TOKENHARNESS.md). `scripts/t08.py` is the CLI; the trials lines are built and
+R-052 (B), R-053, Precisions 11, 12 and 14 of docs/TOKENHARNESS.md). `scripts/t08.py` is the CLI; the trials lines are built and
 written in `t08_lines`, the synthetic market's inputs in `t08_synthetic` (the real run imports no synthetic market).
 
 What the run is given (`Inputs`): the market (TKH-03); the sampled wallet-entries (`chain`, `launch_id`,
@@ -38,12 +38,16 @@ BASE = ("multiple", "held", "share", "age")
 INPUTS = ["unrealized_multiple", "time_held", "position_share", "launch_age"]
 LSD = "LSD_holder_own"  # S minus the mean of S over the curve shuffles, uncapped (Precision 12)
 SHUFFLE_SEEDS = tuple(range(20))  # the curve shuffles' seeds 0 to 19 (R-053 (2))
+# Decision: R-052 (C) 9 (2026-11-18): S on the uncapped stratum's rows of entries that are not never-movers
+MOVED = "LSS_holder_own_moved"  # Precision 14 (the ruling's "Precision 13"; 13 is T-07's)
 # Decision: J-125 (the coordinator's ruling 1: polars' default sort is unstable, so one entry's rows at one place came
 # in no fixed order): at one place, by token, then side, "buy" before "sell" (a buy and a sell of one token in one
 # transaction open the position before the sell is read against it), then amount; the order is total
 PLACE_TIES = ("token", "side", "token_amount")
 Place = tuple[int, int, int]
 Curve = tuple[list[float], list[float]]
+Key = tuple[str, str, str]
+PLACE = ["time", "height", "index"]
 
 
 class Inputs(NamedTuple):
@@ -58,7 +62,8 @@ class Inputs(NamedTuple):
 class Run(NamedTuple):
     """A run's grid: TKH-23's scores of (a) and (b) and the three statistics by (fold, group) cell, the scored rows
     of every test cell by metric, the folds, the labels' counts and the report values: the dispersion of each
-    cell's mean shuffled S, and the largest wallet's share of the uncapped scored rows (R-052 (C) 3, 4)."""
+    cell's mean shuffled S, the largest wallet's share of the uncapped scored rows (R-052 (C) 3, 4), and the
+    never-movers (`never_falls`), sorted (R-052 (C) 9)."""
 
     pooled: dict[tuple[int, int], dict[str, float | None]]
     own: dict[tuple[int, int], dict[str, float | None]]
@@ -69,6 +74,7 @@ class Run(NamedTuple):
     counts: dict[str, int]
     shuffled: Dispersion | None
     largest_share: float | None
+    never: tuple[Key, ...] = ()
 
 
 def past_positions(trades: list[tuple], first_buy: int) -> list[tuple[str, float, bool]]:
@@ -305,19 +311,44 @@ def largest_share(uncapped: list[dict]) -> float | None:
     return max(tallies) / len(uncapped) if uncapped else None
 
 
+def latest(frame: pl.DataFrame, who: str) -> dict[Key, tuple[int, int, int]]:
+    """Each (chain, launch_id, `who`)'s last place (time, height, index) in the frame."""
+    ordered = frame.sort(PLACE).select("chain", "launch_id", who, *PLACE)
+    return {(c, ln, h): (t, height, index) for c, ln, h, t, height, index in ordered.iter_rows()}
+
+
+def never_falls(entries: pl.DataFrame, swaps: pl.DataFrame, transfers: pl.DataFrame) -> set[Key]:
+    """The never-movers: wallet-entries with no transfer out of their address placed after their last buy in the
+    launch (the dry assembly's phantom bound, R-057 as amended 2026-11-18 (3), and MOVED's rows, R-052 (C) 9)."""
+    holders = entries["holder_id"].unique().to_list()
+    buys = latest(swaps.filter((pl.col("side") == "buy") & pl.col("holder_id").is_in(holders)), "holder_id")
+    outs = latest(transfers.filter(pl.col("from_id").is_in(holders)), "from_id")
+    keys = entries.select("chain", "launch_id", "holder_id").iter_rows()
+    return {key for key in keys if key not in outs or outs[key] <= buys[key]}
+
+
+def statistics_of(test: list[dict], probabilities: list[tuple[float, float]], never: set[Key]) -> dict[str, tuple]:
+    """Precision 11's three statistics and MOVED (Precision 14: the uncapped rows of the entries that are not
+    never-movers), each (S, its rows)."""
+    found = {metric: statistic(test, probabilities, capped) for metric, capped in OWN_METRICS.items()}
+    moved = [(r, q) for r, q in zip(test, probabilities) if (r["chain"], r["launch_id"], r["holder_id"]) not in never]
+    found[MOVED] = statistic([r for r, _ in moved], [q for _, q in moved], (False,))
+    return found
+
+
 def run(inputs: Inputs, config: tg.TargetConfig, spans: dict, groups: int = split.GROUPS,
         weights: dict[str, float] | None = None) -> Run:
-    """Both models on every (fold, group) cell (TKH-13, TKH-14), the three statistics, and the curve-shuffle
-    control (R-052 (C) 3, Precision 12): (b) again with each scored entry's curve swapped for another's, once per
-    shuffle seed, its mean subtracted from the uncapped S as LSD_holder_own."""
+    """Both models on every (fold, group) cell (TKH-13, TKH-14), the statistics (`statistics_of`), and the curve-
+    shuffle control (R-052 (C) 3, Precision 12): (b) again with each scored entry's curve swapped for another's, once
+    per shuffle seed, its mean subtracted from the uncapped S as LSD_holder_own."""
     weights, market, horizon = weights or SHRINK, inputs.market, config.H
     labels, last_bin = tg.labels(market, config), tg.last_bin(config)
     rows, curves = coordinates(inputs, labels, horizon)
     first, keys = split.first_created(market.launches), split.launch_groups(market.launches, groups)
     edges = edges_of(rows, first, spans["design"])
-    shuffles = mappings(rows)
+    shuffles, never = mappings(rows), never_falls(inputs.entries, market.swaps, market.transfers)
     pooled, own, stat, swapped = {}, {}, {}, {}
-    scored: dict[str, list] = {m: [] for m in OWN_METRICS}
+    scored: dict[str, list] = {m: [] for m in (*OWN_METRICS, MOVED)}
     tested: list[tuple[pl.DataFrame, pl.DataFrame]] = []
     found = split.folds(first, split.last_observed(market.launches), horizon, **spans)
     for fold in found:
@@ -333,8 +364,7 @@ def run(inputs: Inputs, config: tg.TargetConfig, spans: dict, groups: int = spli
             pooled[at] = scoring.scores(test, answer(test, clim, {k: q[0] for k, q in sell.items()}), train, last_bin)
             own[at] = scoring.scores(test, answer(test, clim, {k: q[1] for k, q in sell.items()}), train, last_bin)
             stat[at] = {}
-            for metric, capped in OWN_METRICS.items():
-                stat[at][metric], kept = statistic(test_rows, p, capped)
+            for metric, (stat[at][metric], kept) in statistics_of(test_rows, p, never).items():
                 scored[metric] += kept
             again = [statistic(test_rows, fit_cell(train_rows, test_rows, clim.p_sell, edges, curves, horizon,
                                                    weights, mapping), (False,))[0] for mapping in shuffles]
@@ -343,4 +373,4 @@ def run(inputs: Inputs, config: tg.TargetConfig, spans: dict, groups: int = spli
     frames = {m: pl.DataFrame(v, schema=rows.schema) for m, v in scored.items()}
     every = scoring.Frames(*(pl.concat([t[n] for t in tested]).unique(maintain_order=True) for n in (0, 1)))
     return Run(pooled, own, stat, frames, every, len(found), labels.counts, dispersion(swapped),
-               largest_share(scored["LSS_holder_own"]))
+               largest_share(scored["LSS_holder_own"]), tuple(sorted(never)))

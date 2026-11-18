@@ -104,6 +104,14 @@ a failure, and each command resumes from its own checkpoint). **The container is
    launches 228; the dry assembly builds every kept ledger with no refusal and gives the phantom bound (RESULTS "T-08").
    The scoped sweep passed on the new code (2,957 mutants, 2,908 killed, 49 explained; J-165); then `--run` once (the coordinator), on a commit that differs from 9b79eb7's code in documents only. The 45-launch count beside
    R-051's 80 floor (RESULTS' note of 2026-11-18) is for the coordinator to weigh before `--run`.
+   **Widened before the run (the ruling tier, 2026-11-18; J-166, J-167; branch `wip-widen`):** every window is a holder
+   window (R-045 as amended), `LSS_holder_own_moved` is Precision 14. **The fetch of the other 137 windows is blocked:**
+   Helius answers 429 "max usage reached" (0 windows added). To resume when it answers: in `/home/user/nr-data/sol/histories`
+   `index.tsv` (a copy of `histories_index.tsv`, the 46 windows) must be there, then `setsid nohup
+   /home/user/nr-data/sol/histories_fetch.sh >> /home/user/nr-data/sol/histories_fetch.log 2>&1 &` (it runs `cd
+   /home/user/nr-widen; .venv/bin/python scripts/chain/histories.py fetch --universe /home/user/nr-data/sol/windows
+   --windows holder --out /home/user/nr-data/sol/histories --store`; a rerun skips the stored windows). Then the new
+   index copied to `histories_index.tsv`, its MANIFEST row, the dry assembly (TODO 10.4 step 9), the sweep, `--run`.
 4. **Avalanche (filler, never ahead of 3; R-058 and its three amendments):** the census, histories, label rule,
    create-block insiders, history decoder (lower, middle, upper readings) and `scripts/t08.py real --chain avalanche`
    are built and shipped (J-128 to J-136). **When AVAX/USD is whole** (`QUOTE DONE` in `quote.log`): `r2.py put` the
@@ -187,7 +195,11 @@ None of these blocks the next session's work.
    public Avalanche RPC refused about 20% of its requests even with the AVAX/USD fetch paused (22:58 to 22:59 UTC,
    2026-11-17, the one pause the ruling allowed). A paid Avalanche RPC would fetch it (its first 7 days only); a
    second pause, or a whole-life route past 7 days, is yours.
-
+12. **Helius's credits for T-08's widened fetch (J-167):** about 151,000 credits (R-045 as amended 2026-11-18); Helius
+   answered "max usage reached" on 2026-11-18 07:06 UTC, so the 137 windows wait on a renewed or paid month. A different
+   route is the ruling tier's question (rows of the same shape). **Ghost's answer, 2026-11-18: wait for Helius's free
+   month to renew** (not his own Alchemy key, the colleague's, or a paid Helius month). When a test call answers, resume:
+   `setsid nohup /home/user/nr-data/sol/histories_fetch.sh >> /home/user/nr-data/sol/histories_fetch.log 2>&1 &`.
 
 ## Trials: questions settled by running something
 

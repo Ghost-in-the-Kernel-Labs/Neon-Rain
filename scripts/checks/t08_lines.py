@@ -1,4 +1,4 @@
-"""T-08's trials lines (R-052 (B) 2, Precisions 11 and 12 of docs/TOKENHARNESS.md): the notes, (a)'s and (b)'s lines
+"""T-08's trials lines (R-052 (B) 2, Precisions 11, 12 and 14 of docs/TOKENHARNESS.md): the notes, (a)'s and (b)'s lines
 built from a run's grid, their config hashes, and the write: on a copy first, then once to the file."""
 import shutil
 import tempfile
@@ -12,10 +12,12 @@ from neonrain.harness.dispersion import Dispersion, dispersion
 from neonrain.harness.trials import HEADER, TrialConflict
 from neonrain.tokenharness import scoring, split, trials
 from neonrain.tokenharness import targets as tg
-from scripts.checks.t08 import (DELTA, INPUTS, LSD, MIN_CELL_LAUNCHES, MIN_EDGE_CELLS, MIN_PAST, OWN_EDGES,
+from scripts.checks.t08 import (DELTA, INPUTS, LSD, MIN_CELL_LAUNCHES, MIN_EDGE_CELLS, MIN_PAST, MOVED, OWN_EDGES,
                                 OWN_METRICS, QUANTILES, SHUFFLE_SEEDS, STRATUM, Run)
+from scripts.checks.t08_incomplete import phantom_bound
 
-ORDER = (*OWN_METRICS, LSD)  # after (b)'s TKH-23 lines: Precision 11's three, then Precision 12's
+ORDER = (*OWN_METRICS, LSD, MOVED)  # after (b)'s TKH-23 lines: Precision 11's three, Precision 12's, Precision 14's
+SAID = {LSD: "Precision 12", MOVED: "Precision 14"}
 
 
 def own_note(rows: pl.DataFrame, horizon: int, folds: int) -> str:
@@ -26,9 +28,20 @@ def own_note(rows: pl.DataFrame, horizon: int, folds: int) -> str:
     return "; ".join(parts + ([f"thin_folds={folds}"] if folds < split.FEW_FOLDS else []))
 
 
+def moved_note(found: Run) -> str:
+    """Precision 14's addition to MOVED's note, over the uncapped scored rows (`LSS_holder_own`'s, every test
+    cell): the never-movers' rows and their launches (`phantom_bound`), and the largest launch's rows (R-052 (C) 9)."""
+    rows = found.scored["LSS_holder_own"]
+    bound = phantom_bound(rows, set(found.never))
+    largest = rows.group_by("chain", "launch_id").len()["len"].max() if rows.height else 0
+    return (f"never_mover_rows={bound['rows']}/{bound['of_rows']}; "
+            f"never_mover_launches={bound['launches']}/{bound['of_launches']}; "
+            f"largest_launch_rows={largest}/{rows.height}")
+
+
 class Lines(NamedTuple):
     """A run's trials lines: (a)'s note, dispersions and undefined reasons for `write_run`, its lines, and (b)'s
-    TKH-23 lines followed by the three statistics in Precision 11's order."""
+    TKH-23 lines followed by the statistics in ORDER."""
 
     text: str
     spread: dict[str, Dispersion]
@@ -38,8 +51,9 @@ class Lines(NamedTuple):
 
 
 def lines(found: Run, horizon: int, extra: tuple[str, ...] = ()) -> Lines:
-    """Every line of both runs, built from the grid; LSD_holder_own carries the uncapped stratum's note. `extra`
-    (the real run's `incomplete_transfers=N`, `incomplete_entries=N`) ends every note, before any `undefined:`."""
+    """Every line of both runs, built from the grid; LSD_holder_own carries the uncapped stratum's note, MOVED its
+    own rows' note and `moved_note`. `extra` (the real run's `incomplete_transfers=N`, `incomplete_entries=N`) ends
+    every note, before any `undefined:`."""
     sample = tg.sample(found.tested.cells, found.tested.holders, horizon)
     text = "; ".join([trials.note({**found.counts, **sample}, found.folds), *extra])
     built = []
@@ -50,10 +64,11 @@ def lines(found: Run, horizon: int, extra: tuple[str, ...] = ()) -> Lines:
     own = built[1][2]
     for metric in ORDER:
         spread = dispersion({cell: values[metric] for cell, values in found.statistic.items()})
-        note = "; ".join([own_note(found.scored[metric if metric in OWN_METRICS else "LSS_holder_own"], horizon,
-                                   found.folds), *extra])
+        rows = found.scored[metric if metric in found.scored else "LSS_holder_own"]
+        note = "; ".join([own_note(rows, horizon, found.folds), *([moved_note(found)] if metric == MOVED else []),
+                          *extra])
         if spread.folds is None:
-            said = "Precision 12" if metric == LSD else "Precision 11"
+            said = SAID.get(metric, "Precision 11")
             own.append((metric, None, None, f"{note}; undefined: no (fold, group) cell defined ({said})"))
         else:
             own.append((metric, spread.folds.mean, spread, note))

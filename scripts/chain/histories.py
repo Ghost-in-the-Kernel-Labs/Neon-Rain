@@ -2,7 +2,7 @@
 
     python scripts/chain/histories.py fetch --universe DIR --windows holder --out DIR [--store] [--limit-wallets N]
 
-For each holder window of `neonrain.chain.windows.windows()` (every fourth window, R-045 (b) as amended), reads `UNIVERSE/day_NNN/` (the
+For each holder window of `neonrain.chain.windows.windows()` (every window, R-045 (b) as amended 2026-11-18), reads `UNIVERSE/day_NNN/` (the
 window fetcher's frames, `scripts/chain/launches.py`) and writes `OUT/day_NNN/` with `wallets` and `wallet_trades` as
 Parquet and `counts.json`: the sampled holders' own pump.fun trades in the six months before their first buy. `--store`
 uploads each file to R2 by its SHA-256 and appends `day_index<TAB>file<TAB>sha256` to `OUT/index.tsv`; a window whose
@@ -33,6 +33,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--store", action="store_true")
     parser.add_argument("--limit-wallets", type=int, default=None)
+    parser.add_argument("--per-second", type=float, default=quoteusd.MAX_PER_SECOND,
+                        help="Helius requests a second (its free plan answers 429 'max usage reached' over an interval)")
     args = parser.parse_args(argv)
     out, universe = args.out.resolve(), args.universe.resolve()
     if ROOT in out.parents or out == ROOT:
@@ -42,7 +44,8 @@ def main(argv: list[str]) -> int:
         print("refused: --out is the universe folder (counts.json would be overwritten)", file=sys.stderr)
         return 2
     out.mkdir(parents=True, exist_ok=True)
-    fetcher = historyfetch.HistoryFetcher(quoteusd.Client(quote_usd.transport, time.monotonic, time.sleep), time.sleep)
+    fetcher = historyfetch.HistoryFetcher(quoteusd.Client(quote_usd.transport, time.monotonic, time.sleep,
+                                                           per_second=args.per_second), time.sleep)
     try:
         store = (r2.transport, r2store.account_id(r2.transport)) if args.store else None
         done = historyfetch.run(fetcher, windows(), universe, out, time.monotonic, store, args.limit_wallets)
