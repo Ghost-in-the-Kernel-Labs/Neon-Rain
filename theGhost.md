@@ -2012,3 +2012,23 @@ it is `in force`.
 - **Status:** in force
 - **See also:** R-011, R-016, R-041, R-044, R-062
 - **subject:** data
+
+### R-065: The WIKI prices and their feature tables removed; the equity metrics kept
+- **Decision:** Quandl's WIKI prices (`neon-rain-data`'s `raw/wiki/` and `wiki/prices/`, manifest rows
+  `wiki-prices-raw` and `wiki-prices`) and the feature tables built from them (`neon-rain-artifacts`, 42 blobs, row
+  `feature-table`) are removed by deletion commits (`neon-rain-data` 847ebc5, data D-005; `neon-rain-artifacts`
+  aef28f2): no history rewrite and no archive. Earlier commits of those private repositories still hold the bytes.
+  Neon Rain keeps the equity record's aggregate metrics (the baseline goldens, `harness/trials.tsv`'s equity lines,
+  `docs/RESULTS.md`'s baselines section: no prices, no tickers), so R-041's frozen record stands as metrics; it can no
+  longer be recomputed from data on hand. The three manifest rows stay, marked removed, so their hashes still name
+  what was measured. No dataset enters any of the three repositories unless its licence or terms accept this
+  project's whole use, Ghost trading his own money included (data D-001 (b)).
+- **Why:** Ghost, 2026-11-19: "Lets remove any data in the repos that could encumber us legally from doing financial
+  moves with this." The audit (J-162) found WIKI the only licensed market data held: its licence was never read in
+  the original and was accepted for private research only (data D-002); nothing in the crypto work reads it. Ghost's
+  choices the same day: deletion commits; WIKI data only; no archive.
+- **Held by:** `data/MANIFEST.md` (the three rows); `neon-rain-data`'s `theGhost.md` D-005; `docs/LOCAL.md`.
+- **Source:** Ghost, 2026-11-19, in chat (J-162).
+- **Status:** in force
+- **See also:** R-011, R-016, R-041, R-064
+- **subject:** data

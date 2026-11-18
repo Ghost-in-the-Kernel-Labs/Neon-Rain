@@ -141,3 +141,9 @@ Last review: 5d9a380 (2026-11-16, the review of eleven debriefs, J-124: verdicts
 - **Opened:** CLAUDE.md, both CLAUDE.md, README.md and theGhost.md of Neon-Rain-Data, data/viewer.tsv, scripts/pull_data.py, scripts/checks/pull.py, r2store.py (`get`), portable.py, test/test_pull.py, docs/LOCAL.md, theGhost.md R-016, R-041, R-044, R-056, R-062, R-063, data/MANIFEST.md, scripts/checks/ghost.py, docs/JOURNAL.md, scripts/frontend.py (`--help`, the heatmap route).
 - **Complaints:** no row names the viewer's data pull or its list (`pull_data.py`, `viewerlist.py`, `data/viewer.tsv`): the front-end row names `docs/LOCAL.md`, which names them, one step away. The data repository's "never edit a file in place" said nothing of a file whose path is fixed by a list (a growing checkpoint). `r2.py get` fails with a bare traceback when the destination's folder does not exist. Nothing warns that a blob-less clone from a local path loops on lazy fetches, which made the sparse route untestable here.
 - **Suggestions:** add `scripts/pull_data.py`, `scripts/checks/pull.py` and `data/viewer.tsv` to the front-end row; `r2.py get` could make the destination's folder or refuse in one line; a refresh step for the mirror in `scripts/viewer_list.py` (copy each changed file into a Neon-Rain-Data clone, hash-checked) would make D-003 (f) one command.
+
+### 2026-11-19 Tithe: a commit names its files (Claude Opus, coordinator)
+- **Task:** the eighth commit's tithe: one improvement, the line the tithe of 2026-11-18 asked for.
+- **Opened:** docs/rules/tithe.md, docs/rules/coordinator.md, docs/NAVIGATION-LOG.md.
+- **Complaints:** none new.
+- **Suggestions:** none.

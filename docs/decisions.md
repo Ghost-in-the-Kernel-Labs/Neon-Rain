@@ -68,3 +68,4 @@ Written by `python3 -I scripts/decisions_index.py` from `theGhost.md`; do not ed
 | R-062 | A local profile: the viewer on Ghost's Windows machine | in force | environment |
 | R-063 | Local runs are allowed: R-003's "no local runs" clause is lifted | in force | environment |
 | R-064 | Inputs in Neon-Rain-Data, outputs in Neon-Rain-Artifacts; the viewer's chain data mirrored there and pulled from a clone | in force | data |
+| R-065 | The WIKI prices and their feature tables removed; the equity metrics kept | in force | data |

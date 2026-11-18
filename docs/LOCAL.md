@@ -42,8 +42,8 @@ each file's SHA-256, and a text file (`names\avalanche.jsonl`, `avax\exits\index
 would no longer match and be refused. To update later: `git pull` in both folders; pull the data again (step 4) only if
 the code's pull changed `data\viewer.tsv`.
 
-**The data clone is about 1.7 GB**, because Neon-Rain-Data also holds the equity WIKI prices (about 0.9 GB of
-history and 0.9 GB of files). The viewer needs only its `chain\` folder (19 MB). To fetch only that, clone it this way
+**The data clone is about 0.9 GB**: the WIKI equity prices were removed on 2026-11-19 (R-065), but a deletion
+commit leaves them in the history a full clone downloads. The viewer needs only its `chain\` folder (19 MB). To fetch only that, clone it this way
 instead (Git 2.27 or later; GitHub serves the filter):
 
 ```powershell
