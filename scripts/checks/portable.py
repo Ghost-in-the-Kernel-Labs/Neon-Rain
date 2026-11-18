@@ -14,6 +14,7 @@ from pathlib import Path
 from scripts.checks import imports, supply_chain
 
 ENTRY = "scripts/frontend.py"
+PULL = "scripts/pull_data.py"  # the data pull Ghost runs before the viewer (R-062 (6)): held to the same rules
 VIEWER_LOCK = "requirements-viewer.lock"
 OURS: frozenset[str] = frozenset({"scripts", "neonrain"})
 POSIX_ONLY: frozenset[str] = frozenset({
@@ -109,12 +110,13 @@ def file_problems(where: Path, source: str, pinned: set[str], providers: dict[st
     return found
 
 
-def problems(root: Path) -> list[str]:
-    """Everything on the viewer's import path that would keep it from starting on Windows from its own lock."""
+def problems(root: Path, entry: str = ENTRY) -> list[str]:
+    """Everything on the entry's import path (the viewer's by default) that would keep it from starting on Windows
+    from the viewer's lock."""
     pinned = supply_chain.locked((root / VIEWER_LOCK).read_text())
     providers = packages_distributions()
     found = []
-    for where in closure(root):
+    for where in closure(root, entry):
         found += file_problems(where, (root / where).read_text(), pinned, providers)
     return found
 

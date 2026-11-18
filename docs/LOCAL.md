@@ -1,9 +1,8 @@
 # The viewer on your Windows machine (R-062)
 
 For Ghost, by hand, with no agent: the front end (`scripts/frontend.py`, R-059: the chart, the table, the holders'
-cost-basis heatmap) running on your own Windows PC over a data folder you keep outside the repository. This is step 1.
-Step 2, pulling the data from R2 with your own token, is **not yet built**: until it is, the data folder is filled by
-hand (below).
+cost-basis heatmap) running on your own Windows PC over a data folder you keep outside the repository, filled from R2
+with your own read-only Cloudflare token (R-062 (6)).
 
 Every command is PowerShell. Nothing here needs an administrator window except, perhaps, the two installs.
 
@@ -50,16 +49,60 @@ other package; the full `requirements.lock` is the cloud sessions' and is not fo
 is run, so PowerShell's execution policy does not matter. If the viewer later prints a warning that your CPU lacks
 instructions polars expects, tell an agent: that is a different polars runtime, a dependency question.
 
-## 4. The data folder
+## 4. A read-only Cloudflare token, once
 
-Anywhere **outside** the repository, e.g. `C:\nr-data`. The viewer refuses a folder inside the repository (chain data
-never enters it, R-011).
+The data is in the project's R2 bucket (`neon-rain-chain`), each file named by its SHA-256. The pull reads it with a
+Cloudflare **API token** of your own that can read R2 and do nothing else. It calls two things only: list the bucket's
+objects and get one object, through `api.cloudflare.com`; it never writes or deletes.
+
+In the Cloudflare dashboard (dash.cloudflare.com):
+
+1. Your account ID (32 hexadecimal characters): on the account's home page press Ctrl+K, type `Copy account ID` and
+   pick it; or **Workers & Pages** > **Account Details** > the copy button beside **Account ID**.
+2. **My Profile** (top right) > **API Tokens** > **Create Token** > **Create Custom Token** ("Get started").
+3. Name: `neon-rain viewer read`.
+4. Permissions: one row, **Account** | **Workers R2 Storage** | **Read**. Nothing else: no Edit, no Zone row.
+5. Account Resources: **Include** | your account.
+6. Optional: Client IP Address Filtering (your home address) and a TTL (an end date); both only narrow it.
+7. **Continue to summary**: it should read "Workers R2 Storage:Read" on your account, nothing more. **Create Token**.
+8. Copy the token now: it is shown once. Keep it in your password manager. Never put it in a file in the repository,
+   in a script, or in a chat with an agent.
+
+(The **R2** page's own "Manage API tokens" makes S3 keys, which this pull does not use: make the token as above.)
+
+To check the token before a pull (it answers `"status": "active"`):
 
 ```powershell
-mkdir C:\nr-data
+$env:CLOUDFLARE_API_TOKEN = Read-Host "Cloudflare token"
+curl.exe -s https://api.cloudflare.com/client/v4/user/tokens/verify -H "Authorization: Bearer $env:CLOUDFLARE_API_TOKEN"
 ```
 
-What the viewer reads from it (all optional; a network with no frames says so on the page):
+## 5. The data folder, filled from R2
+
+Anywhere **outside** the repository, e.g. `C:\nr-data`. The pull and the viewer both refuse a folder inside the
+repository (chain data never enters it, R-011). In the repository's folder, in a PowerShell window:
+
+```powershell
+$env:CLOUDFLARE_API_TOKEN = Read-Host "Cloudflare token"       # paste it (it shows as you paste); this window only
+$env:CLOUDFLARE_ACCOUNT_ID = "<your account ID from step 4>"
+.venv\Scripts\python scripts\pull_data.py --data C:\nr-data
+```
+
+`$env:` sets a variable for this PowerShell window alone: it is gone when the window closes, and nothing is written
+to disk. Do not use `setx` (that stores it in your profile). The pull never prints the token, and replaces any echo
+of it in an error with `[token]`.
+
+What it does: `data\viewer.tsv` in the repository lists every file the viewer reads (relative path, SHA-256, bytes;
+183 files, 18.2 MB on 2026-11-18). Each is downloaded to `C:\nr-data\<its path>`, its hash checked before it is
+moved into place (a file whose bytes do not hash to the list's is refused and never written). A file already there
+with the right hash is skipped, so after an interruption (Ctrl+C, a dropped connection) run the same command again and
+it carries on. It ends with one line: files listed, fetched, already in place, failed. Exit code 0 when every file is
+in place. Stop the viewer before a pull: Windows does not let a file the viewer has open be replaced.
+
+After a `git pull` that changes `data\viewer.tsv`, pull the data again: only the files that changed are fetched.
+
+What the list holds, and what the viewer reads from the folder (all optional; a network with no frames says so on
+the page):
 
 | Path under the data folder | What it gives | Read by |
 | --- | --- | --- |
@@ -69,13 +112,19 @@ What the viewer reads from it (all optional; a network with no frames says so on
 | `quote\solusd.parquet` (or its `.ckpt`) | SOL in USD: prices and the heatmap in dollars | `frontend.py` |
 | `avax\quote\avax_usd.parquet` (or its `.ckpt`) | AVAX in USD | `frontend.py` |
 | `names\solana.jsonl`, `names\avalanche.jsonl` | a token found by its name | `frontnames.py` |
-| `live\` | written by the viewer itself: launches fetched live | `frontlive.py` |
+| `live\` | written by the viewer itself: launches fetched live (not in the list) | `frontlive.py` |
 
-`<batch>` is any folder name; every batch folder is read. A view needs at least a network's `launches.parquet` and
-`swaps.parquet`; the heatmap also `transfers.parquet`; dollars need the quote series. Until step 2, copy these from
-where the cloud keeps them (the same layout as `/home/user/nr-data` there).
+The two USD series are still being fetched (2026-11-18): the list holds their checkpoints as they stood when it was
+written, so dollars cover only the part fetched by then (a launch past it says USD is refused; its own units still
+work). The list is regenerated, by an agent in the cloud, when the series are whole; then `git pull` and pull again.
+The Solana frames are the 37 windows of the cloud's viewer folder, not yet all 183 of the universe; there is no
+`names\solana.jsonl` yet.
 
-## 5. Start it
+How the list is made (for an agent): `.venv/bin/python scripts/viewer_list.py --data /home/user/nr-data --store`
+(`scripts/checks/viewerlist.py`) puts every file the viewer reads in R2, then writes `data/viewer.tsv`; the list's
+row in `data/MANIFEST.md` (its hash, count and size) is then updated by hand.
+
+## 6. Start it
 
 ```powershell
 .venv\Scripts\python -X utf8 scripts\frontend.py --data C:\nr-data
@@ -103,3 +152,12 @@ the two packages (`scripts/checks/portable.py`, `test/test_portable.py`); the lo
 the viewer serves from it; the Windows wheel's bytes match its hash. Only simulated: Windows itself. The file lock
 (`scripts/checks/filelock.py`, `msvcrt` on Windows) was tested against a fake `msvcrt` that keeps the real one's
 contract; the first run on your machine is the first real one.
+
+The pull (step 5, R-062 (6)), proved on Linux: its import path (`scripts/pull_data.py`, three files of ours) holds
+nothing Windows lacks and nothing outside the viewer's lock (`test/test_pull.py`); offline against a fake bucket, every
+hash is checked before a rename, a wrong one leaves the old file, an interrupted pull resumes, a folder inside the
+repository is refused, and the token is sent as the bearer, never printed, and scrubbed from errors that echo it. Run
+for real in the cloud on 2026-11-18 with the session's proxy token: 183 files, 18.2 MB, all fetched and checked, a
+second run skipped all 183, and a viewer over that folder answered the heatmap of the most traded Avalanche launch.
+Only on your machine: your own token (that `Workers R2 Storage: Read` is enough for the list and get calls, and that
+the pull works with `CLOUDFLARE_ACCOUNT_ID` set) and Windows' own urllib, certificates and file renames.
