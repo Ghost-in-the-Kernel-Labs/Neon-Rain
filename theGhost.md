@@ -1080,7 +1080,11 @@ it is `in force`.
   300 compute units a second at 40 a call; 30M a month). Checked 2026-11-19: 20 grid points already fetched by the
   public route, fetched again through Alchemy, gave 20 identical checkpoint lines (165 requests). The rest of SOL/USD
   is fetched by it into the same checkpoint. **Source:** Ghost, 2026-11-19, in chat ("We have an rpc. From the other
-  dev ... lets try to integrate this asap if it works") (J-159).
+  dev ... lets try to integrate this asap if it works") (J-159). **Changed the same day (J-160):** at 6 a second
+  Alchemy answered 429 ("exceeded its compute units per second capacity", Ghost's dashboard), and the client's
+  back-off made the route slower than the public one; Alchemy also serves `getTransactionsForAddress` (100 units a
+  call), so `--route alchemy` is now Helius's route (one request a grid point) at Alchemy's address, 2 a second:
+  20 points fetched again gave 20 identical lines in 20 requests.
 - **Why:** The route works (2026-05-06 00:00:00 UTC: 86.2805 against Binance's 86.28 for that minute) and is chain
   data, which needs no licence (R-041), on a route accepted by R-043. Binance's Vision Dataset Terms (v1.0,
   2026-08-26) license its data CC BY-NC-SA 4.0 and extend to models and derived indicators, excluding commercial use

@@ -50,12 +50,22 @@ def write_parquet(rows: list[quoteusd.Row], path: Path) -> None:
     temp.replace(path)
 
 
-# R-050's fourth route (2026-11-19): the public route's calls through Alchemy's Solana RPC, its key injected by the
-# session's proxy as a bearer header (never in the URL or the code). Its free plan is 30M compute units a month and 300
-# a second; getTransaction, getSignaturesForAddress and getBlock are 40 each, getSlot and getBlockTime 20 (Alchemy's
-# table, read 2026-11-18): 6 a second stays under 300.
+# R-050's fourth route (2026-11-19): Helius's route (`getTransactionsForAddress`, one request a grid point) through
+# Alchemy's Solana RPC, its key injected by the session's proxy as a bearer header (never in the URL or the code).
+# Alchemy meters it at 100 compute units a call against a free plan of 30M a month and 300 a second (its throughput
+# page: a rolling window, a 429 past it); 2 a second keeps 100 units a second free for the key's other users.
 ALCHEMY_URL = "https://solana-mainnet.g.alchemy.com/v2"
-ALCHEMY_PER_SECOND = 6
+ALCHEMY_PER_SECOND = 2
+
+
+def route(name: str) -> tuple[quoteusd.Client, object]:
+    """The client and the fetch of a route: Helius's call (Helius, or Alchemy's address), or the public paged one."""
+    if name == "public":
+        return quoteusd.Client(transport, time.monotonic, time.sleep, quoteusd.PUBLIC_URL,
+                               quoteusd.PUBLIC_PER_SECOND, quoteusd.PUBLIC_MAX_TRIES), quoteusd.fetch_public
+    if name == "alchemy":
+        return quoteusd.Client(transport, time.monotonic, time.sleep, ALCHEMY_URL, ALCHEMY_PER_SECOND), quoteusd.fetch
+    return quoteusd.Client(transport, time.monotonic, time.sleep), quoteusd.fetch
 
 
 def main(argv: list[str]) -> int:
@@ -76,13 +86,7 @@ def main(argv: list[str]) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     points = quoteusd.grid(args.first, args.last, args.step)
     checkpoint = out.with_name(out.name + ".ckpt")
-    if args.route in ("public", "alchemy"):
-        url, rate = ((quoteusd.PUBLIC_URL, quoteusd.PUBLIC_PER_SECOND) if args.route == "public"
-                     else (ALCHEMY_URL, ALCHEMY_PER_SECOND))
-        client = quoteusd.Client(transport, time.monotonic, time.sleep, url, rate, quoteusd.PUBLIC_MAX_TRIES)
-        fetch = quoteusd.fetch_public
-    else:
-        client, fetch = quoteusd.Client(transport, time.monotonic, time.sleep), quoteusd.fetch
+    client, fetch = route(args.route)
     began = time.monotonic()
     try:
         counts = fetch(client, points, checkpoint, args.limit_requests, args.step)
