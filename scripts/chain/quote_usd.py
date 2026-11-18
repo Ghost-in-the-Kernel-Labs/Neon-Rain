@@ -58,6 +58,16 @@ ALCHEMY_URL = "https://solana-mainnet.g.alchemy.com/v2"
 ALCHEMY_PER_SECOND = 2
 
 
+def route(name: str) -> tuple[quoteusd.Client, object]:
+    """The client and the fetch of a route: Helius's call (Helius, or Alchemy's address), or the public paged one."""
+    if name == "public":
+        return quoteusd.Client(transport, time.monotonic, time.sleep, quoteusd.PUBLIC_URL,
+                               quoteusd.PUBLIC_PER_SECOND, quoteusd.PUBLIC_MAX_TRIES), quoteusd.fetch_public
+    if name == "alchemy":
+        return quoteusd.Client(transport, time.monotonic, time.sleep, ALCHEMY_URL, ALCHEMY_PER_SECOND), quoteusd.fetch
+    return quoteusd.Client(transport, time.monotonic, time.sleep), quoteusd.fetch
+
+
 def main(argv: list[str]) -> int:
     """Runs `fetch`; exit 2 on a usage error, 1 on a failed request."""
     parser = argparse.ArgumentParser(prog="quote_usd.py", description=__doc__)
@@ -76,15 +86,7 @@ def main(argv: list[str]) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     points = quoteusd.grid(args.first, args.last, args.step)
     checkpoint = out.with_name(out.name + ".ckpt")
-    if args.route == "public":
-        client = quoteusd.Client(transport, time.monotonic, time.sleep, quoteusd.PUBLIC_URL,
-                                 quoteusd.PUBLIC_PER_SECOND, quoteusd.PUBLIC_MAX_TRIES)
-        fetch = quoteusd.fetch_public
-    elif args.route == "alchemy":
-        client = quoteusd.Client(transport, time.monotonic, time.sleep, ALCHEMY_URL, ALCHEMY_PER_SECOND)
-        fetch = quoteusd.fetch
-    else:
-        client, fetch = quoteusd.Client(transport, time.monotonic, time.sleep), quoteusd.fetch
+    client, fetch = route(args.route)
     began = time.monotonic()
     try:
         counts = fetch(client, points, checkpoint, args.limit_requests, args.step)
