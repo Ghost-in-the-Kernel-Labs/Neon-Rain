@@ -45,7 +45,7 @@ def test_a_written_file_passes_check_file_and_a_clash_leaves_it_byte_identical(r
     text = path.read_text()
     check_file(text)
     metrics = [line.split("\t")[3] for line in text.splitlines()[1:]]
-    assert metrics[-4:] == ["LSS_holder_own", "LSS_holder_own_capped", "LSS_holder_own_all", t08.LSD]
+    assert metrics[-5:] == ["LSS_holder_own", "LSS_holder_own_capped", "LSS_holder_own_all", t08.LSD, t08.MOVED]
     assert len({line.split("\t")[0] for line in text.splitlines()[1:]}) == 2  # (a)'s and (b)'s config hashes
     assert len(counted) == sum(1 for line in text.splitlines()[1:] if line.startswith(text.splitlines()[-1][:16]))
     before = path.read_bytes()

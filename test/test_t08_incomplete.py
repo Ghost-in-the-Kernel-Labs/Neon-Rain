@@ -12,7 +12,7 @@ from neonrain.tokenharness import price as px
 from neonrain.tokenharness import targets as tg
 from neonrain.tokenharness.market import (LAUNCHES, LABELS, NEGATIVE_TOLERANCE, QUOTE_USD, SWAPS, TRANSFERS, VENUES,
                                           TokenMarket, chain_labels, check_token_market)
-from scripts.checks import labelpass, launchfetch, t08_incomplete, t08_real
+from scripts.checks import labelpass, launchfetch, t08, t08_incomplete, t08_real
 from scripts.checks import t08_synthetic as ts
 
 C = 1_000_000
@@ -204,10 +204,10 @@ def test_never_falls_reads_transfers_out_after_the_last_buy() -> None:
                           ("sol", "M", 40, 8, 0, "a", "x", 1.0),  # another launch's out, before a's buy there
                           ("sol", "L", 9, 0, 0, "d", "x", 1.0)], schema=TRANSFERS, orient="row")
     found = entries([("L", "a"), ("L", "b"), ("L", "c"), ("L", "d"), ("M", "a")])
-    assert t08_incomplete.never_falls(found, swaps, moves) == {("sol", "L", "a"), ("sol", "L", "c"),
+    assert t08.never_falls(found, swaps, moves) == {("sol", "L", "a"), ("sol", "L", "c"),
                                                                 ("sol", "L", "d"), ("sol", "M", "a")}
     later = moves.vstack(pl.DataFrame([("sol", "L", 21, 3, 0, "a", "x", 1.0)], schema=TRANSFERS, orient="row"))
-    assert ("sol", "L", "a") not in t08_incomplete.never_falls(found, swaps, later)
+    assert ("sol", "L", "a") not in t08.never_falls(found, swaps, later)
 
 
 def rows(spec: list[tuple[str, str, int, bool, bool]]) -> pl.DataFrame:

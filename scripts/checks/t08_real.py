@@ -285,7 +285,7 @@ def dry_run(inputs: Inputs) -> tuple[list[str], dict | None, dict | None]:
         return [f"T-08: the harness refused a kept launch's ledger: {refused}"], None, None
     rows, _ = t08.coordinates(inputs, labels, config.H)
     market = inputs.market
-    phantoms = t08_incomplete.never_falls(inputs.entries, market.swaps, market.transfers)
+    phantoms = t08.never_falls(inputs.entries, market.swaps, market.transfers)
     ledgers = {"launches": labels.cells.select("chain", "launch_id").unique().height, "cells": labels.cells.height}
     return [], ledgers, t08_incomplete.phantom_bound(rows, phantoms)
 

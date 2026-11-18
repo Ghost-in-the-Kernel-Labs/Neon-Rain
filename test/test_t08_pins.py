@@ -2,7 +2,8 @@
 synthetic inputs and the probe's plumbing, on a small synthetic market (seed 0, an 8-day warm-up, two groups, a fold
 step of 8 days, every other entry marked capped so both strata are scored), about 4 s; the run's rows are pinned apart, in test/test_t08_rows.py. The slow test
 (test/test_t08_synthetic.py) reads the numbers of the real setup; these pins only hold that the code computes what it
-computed when they were taken (2026-11-16, after J-125's sort fix): a regression pin, not evidence. A pin that moves
+computed when they were taken (2026-11-16, after J-125's sort fix; "run", "lines" and "file" moved 2026-11-18 by
+Precision 14's added line alone, every earlier line byte-identical, J-166): a regression pin, not evidence. A pin that moves
 is a change to the run's output and is explained in the commit that moves it."""
 import hashlib
 from concurrent.futures import ProcessPoolExecutor
@@ -19,7 +20,7 @@ from neonrain.tokenharness import targets as tg
 from scripts.checks import t08, t08_lines, t08_probe
 from scripts.checks import t08_synthetic as ts
 
-PINS = {"run": "cfd3ecb680d6ed57", "lines": "5bf930e510c40671", "file": "1ac9cb2c32c308de", "inputs": "b703ac770f6f695a",
+PINS = {"run": "cbc8e01583382e78", "lines": "b376226e39274f15", "file": "d9cbd785f5ee9963", "inputs": "b703ac770f6f695a",
         "numbers": "e23a7eebce4c2ea6"}
 HASHES = ("5e417adbadeeefa8", "2d4360fb6b2866c5")
 
@@ -32,7 +33,7 @@ def ran() -> tuple[t08.Inputs, t08.Run]:
 def test_the_run_is_as_pinned(ran: tuple[t08.Inputs, t08.Run]) -> None:
     _, found = ran
     assert found.folds == 2 and set(found.statistic) == {(f, g) for f in range(2) for g in range(GROUPS)}
-    defined = {m: sum(v[m] is not None for v in found.statistic.values()) for m in (*t08.OWN_METRICS, t08.LSD)}
+    defined = {m: sum(v[m] is not None for v in found.statistic.values()) for m in (*t08.OWN_METRICS, t08.LSD, t08.MOVED)}
     assert all(n > 0 for n in defined.values()), defined  # both strata, the pooled one and LSD are scored
     assert digest(found) == PINS["run"]
 

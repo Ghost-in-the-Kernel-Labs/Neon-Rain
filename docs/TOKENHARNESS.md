@@ -593,3 +593,16 @@ Each settles a reading the text above left open; each binds the code and the mir
     `equal_labels=N`, written only when N > 0: the (fold, group) cells whose training labels were all equal, where
     both models return climatology's probability (R-054 as amended), then `undefined: <reason>` when no cell is
     defined. The criterion is read on the line whose `trials_so_far` is 0.
+14. **T-08's phantom control, `LSS_holder_own_moved`** (R-052 (C) 9, added 2026-11-18 before any run; no golden
+    moves; the ruling names it "Precision 13", which T-07's two metrics already hold, so it is numbered 14 here):
+    per (fold, group) cell, Precision 11's S on the rows `LSS_holder_own` scores (the uncapped stratum, (i) to (iv))
+    less those of a never-mover: a wallet-entry with no transfer out of its address placed after its last buy in
+    the launch (`t08.never_falls`, the dry assembly's predicate for R-057's phantom bound, one function). Fitted as
+    `LSS_holder_own` is (the same probabilities: only the rows scored differ); undefined under the same rules. It is
+    written by (b)'s run under (b)'s config hash, after `LSD_holder_own` and checked for conflicts with the lines
+    before it, with TKH-21's dispersion of its cell values. Its `note` is Precision 11's over its own scored rows, then
+    `never_mover_rows=N/M; never_mover_launches=N/M; largest_launch_rows=N/M` over `LSS_holder_own`'s scored rows
+    of every test cell (the never-movers' rows, the launches with such a row, and the largest launch's rows, each
+    over the rows or their launches), then the real run's two keys of R-057's amendment, then `undefined: <reason>`
+    when no cell is defined. "Adds something" with it at or below 0 or undefined is distrusted first (a transfer
+    habit, not patience) and goes to Ghost; it is never the criterion.

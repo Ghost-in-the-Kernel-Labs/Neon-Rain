@@ -417,7 +417,7 @@ scored rows under (iv) come from fewer than 80 launches before the stratum, T-08
 ruling tier; at 80 or more it runs once, whatever the stratum then leaves, and an "undecided" from the stratum, the
 folds or the groups is the reading and goes to Ghost. No second widening by count. "Exactly 19" incomplete launches
 stands; the 52 entries and 228 launches are replaced by the new dry assembly's counts, recorded here before the run.
-**Item 9's reading (the phantom control):** `LSS_holder_own_moved` (Precision 13) is S on the uncapped stratum's rows
+**Item 9's reading (the phantom control):** `LSS_holder_own_moved` (Precision 14 of `docs/TOKENHARNESS.md`; the ruling's "Precision 13" is T-07's number) is S on the uncapped stratum's rows
 of wallet-entries whose address sends something after its last buy (not never-movers, the dry assembly's predicate);
 "adds something" with it at or below 0 or undefined is distrusted first (a transfer habit, not patience) and goes to
 Ghost. The notes carry the never-mover share of rows and of launches and the largest launch's share of the uncapped
