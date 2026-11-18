@@ -147,3 +147,9 @@ Last review: 5d9a380 (2026-11-16, the review of eleven debriefs, J-124: verdicts
 - **Opened:** docs/rules/tithe.md, docs/rules/coordinator.md, docs/NAVIGATION-LOG.md.
 - **Complaints:** none new.
 - **Suggestions:** none.
+
+### 2026-11-18 The labelling pass, the manifest rows, NR-F-15 final, the dry assembly (Claude Opus, strong tier)
+- **Task:** HANDOFF step 3 up to `t08.py real` without `--run`.
+- **Opened:** CLAUDE.md, docs/HANDOFF.md, scripts/chain/label.py, scripts/checks/labelpass.py, scripts/t08.py, scripts/checks/t08_real.py, theGhost.md (R-050, R-057), TODO.md, docs/DONE.md, docs/FINDINGS.md, data/MANIFEST.md, docs/ACCESS-ROUTES.md, docs/MUTATION.md, docs/journal (J-129, J-159 to J-162), docs/JOURNAL.md, docs/rules/done.md.
+- **Complaints:** the label pass and the dry assembly disagree on what "the series covers the universe" means: the pass marks the launches past the series' end `no_usd_price` and goes on, the assembly refuses on any launch past it, priced or not; nothing said so until the run. The mutation scope is named three ways (R-057 (5) as modules, HANDOFF as fa2e191, MUTATION.md not at all), so the file list for the diff had to be built by hand. R-050's and the journal's dates (2026-11-19) are a day ahead of the session's clock and the logs (2026-11-18 UTC).
+- **Suggestions:** a line in MUTATION.md listing T-08's scope as paths; one sentence in `t08_real.py`'s docstring (or R-052 (B) 11) on whether unpriced launches count against the series' end.

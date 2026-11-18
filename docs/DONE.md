@@ -386,6 +386,25 @@ the gate 1.72 min); every golden identical. Check: as the rules say (J-101).
 
 ## Phase 10: the universe, the falsifying test and the aggregate probe
 
+### 10.1 The universe — done 2026-11-18 (J-103, J-163)
+
+The 183 daily creation windows of `neonrain.chain.windows` (R-045), each launch read to 7 days through Helius
+(`scripts/chain/launches.py`, `scripts/checks/launchfetch.py`), stored in R2 by index `f7178e0d…`; SOL's USD series
+by R-050's rule over three routes (Helius, the public RPC, Alchemy; `solusd.parquet` `7b5c7a40…`); the labelling pass
+(`scripts/chain/label.py`) over both, its outputs in R2 (`launches_labelled.parquet` `e9393fad…`). NR-F-15, final:
+4,691 found, 4,664 kept, 4,608 priced, 4,587 dead, 21 alive, rugged 0 by construction, 391 rugs; the route could not
+return 27 (left out, TKH-03) and 56 without a USD price (window day_182, past the series' last row). Check: counts by
+month in `docs/FINDINGS.md`: launched, dead, rugged, alive; the share of launches the route could not return is
+stated (F-17). ✓
+
+### 10.2 Swaps and holdings, by raw address — done 2026-11-18 (J-103, J-122, J-163)
+
+Every swap with its holder, price and size, the transfers and the labels, in the windows' frames (TKH-03), manifested
+(`data/MANIFEST.md`'s `solana-universe`) and stored in R2 by SHA-256 per 8.3; holdings at any time are
+`neonrain.actors.costbasis.position_at` over the transfers (NR-F-20), read back by hash (`labelpass.fetch_windows`, every file
+checked against the index by `t08.py real`). The exclusions of answer 8 by label: `pool`, and R-057 (1)'s
+`contract`. Check: swaps and transfers manifested and stored per 8.3, holdings at any time read back by hash. ✓
+
 ### 10.3 Cost basis by raw address — done 2026-11-16 (R-052 (A), J-122)
 
 `neonrain/actors/costbasis.py` (known and unknown basis, average cost, pro-rata removal, oversold), held by

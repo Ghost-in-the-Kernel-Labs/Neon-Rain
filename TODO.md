@@ -50,25 +50,14 @@ trial's expectation is written in `docs/RESULTS.md` before its run.
 T-07's power probe and real run (10.5 is in DONE) are tracked in `docs/RESULTS.md`'s "T-07"; the real run waits
 on the SOL/USD series.
 
-### 10.1 The universe
-
-Plan: `docs/ROADMAP.md` §6, 10.1.
-Check: counts by month in `docs/FINDINGS.md`: launched, dead, rugged, alive; the
-share of launches the route could not return is stated (F-17).
-
-### 10.2 Swaps and holdings, by raw address
-
-Plan: `docs/ROADMAP.md` §6, 10.2.
-Check: swaps and transfers manifested and stored per 8.3, holdings at any time
-read back by hash.
-
 ### 10.4 Does a wallet's own history predict its selling? (T-08)
 
 Plan: `docs/ROADMAP.md` §6, 10.4; R-047, NR-F-13.
 Check: the kill criterion written before the run; the run, its
 trials lines and the expectation set against it. If (b) adds nothing, per-wallet psychology is closed as a finding.
 The real-data assembler is built (`scripts/checks/t08_real.py`, `scripts/t08.py real`, J-122); its dry assembly
-refuses on the missing labels and the partial SOL/USD series, as R-052 (B) 11 asks. The run waits on both.
+refused on the missing labels and the partial SOL/USD series, as R-052 (B) 11 asks. Both exist now (2026-11-18, J-163);
+it refuses on the series' end (step 7), and the run waits on that ruling.
 R-057's order (the ruling tier, 2026-11-16):
 - [x] 1. R-057 recorded; the `contract` label rule (`neonrain/chain/labels.py`): over 183 windows one address, 1,166
   launches (J-123).
@@ -78,11 +67,20 @@ R-057's order (the ruling tier, 2026-11-16):
   `data/MANIFEST.md`'s Solana rows.
 - [x] 4. Precision 11's sentence naming the real run's settings; R-057 cited at `REAL_SPANS`; the pin test.
 - [x] 5. The dated corrections (R-053, NR-F-16, NR-F-20, RESULTS "T-08", `t08_synthetic.py`, `t08_real.py`).
-- [ ] 6. The labelling pass when the SOL/USD series is whole (then the series' and labels' manifest hashes).
+- [x] 6. The labelling pass when the SOL/USD series is whole (then the series' and labels' manifest hashes).
   Its run is also the step-back check of every Solana window (J-132): `rugs.in_place_order` stops it, naming the launch,
   if a print's raw time steps back in (height, index) order; a stop goes to the ruling tier (sort by time, or `running_time`).
-- [ ] 7. The dry assembly for the counts of record (the uncapped median of record).
+  Run 2026-11-18, exit 0, no stop: 4,608 priced, 56 `no_usd_price` (window day_182); hashes in `data/MANIFEST.md` (J-163).
+- [ ] 7. The dry assembly for the counts of record (the uncapped median of record). **Refused 2026-11-18 (J-163), open
+  for the ruling tier:** `short_series` checks the series against every launch, priced or not, and its last row
+  (1794426315) is 1,118 s before the universe's last `observed_until` (1794427433), past `QUOTE_SLACK` (600 s): the
+  fetch's last three grid points priced no swap. The 56 launches it leaves unpriced are day_182's, no holder window.
+  The choices (none taken): check only the priced (`ok`) launches (a change to `t08_real.py`, so its mutants re-run),
+  extend the series past the grid's end, or another ruling. Before the labels, the assembly counts uncapped 2,219
+  entries, 1,796 scored on 232 launches, median past 20.0; capped 6,997, 6,932 scored on 561 launches.
 - [ ] 8. The scoped mutation sweep (`neonrain.actors.*`, `scripts.checks.t08*`, `neonrain.chain.labels`) on that commit.
+  At c3496d9 the scope differs from fa2e191 only in `neonrain/chain/labels.py` (ffcd35d, R-058 (1)), whose mutants
+  were run there (142 of 142 killed, J-129); nothing in the scope changed since ffcd35d.
 - [ ] 9. `--run` once, with the five manifest keys.
 
 ### 10.6 What a top looked like

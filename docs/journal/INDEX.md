@@ -166,3 +166,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-160 | The Alchemy route throttled at 6 a second; Helius's call through Alchemy instead | failure-caught | `J-151-160.md:93` |
 | J-161 | The viewer's chain data mirrored in Neon-Rain-Data, and the pull from a clone | decision | `J-161-170.md:3` |
 | J-162 | The data audit; WIKI removed from the two data repositories | decision | `J-161-170.md:13` |
+| J-163 | The labelling pass over the whole SOL/USD series; 10.1 and 10.2 closed; T-08's dry assembly refuses on the series' end | measurement | `J-161-170.md:23` |

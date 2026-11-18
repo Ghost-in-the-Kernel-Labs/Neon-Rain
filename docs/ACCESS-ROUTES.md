@@ -168,9 +168,9 @@ EVM
 ## 7. SOL's USD series (R-050)
 
 Orca's SOL/USDC Whirlpool `Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE`, one row per 300 s grid second by R-050's
-rule; the code is `scripts/checks/quoteusd.py`, the command `scripts/chain/quote_usd.py fetch`. Two routes write the
-same checkpoint (`FILE.ckpt`, one line per grid point) and the same rows; the series and its object in R2 are
-described in `data/MANIFEST.md` when 10.1 closes.
+rule; the code is `scripts/checks/quoteusd.py`, the command `scripts/chain/quote_usd.py fetch`. Three routes wrote the
+same checkpoint (`FILE.ckpt`, one line per grid point) and the same rows; the whole series (2026-11-18) and its object
+in R2 are described in `data/MANIFEST.md`'s `solana-quote-usd`.
 
 - **Helius (`--route helius`, the default):** `getTransactionsForAddress` (succeeded, ascending, `blockTime` filter,
   limit 5), one request a grid point; the key is injected by the session's proxy. It fetched 2026-05-06 to
@@ -188,6 +188,20 @@ described in `data/MANIFEST.md` when 10.1 closes.
   and August, 1.3 to 5.5 from September); in July 75 to 85% of the signatures were failed transactions. One July day
   (288 points) took 1,299 requests (387 signature pages, 906 transaction reads with retries, 5 for the anchors),
   4.5 a point, 965 s.
+- **Alchemy's Solana RPC (`--route alchemy`, R-050 as amended 2026-11-19, Ghost; J-159, J-160):**
+  `https://solana-mainnet.g.alchemy.com/v2`, its key a network secret the session's proxy injects as a bearer header
+  (never in the address, the code or a file; a colleague's key on the free plan: 30M compute units a month, 300 a
+  second). Alchemy's table (read 2026-11-18): `getTransaction`, `getSignaturesForAddress` and `getBlock` 40 compute
+  units, `getSlot` and `getBlockTime` 20, `getTransactionsForAddress` 100. Measured [V]: first the public route's
+  calls through it at 6 a second (J-159): 20 grid points already fetched (2026-10-03 04:00 to 05:35 UTC) gave 20
+  identical checkpoint lines in 165 requests (about 8 a point, about 330 units a point), but in the run Alchemy
+  answered 429 ("Your app has exceeded its compute units per second capacity": a rolling window, the shared key's
+  other app counted in it) and the back-off moved 8 points in about 10 minutes. Then Helius's call,
+  `getTransactionsForAddress`, at Alchemy's address, 2 a second (200 units a second, 100 left for the key's other
+  user; J-160): the same 20 points gave 20 identical lines in 20 requests (9.7 s). The run from 2026-11-18 03:21 UTC
+  fetched the series' last 7,889 grid points (from about 2026-10-15) in 7,889 requests and 39,445 transactions in
+  3,987 s (about 2 a second, no failure left in `alchemy-run.log`), and the series was whole at 04:26 UTC. Terms:
+  Alchemy's §2.3 allows an account's Authorized Users only, and the key is a colleague's (J-162: for Ghost to read).
 - **The overlap check (2026-11-15):** 2026-07-15's 288 grid points, already in the Helius checkpoint, refetched by
   the public route: 288 of 288 rows identical (the same transaction's time, the price equal to the last bit; 64
   with no row on both) and the same candidate count on every point.
