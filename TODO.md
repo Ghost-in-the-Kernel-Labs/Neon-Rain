@@ -57,7 +57,7 @@ Check: the kill criterion written before the run; the run, its
 trials lines and the expectation set against it. If (b) adds nothing, per-wallet psychology is closed as a finding.
 The real-data assembler is built (`scripts/checks/t08_real.py`, `scripts/t08.py real`, J-122); its dry assembly
 refused on the missing labels and the partial SOL/USD series, as R-052 (B) 11 asks. Both exist now (2026-11-18, J-163);
-it refuses on the series' end (step 7), and the run waits on that ruling.
+it refused on the series' end, and after the ruling and the extension it exits 0 (step 7, J-164).
 R-057's order (the ruling tier, 2026-11-16):
 - [x] 1. R-057 recorded; the `contract` label rule (`neonrain/chain/labels.py`): over 183 windows one address, 1,166
   launches (J-123).
@@ -71,17 +71,25 @@ R-057's order (the ruling tier, 2026-11-16):
   Its run is also the step-back check of every Solana window (J-132): `rugs.in_place_order` stops it, naming the launch,
   if a print's raw time steps back in (height, index) order; a stop goes to the ruling tier (sort by time, or `running_time`).
   Run 2026-11-18, exit 0, no stop: 4,608 priced, 56 `no_usd_price` (window day_182); hashes in `data/MANIFEST.md` (J-163).
-- [ ] 7. The dry assembly for the counts of record (the uncapped median of record). **Refused 2026-11-18 (J-163), open
-  for the ruling tier:** `short_series` checks the series against every launch, priced or not, and its last row
-  (1794426315) is 1,118 s before the universe's last `observed_until` (1794427433), past `QUOTE_SLACK` (600 s): the
-  fetch's last three grid points priced no swap. The 56 launches it leaves unpriced are day_182's, no holder window.
-  The choices (none taken): check only the priced (`ok`) launches (a change to `t08_real.py`, so its mutants re-run),
-  extend the series past the grid's end, or another ruling. Before the labels, the assembly counts uncapped 2,219
-  entries, 1,796 scored on 232 launches, median past 20.0; capped 6,997, 6,932 scored on 561 launches.
-- [ ] 8. The scoped mutation sweep (`neonrain.actors.*`, `scripts.checks.t08*`, `neonrain.chain.labels`) on that commit.
-  At c3496d9 the scope differs from fa2e191 only in `neonrain/chain/labels.py` (ffcd35d, R-058 (1)), whose mutants
-  were run there (142 of 142 killed, J-129); nothing in the scope changed since ffcd35d.
+- [x] 7. The dry assembly for the counts of record (the uncapped median of record). Refused 2026-11-18 on the series'
+  end (J-163); the ruling tier's ruling of 2026-11-18 (J-164; R-050's and R-052's amendments of that date): option 1
+  (`short_series` over the priced launches only) refused, the guard would be emptied; the series extended by R-050's
+  rule, one point at a time, to the first kept row (2 points, row at 1794427817), the pass rerun (4,664 priced, 0
+  `no_usd_price`). The dry assembly on the new files exits 0; its market summary, the counts of record: uncapped 2,219
+  entries, 1,796 scored on 232 launches, 1,733 wallets, **median past 20.0**; capped 6,997, 6,932 scored on 561
+  launches, median past 43.0; `labelled_address` 290 (J-164).
+- [x] 8. The scoped mutation sweep (`neonrain.actors.*`, `scripts.checks.t08*`, `neonrain.chain.labels`) on that commit.
+  The ruling of 2026-11-18 (J-164), condition 2: the diff argument alone does not meet it, since the tests that kill
+  `scripts.checks.t08*`'s mutants changed after the sweep (ea5f2eb shared the run's unpatched rows among four tests of
+  `test_t08_pins.py`; 129f356 split that file into `test/t08_small.py` and `test/test_t08_rows.py`), so the mutants of
+  `scripts.checks.t08*` are re-run on the run's commit, passing as R-057 (5) defines it; `neonrain.actors.*` (code and
+  tests unchanged) and `neonrain.chain.labels` (142 of 142, J-129) stand on the record. **Passed 2026-11-18 (J-164)** on 4b78ec4's code: 2,545 mutants, 2,500
+  killed, 45 explained, 0 open, no timeout; two portability tests that fail on any mutated tree (`test_portable`'s and
+  `test_pull`'s viewer-lock checks: mutmut's trampolines import `mutmut`) deselected for the run. `scripts/mutation_sweep.sh`
+  deselects only J-125's case, so the nightly sweep stops at its stats run until they are added (the coordinator's call).
 - [ ] 9. `--run` once, with the five manifest keys.
+  Condition 3 (J-164): the five keys carry the new `quote_usd` (`c8bd6934…`) and `launches_labelled` (`a8f76a59…`), on a
+  commit that differs from the swept commit in documents only.
 
 ### 10.6 What a top looked like
 

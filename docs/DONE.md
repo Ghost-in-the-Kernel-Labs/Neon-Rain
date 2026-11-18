@@ -393,7 +393,9 @@ The 183 daily creation windows of `neonrain.chain.windows` (R-045), each launch 
 by R-050's rule over three routes (Helius, the public RPC, Alchemy; `solusd.parquet` `7b5c7a40…`); the labelling pass
 (`scripts/chain/label.py`) over both, its outputs in R2 (`launches_labelled.parquet` `e9393fad…`). NR-F-15, final:
 4,691 found, 4,664 kept, 4,608 priced, 4,587 dead, 21 alive, rugged 0 by construction, 391 rugs; the route could not
-return 27 (left out, TKH-03) and 56 without a USD price (window day_182, past the series' last row). Check: counts by
+return 27 (left out, TKH-03) and 56 without a USD price (window day_182, past the series' last row). Amended 2026-11-18 (J-164): the series
+extended to a kept row (R-050's amendment) and the pass rerun: 4,664 priced, 4,643 dead, 21 alive, 396 rugs; the
+route could not return the 27 left out. Check: counts by
 month in `docs/FINDINGS.md`: launched, dead, rugged, alive; the share of launches the route could not return is
 stated (F-17). ✓
 
