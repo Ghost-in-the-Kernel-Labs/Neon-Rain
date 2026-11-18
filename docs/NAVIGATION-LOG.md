@@ -105,3 +105,9 @@ Last review: 5d9a380 (2026-11-16, the review of eleven debriefs, J-124: verdicts
 - **Opened:** CLAUDE.md, docs/LOCAL.md, scripts/chain/r2.py, scripts/checks/{r2store,portable,filelock,frontend,frontheat,frontnames,frontrecord,metrics,manifest}.py, scripts/frontend.py, test/test_{portable,r2store}.py, data/MANIFEST.md, docs/modules.json, pyproject.toml, theGhost.md (R-062), docs/JOURNAL.md.
 - **Complaints:** that a file under `data/` needs a MANIFEST row was found only in `scripts/checks/metrics.py` (`unlisted_datasets`); that `/home/user/nr-data/universe/` is a partial copy of `sol/windows` is written nowhere.
 - **Suggestions:** one line in data/MANIFEST.md's preamble: every file in `data/` has a row. A note in HANDOFF on which folder of nr-data is the viewer's Solana universe.
+
+### 2026-11-18 Tithe: the front end's routing row (Claude Opus, coordinator)
+- **Task:** the eighth commit's tithe: one improvement, the row two debriefs of 2026-11-18 asked for.
+- **Opened:** docs/rules/tithe.md, CLAUDE.md, docs/NAVIGATION-LOG.md.
+- **Complaints:** CLAUDE.md sits at its word cap, so a row costs a trim elsewhere; the coordinator's rule that each worker gets its own worktree (J-148) lives only in the journal.
+- **Suggestions:** at the next review, a line in `docs/rules/coordinator.md`: a worker gets its own `git worktree`, and a commit names its files (J-148).
