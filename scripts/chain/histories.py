@@ -33,6 +33,8 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--store", action="store_true")
     parser.add_argument("--limit-wallets", type=int, default=None)
+    parser.add_argument("--per-second", type=float, default=quoteusd.MAX_PER_SECOND,
+                        help="Helius requests a second (its free plan answers 429 'max usage reached' over an interval)")
     args = parser.parse_args(argv)
     out, universe = args.out.resolve(), args.universe.resolve()
     if ROOT in out.parents or out == ROOT:
@@ -42,7 +44,8 @@ def main(argv: list[str]) -> int:
         print("refused: --out is the universe folder (counts.json would be overwritten)", file=sys.stderr)
         return 2
     out.mkdir(parents=True, exist_ok=True)
-    fetcher = historyfetch.HistoryFetcher(quoteusd.Client(quote_usd.transport, time.monotonic, time.sleep), time.sleep)
+    fetcher = historyfetch.HistoryFetcher(quoteusd.Client(quote_usd.transport, time.monotonic, time.sleep,
+                                                           per_second=args.per_second), time.sleep)
     try:
         store = (r2.transport, r2store.account_id(r2.transport)) if args.store else None
         done = historyfetch.run(fetcher, windows(), universe, out, time.monotonic, store, args.limit_wallets)
