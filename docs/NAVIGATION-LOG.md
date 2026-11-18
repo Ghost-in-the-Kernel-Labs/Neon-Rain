@@ -99,3 +99,9 @@ Last review: 5d9a380 (2026-11-16, the review of eleven debriefs, J-124: verdicts
 - **Complaints:** no routing row covers the front end or a script's portability, so the path was found by importing the viewer and listing sys.modules. CLAUDE.md sits one word under its armed target, so a new document cannot get a row there without cutting another.
 - **Suggestions:** a row for the front end (`scripts/frontend.py`, `scripts/checks/frontend.py`, `docs/LOCAL.md`, R-059, R-062) when the next tithe frees words.
 
+
+### 2026-11-18 R-062 step 2: the viewer's data pull (Claude Opus, strong tier)
+- **Task:** `scripts/pull_data.py` from a committed list of hashes, with Ghost's own token in `scripts/chain/r2.py`.
+- **Opened:** CLAUDE.md, docs/LOCAL.md, scripts/chain/r2.py, scripts/checks/{r2store,portable,filelock,frontend,frontheat,frontnames,frontrecord,metrics,manifest}.py, scripts/frontend.py, test/test_{portable,r2store}.py, data/MANIFEST.md, docs/modules.json, pyproject.toml, theGhost.md (R-062), docs/JOURNAL.md.
+- **Complaints:** that a file under `data/` needs a MANIFEST row was found only in `scripts/checks/metrics.py` (`unlisted_datasets`); that `/home/user/nr-data/universe/` is a partial copy of `sol/windows` is written nowhere.
+- **Suggestions:** one line in data/MANIFEST.md's preamble: every file in `data/` has a row. A note in HANDOFF on which folder of nr-data is the viewer's Solana universe.

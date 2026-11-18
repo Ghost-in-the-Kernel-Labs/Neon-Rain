@@ -1,6 +1,8 @@
 # Data and artifacts are regenerated, never committed (theGhost.md R-003, R-006, R-010)
 data/*
 !data/MANIFEST.md
+# The viewer's list: hashes of chain data, never the data (R-062 (6))
+!data/viewer.tsv
 cache/
 models/*.pt
 models/*.safetensors

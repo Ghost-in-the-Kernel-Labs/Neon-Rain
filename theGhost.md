@@ -1835,16 +1835,29 @@ it is `in force`.
   from `requirements-viewer.lock`: polars and polars-runtime-32 at `requirements.lock`'s versions, the win_amd64 and
   manylinux x86_64 wheels only, every hash one `requirements.lock` already holds. It is cut from the main lock, never
   compiled on its own: no package, version or file enters through it, so it is not an update under R-038; it follows
-  the main lock when that changes. (5) The data pull from R2 with Ghost's own token is step 2, not built here.
+  the main lock when that changes. (5) The data pull from R2 with Ghost's own token is step 2: (6) below.
+- **Amended, 2026-11-18 (the same day, Ghost's order, step 2):** (6) The data folder is filled from R2 with Ghost's
+  own token: `scripts/pull_data.py --data DIR` (logic `scripts/checks/pull.py`, standard library only, held to the
+  viewer's portability rules) downloads every file of `data/viewer.tsv` (relative path, SHA-256, bytes; hashes only)
+  by its hash, checks it before the rename, skips a file in place with the right hash (so a pull resumes) and refuses
+  a folder inside the repository. `scripts/chain/r2.py` sends `CLOUDFLARE_API_TOKEN` as the bearer when it is set
+  (else the proxy's dummy, as before), never prints it, and scrubs any echo of it from answers and errors; with it the
+  pull requires `CLOUDFLARE_ACCOUNT_ID`. Ghost's token is a custom API token with one permission, **Account, Workers R2
+  Storage, Read**, on his account (the client lists and gets only). The list is what the viewer reads under `--data`
+  (`scripts/checks/viewerlist.py`: each network's launches, swaps, transfers and labels frames, its quote series or,
+  while that fetches, its checkpoint cut at the last whole line, its names table), written with every file put in R2
+  first by `scripts/viewer_list.py --store`; regenerated when the quote series are whole.
 - **Why:** Ghost wants to look at the data on his own machine without an agent. `fcntl` alone kept the viewer from
   starting on Windows; the rest of the path was already portable. A second lock with only the viewer's packages
   keeps the Windows install to two wheels instead of the whole research stack.
 - **Held by:** `test/test_portable.py` (`scripts/checks/portable.py`: the viewer's import closure holds no POSIX-only
   import or call and nothing the viewer's lock does not pin; that lock a part of `requirements.lock`; the lock
-  simulated on Windows with a fake `msvcrt`); `test/test_frontlive.py`, `test/test_avax_client.py`; `docs/LOCAL.md`.
+  simulated on Windows with a fake `msvcrt`); `test/test_frontlive.py`, `test/test_avax_client.py`; `docs/LOCAL.md`;
+  (6): `test/test_pull.py`, `test/test_viewerlist.py`.
 - **Source:** Ghost, 2026-11-18, in chat: "start the local package, I'm on Windows"; built by Claude Opus (a worker
   of the coordinator) (J-152). Windows itself was not run: the first run on Ghost's machine is the first real one.
-  R-003's own text and status are left as they are for Ghost to amend.
+  R-003's own text and status are left as they are for Ghost to amend. (6): Ghost's order (step 2), built by Claude
+  Opus (a worker of the coordinator) (J-153); Ghost's own token and Windows not run.
 - **Status:** in force
 - **See also:** R-003, R-038, R-056, R-059
 - **subject:** environment
