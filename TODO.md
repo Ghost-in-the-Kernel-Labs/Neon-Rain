@@ -209,3 +209,9 @@ the frames passing `check_token_market`, and the manifest rows with the holder r
     at the last trade by the moment, the known-basis supply by `avg_cost`, the price line, in profit and underwater
     (shares, holders), the unknown-basis share apart, the supply-weighted median cost over the price, the profit bands.
     Ghost's take-profit and stop-loss levels are R-061's forecast: (vi), after phase 15, not this slice.
+  - [x] (x) The past exits of the holders (J-158; R-059's sixth amendment): `scripts/exits_index.py` builds
+    `<data>/avax/exits/` from the Avalanche histories (`scripts/checks/exitsindex.py`; in R2 and `data/viewer.tsv`);
+    `/api/heatmap`'s `exits` (`scripts/checks/frontexits.py`, the reader: each holder's own entry, the AVAX side of
+    its curve trades, closed at 90% to 100% sold): the holders with a closed exit and their coverage, round trips apart,
+    at 20 holders or more the quantiles of each holder's median multiple and of its exits; text only, history, not a
+    forecast; nothing on the price axis.

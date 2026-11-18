@@ -94,13 +94,17 @@ to disk. Do not use `setx` (that stores it in your profile). The pull never prin
 of it in an error with `[token]`.
 
 What it does: `data\viewer.tsv` in the repository lists every file the viewer reads (relative path, SHA-256, bytes;
-183 files, 18.2 MB on 2026-11-18). Each is downloaded to `C:\nr-data\<its path>`, its hash checked before it is
+186 files, 19.0 MB on 2026-11-18, with the exit index). Each is downloaded to `C:\nr-data\<its path>`, its hash checked before it is
 moved into place (a file whose bytes do not hash to the list's is refused and never written). A file already there
 with the right hash is skipped, so after an interruption (Ctrl+C, a dropped connection) run the same command again and
 it carries on. It ends with one line: files listed, fetched, already in place, failed. Exit code 0 when every file is
 in place. Stop the viewer before a pull: Windows does not let a file the viewer has open be replaced.
 
 After a `git pull` that changes `data\viewer.tsv`, pull the data again: only the files that changed are fetched.
+
+The past-exits panel under the heatmap (R-059's sixth amendment: history, not a forecast) reads the exit index
+`avax\exits\` only; a `git pull` then a pull of the data brings it. Without it the panel says "no exit index on
+disk"; for a launch fetched live it says "no histories for this launch's holders" and sends no request.
 
 What the list holds, and what the viewer reads from the folder (all optional; a network with no frames says so on
 the page):
@@ -113,6 +117,7 @@ the page):
 | `quote\solusd.parquet` (or its `.ckpt`) | SOL in USD: prices and the heatmap in dollars | `frontend.py` |
 | `avax\quote\avax_usd.parquet` (or its `.ckpt`) | AVAX in USD | `frontend.py` |
 | `names\solana.jsonl`, `names\avalanche.jsonl` | a token found by its name | `frontnames.py` |
+| `avax\exits\index.json`, `legs.parquet`, `entries.parquet` | the past-exits panel: what the holders did before on other launches (built in the cloud by `scripts/exits_index.py`; the raw histories are not pulled) | `frontexits.py` |
 | `live\` | written by the viewer itself: launches fetched live (not in the list) | `frontlive.py` |
 
 The two USD series are still being fetched (2026-11-18): the list holds their checkpoints as they stood when it was

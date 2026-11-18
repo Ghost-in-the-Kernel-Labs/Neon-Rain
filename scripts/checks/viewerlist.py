@@ -5,7 +5,9 @@ The files, read off the viewer's own code (`scripts/checks/frontend.py`'s NETWOR
   * each network's frames, `<frames>/<batch>/{launches,swaps,transfers,labels}.parquet` (frontend: launches and swaps;
     frontheat: transfers and labels); `venues`, `creates` and `counts.json` sit beside them and are not read;
   * each network's quote series, `<series>` when whole, else its checkpoint `<series>.ckpt` (frontend.usd_series);
-  * each network's names table, `names/<network>.jsonl` (frontnames.table), when there is one.
+  * each network's names table, `names/<network>.jsonl` (frontnames.table), when there is one;
+  * the exit index, `avax/exits/{index.json,legs.parquet,entries.parquet}` (frontexits, R-059's sixth amendment (7)),
+    when all three are there; the raw histories it is built from are never listed.
 Not listed: `live/` (written by the viewer itself), the lock folders (written by it), and `frontrecord`'s files, which
 are the repository's. A checkpoint is still being appended to while its fetch runs, so it is taken as a snapshot cut
 at its last whole line (`snapshot`): the bytes hashed are the bytes stored, and a checkpoint read back is whole.
@@ -15,7 +17,7 @@ from __future__ import annotations
 from collections.abc import Callable
 from pathlib import Path
 
-from scripts.checks import frontend, frontnames, pull, r2store
+from scripts.checks import frontend, frontexits, frontnames, pull, r2store
 
 FRAMES = ("launches", "swaps", "transfers", "labels")
 CHECKPOINT = ".ckpt"
@@ -38,7 +40,13 @@ def viewer_files(data: Path) -> list[str]:
         found += [p.relative_to(data).as_posix() for p in (series, checkpoint) if p.is_file()][:1]
         names = frontnames.table(data, net.key)
         found += [names.relative_to(data).as_posix()] if names.is_file() else []
-    return found
+    return found + exit_index(data)
+
+
+def exit_index(data: Path) -> list[str]:
+    """The exit index's three files (`frontexits`), when all three are there; else none."""
+    found = [f"{frontexits.FOLDER}/{name}" for name in (frontexits.INDEX, frontexits.LEGS, frontexits.ENTRIES)]
+    return found if all((data / name).is_file() for name in found) else []
 
 
 def snapshot(path: Path) -> bytes:

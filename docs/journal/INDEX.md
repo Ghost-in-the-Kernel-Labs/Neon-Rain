@@ -161,3 +161,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-155 | The live demo: the newest launches, a young launch refreshed, Avalanche alone | decision | `J-151-160.md:43` |
 | J-156 | The viewer as a standalone package for a reviewer; macOS wheels in the viewer's lock | decision | `J-151-160.md:53` |
 | J-157 | The profit column: the holders' cost basis at one moment, beside the heatmap | decision | `J-151-160.md:63` |
+| J-158 | The past exits of a launch's holders: the exit index and the panel | decision | `J-151-160.md:73` |

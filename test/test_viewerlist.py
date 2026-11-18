@@ -23,6 +23,11 @@ def folder(tmp_path: Path) -> Path:
     (data / "avax" / "quote" / "avax_usd.parquet.ckpt").write_bytes(b"left over\n")
     (data / "names").mkdir()
     (data / "names" / "avalanche.jsonl").write_text('{"name": "x"}\n')
+    (data / "avax" / "exits").mkdir(parents=True)
+    for name in ("index.json", "legs.parquet", "entries.parquet"):
+        (data / "avax" / "exits" / name).write_bytes(name.encode())
+    (data / "avax" / "histories").mkdir(parents=True)
+    (data / "avax" / "histories" / "histories.jsonl").write_text("{}\n")
     (data / "live" / "avalanche" / "0xabc").mkdir(parents=True)
     (data / "live" / "avalanche" / "0xabc" / "launches.parquet").write_bytes(b"live")
     return data
@@ -36,7 +41,14 @@ def test_the_files_listed_are_those_the_viewer_reads(tmp_path: Path) -> None:
         "avax/census/batch_112800/launches.parquet", "avax/census/batch_112800/swaps.parquet",
         "avax/census/batch_112800/transfers.parquet", "avax/census/batch_112800/labels.parquet",
         "avax/quote/avax_usd.parquet", "names/avalanche.jsonl",
+        "avax/exits/index.json", "avax/exits/legs.parquet", "avax/exits/entries.parquet",
     ]
+
+
+def test_an_exit_index_missing_a_file_is_not_listed(tmp_path: Path) -> None:
+    data = folder(tmp_path)
+    (data / "avax" / "exits" / "legs.parquet").unlink()
+    assert not [p for p in viewerlist.viewer_files(data) if "exits" in p or "histories" in p]
 
 
 def test_the_frames_follow_the_networks_table() -> None:
@@ -74,7 +86,7 @@ def test_a_pull_of_the_list_rebuilds_what_the_viewer_reads(tmp_path: Path) -> No
 
     copy = tmp_path / "copy"
     counts = pull.pull(rows, copy, fetch, lambda _: None)
-    assert counts["fetched"] == len(rows) == 11
+    assert counts["fetched"] == len(rows) == 14
     assert viewerlist.viewer_files(copy) == viewerlist.viewer_files(data)
 
 
@@ -82,6 +94,8 @@ def test_the_committed_list_parses_and_names_only_viewer_files(root: Path) -> No
     text = (root / "data" / "viewer.tsv").read_text()
     rows = pull.parse(text)
     shapes = re.compile(r"^(universe|avax/census)/[^/]+/(launches|swaps|transfers|labels)\.parquet$"
-                        r"|^(quote/solusd|avax/quote/avax_usd)\.parquet(\.ckpt)?$|^names/(solana|avalanche)\.jsonl$")
+                        r"|^(quote/solusd|avax/quote/avax_usd)\.parquet(\.ckpt)?$|^names/(solana|avalanche)\.jsonl$"
+                        r"|^avax/exits/(index\.json|legs\.parquet|entries\.parquet)$")
     assert rows and all(shapes.match(r.path) for r in rows)
+    assert {"avax/exits/index.json", "avax/exits/legs.parquet", "avax/exits/entries.parquet"} <= {r.path for r in rows}
     assert text == pull.render(rows, viewerlist.HEADER)
