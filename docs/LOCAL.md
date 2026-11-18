@@ -143,6 +143,12 @@ can reach it, so Windows' firewall has nothing to ask.
 The page offers Avalanche alone, priced in AVAX (R-059's fifth amendment (5)). Started with `--solana` it shows
 Solana's frames and the USD units as before.
 
+Beside the **Holders' cost basis** heatmap, at its right on the same price axis, the **profit column** ("now") is
+the holders' cost basis at the last trade at or before the moment: red above the price line (held at a loss), green
+at or below it (held at a profit), with the shares and holders of each, the unknown-basis share, the median cost
+over the price and the profit bands beside it. It describes past trades; no take-profit or stop-loss level is drawn
+(R-061).
+
 Everything it shows is read from the data folder; a GET never fetches. Three things reach the internet, each only on
 your press (a POST from the page itself; never a page load or a timer), and each writes only under `C:\nr-data\live`:
 

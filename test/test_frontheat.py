@@ -150,3 +150,48 @@ def test_the_server_answers_the_heatmap(data: Path) -> None:
 def test_the_page_draws_the_heatmap_and_says_what_it_is() -> None:
     page = cli.PAGE.read_text()
     assert "/api/heatmap" in page and "predicts nothing" in page and "unknown basis" in page
+
+
+def test_the_column_is_the_last_trade_s_moment_worked_by_hand(data: Path) -> None:
+    c = h.heatmap(data, "avalanche", TOKEN, as_of=450)["column"]  # bins 0.01, .0141, .02, .0283 to .04
+    assert c["time"] == 400 and c["price"] == pytest.approx(0.02)  # w2's sell; the next trade is at 800
+    assert c["cells"] == [pytest.approx(2 / 3, abs=1e-5), 0.0, 0.0, pytest.approx(1 / 3, abs=1e-5)]
+    assert c["loss"] == [0.0, 0.0, 0.0, pytest.approx(1 / 3, abs=1e-5)] and c["holders"] == [1, 0, 0, 1]
+    assert c["profit"] == pytest.approx(2 / 3) and c["underwater"] == pytest.approx(1 / 3)  # w1 at 0.01, w2 at 0.04
+    assert (c["holders_profit"], c["holders_underwater"], c["holders_unknown_only"]) == (1, 1, 0)  # the pool: none
+    assert c["known_supply"] == 150.0 and c["unknown"] == 0.0 and c["median_multiple"] == pytest.approx(0.5)
+    assert [b["share"] for b in c["bands"]] == [pytest.approx(2 / 3), 0.0, pytest.approx(1 / 3), 0.0]
+    whole = h.heatmap(data, "avalanche", TOKEN)["column"]  # at 800: w1 avg 10.5/60, w2 0.04, w3's 50 unknown
+    assert whole["time"] == 800 and whole["profit"] == 1.0 and whole["holders_unknown_only"] == 1
+    assert whole["unknown"] == pytest.approx(50 / 160) and whole["median_multiple"] == pytest.approx(0.175)
+    assert whole["holders"] == [0, 1, 1, 0] and whole["cells"][2] == pytest.approx(60 / 110, abs=1e-5)
+
+
+def test_the_column_reads_no_later_trade_nor_a_later_transfer(data: Path) -> None:
+    swaps, transfers, labels = h.frames(data, h.frontend.network("avalanche"), TOKEN, False)
+    cut = h.heatmap(data, "avalanche", TOKEN, as_of=450)
+    early = h.frontcolumn.column(costbasis.positions(swaps.filter(pl.col("time") <= 450), transfers.filter(
+        pl.col("time") <= 450), labels), cut["price"], cut["edges"], 450)
+    assert early == cut["column"]  # the same as if nothing after 450 were on disk
+    assert h.heatmap(data, "avalanche", TOKEN, as_of=399)["column"]["time"] == 130  # the pool's buy, not 400
+    later = h.heatmap(data, "avalanche", TOKEN, as_of=650)["column"]  # w1 -> w3 at 600 is after the last trade
+    assert later["time"] == 400 and later["holders_unknown_only"] == 0 and later["unknown"] == 0.0
+
+
+def test_unknown_basis_is_apart_and_one_or_no_trade_is_said(data: Path) -> None:
+    none = h.heatmap(data, "avalanche", NONE_KNOWN)["column"]  # w5's mint only
+    assert none["unknown"] == 1.0 and none["holders_unknown_only"] == 1 and none["cells"] == [0.0] * 4
+    assert none["profit"] is None and none["underwater"] is None and none["median_multiple"] is None
+    assert none["holders_profit"] == none["holders_underwater"] == 0 and none["bands"][0]["share"] is None
+    one = h.heatmap(data, "avalanche", ONE)["column"]  # bought at 0.1, the price 0.1: at cost is in profit
+    assert one["profit"] == 1.0 and one["holders_profit"] == 1 and one["median_multiple"] == pytest.approx(1.0)
+    assert [b["share"] for b in one["bands"]] == [0.0, 1.0, 0.0, 0.0]
+    assert h.heatmap(data, "avalanche", TOKEN, as_of=105)["column"] is None
+    assert h.frontcolumn.weighted_median([2.0, 1.0], [5.0, 5.0]) == 1.0
+    assert h.frontcolumn.weighted_median([], []) is None
+
+
+def test_the_page_draws_the_column_and_says_it_forecasts_nothing() -> None:
+    page = cli.PAGE.read_text()
+    assert h.frontcolumn.FORECAST in page and "col-now" in page and "at a loss (underwater)" in page
+    assert "the last trade at or before the moment" in page and "predicts nothing" in page

@@ -1809,7 +1809,9 @@ it is `in force`.
   `scripts/frontend/index.html`; Solana's live fetch, offline: `test/test_frontlive_sol.py`,
   `scripts/checks/frontlive_sol.py`, `scripts/checks/frontcheck.py`, `scripts/frontend_check.py`; a named token:
   `test/test_frontend_named.py`, `scripts/frontend_named.py`; the live demo (the fifth amendment):
-  `test/test_frontlive_demo.py`, `scripts/checks/frontlive_list.py`, `scripts/checks/frontlive_refresh.py`.
+  `test/test_frontlive_demo.py`, `scripts/checks/frontlive_list.py`, `scripts/checks/frontlive_refresh.py`; the
+  cost-basis view (the third amendment's (3)) and its profit column: `test/test_frontheat.py`,
+  `scripts/checks/frontheat.py`, `scripts/checks/frontcolumn.py`.
 - **Source:** Ghost's order of 2026-11-16 and 2026-11-17 ("start on the front end while the fetches run"); the
   five answers by Claude Opus (coordinator), 2026-11-17; Ghost may overrule any of them (J-138).
 - **Status:** in force

@@ -10,7 +10,8 @@ one), and the price axis spans the priced trades up to the last column only, so 
 Labelled addresses (pools, the launchpad) are not positions (costbasis). Quote units, or USD: every amount priced by
 the quote's USD series at its own time (`frontend.in_usd`, the chart's rule), which needs a USD price for every buy
 up to the end; else USD is refused and the count of unpriced buys said. Pure but for reading parquet: no network,
-no clock, nothing written; the positions of a launch are kept in memory only (`CACHE`)."""
+no clock, nothing written; the positions of a launch are kept in memory only (`CACHE`). Beside the map, `column` is the
+profit column at the last trade by the end (`frontcolumn.py`, slice (ix)), from the same cached positions and axis."""
 from __future__ import annotations
 
 import math
@@ -19,7 +20,7 @@ from pathlib import Path
 import polars as pl
 
 from neonrain.actors import costbasis
-from scripts.checks import frontend
+from scripts.checks import frontcolumn, frontend
 
 COLUMNS = 120  # time columns; measured (J-149): the most traded census launch in about 0.2 s
 BINS = 60  # log-spaced price bins
@@ -93,9 +94,9 @@ def grid(state: pl.DataFrame, cuts: list[float], prices: list[float | None]) -> 
     """The columns from the holders' states (`states`): per column the bin shares of the known-basis supply, that
     supply, the unknown-basis share (`costbasis.unknown_basis_share`, null when nothing is held), and the known share
     bought above the column's last price (underwater, null with no price or no known supply)."""
-    a, b, bins = math.log10(cuts[0]), math.log10(cuts[-1]), len(cuts) - 1
-    where = ((pl.col("avg_cost").log10() - a) / (b - a) * bins).floor().clip(0, bins - 1).cast(pl.Int64)
-    based = state.filter(pl.col("avg_cost").is_not_null() & (pl.col("known_qty") > 0)).with_columns(where.alias("bin"))
+    bins = len(cuts) - 1
+    based = state.filter(pl.col("avg_cost").is_not_null() & (pl.col("known_qty") > 0)).with_columns(
+        frontcolumn.bin_index(cuts).alias("bin"))
     cells = {(c, k): q for c, k, q in based.group_by("col", "bin").agg(pl.col("known_qty").sum()).iter_rows()}
     parts = state.partition_by("col", as_dict=True)
     found = []
@@ -149,7 +150,8 @@ def header(net: frontend.Network, launch: dict, as_of: int | None, usd: bool, li
             "launch": {k: launch[k] for k in ("launch_id", "created", "observed_until")}, "as_of": as_of,
             "units": "USD" if usd else net.quote, "live": live, "note": NOTE, "window": WINDOW,
             "convention": CONVENTION, "prediction": frontend.NO_MODEL, "empty": None, "times": [], "edges": [],
-            "price": [], "columns": [], "labelled": []}
+            "price": [], "columns": [], "labelled": [], "column": None,
+            "forecast": frontcolumn.FORECAST}
 
 
 def heatmap(data: Path, key: str, token: str, as_of: int | None = None, usd: bool = False) -> dict:
@@ -173,4 +175,4 @@ def heatmap(data: Path, key: str, token: str, as_of: int | None = None, usd: boo
     cuts, times = edges([p for _, p in points], BINS), column_times(start, end, COLUMNS)
     found = grid(states(held, times), cuts, [last_price(points, t) for t in times])
     return {**out, "times": times, "edges": cuts, "price": points, "columns": found,
-            "labelled": marked(swaps, transfers, labels, end)}
+            "column": frontcolumn.column(held, points, cuts, end), "labelled": marked(swaps, transfers, labels, end)}
