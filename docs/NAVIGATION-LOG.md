@@ -135,3 +135,9 @@ Last review: 5d9a380 (2026-11-16, the review of eleven debriefs, J-124: verdicts
 - **Opened:** CLAUDE.md, theGhost.md R-059, the feasibility study's scripts (scratchpad), neonrain/chain/arena_history.py, arena.py, neonrain/actors/costbasis.py, scripts/checks/{frontheat,frontcolumn,frontend,viewerlist,portable,avaxhistory,manifest}.py, scripts/frontend.py, scripts/frontend/index.html, scripts/viewer_list.py, scripts/chain/r2.py, data/MANIFEST.md, data/viewer.tsv, docs/MUTATION.md, pyproject.toml, docs/LOCAL.md, docs/rules/done.md, docs/JOURNAL.md, TODO.md, test/test_frontheat.py, test/test_viewerlist.py.
 - **Complaints:** the history line's layout (which keys a row carries, that internal transactions are there) is in no docstring; it was read off a real line. `portable.closure` is the only import-closure walker that takes an entry point, which a test of "nothing imports X" needs; finding it took a search.
 - **Suggestions:** avaxhistory's docstring could list a stored row's keys; `imports.py` or `portable.py` could say in its docstring that `closure` serves any entry point.
+
+### 2026-11-19 Tithe: a commit names its files (Claude Opus, coordinator)
+- **Task:** the eighth commit's tithe: one improvement, the line the tithe of 2026-11-18 asked for.
+- **Opened:** docs/rules/tithe.md, docs/rules/coordinator.md, docs/NAVIGATION-LOG.md.
+- **Complaints:** none new.
+- **Suggestions:** none.

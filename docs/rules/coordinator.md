@@ -27,6 +27,8 @@ commit. The coordinator is the most expensive context in the project; these rule
   checkout; `.claude/worktrees/` is ignored), branched from the session branch; their work is combined on the session
   branch and gated once. Their scratch output goes to the scratchpad, never into the repository. A red combined run is
   a mid-tier loop, then a decision.
+- **A commit names its files.** In any checkout a worker might share, `git add` names each file; never `git add -A`
+  or `git add .` (J-148: a coordinator's `-A` swept a worker's unfinished files into its commit).
 - **Silence while waiting.** A long run is waited on by a background wait that wakes the coordinator; no turn to say
   it is still running. **No turn without a decision:** a log is grepped for `FAILED`, `Error`, `refused`,
   `unexplained`, not read; a file is read in the part needed.
