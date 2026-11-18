@@ -14,7 +14,10 @@ on record applies to one token; the page says NO_MEASUREMENT for the token, with
 What it shows apart is the network's record at the moment: the token lines whose config hash a RESULTS section cites
 (a line no section cites is a draft, TKH-23, and its network is not on record: counted, not shown), the section's
 network that of its sample (`SECTIONS`). The moment is cut by day: a line dated D is on record from the end of D (UTC),
-so a moment never reads a line written later that day."""
+so a moment never reads a line written later that day.
+
+Without the record (the exported viewer, `scripts/checks/viewerexport.py`, carries none of these files): `record` answers
+`absent` with NOT_HERE, and the page says so in place of the panel; no file is read and nothing raises."""
 from __future__ import annotations
 
 import csv
@@ -32,6 +35,7 @@ HASH = re.compile(r"\b[0-9a-f]{16}\b")
 NO_MEASUREMENT = "no measurement on record for this token at this moment"
 NO_TOKEN_KEY = ("the record names no token: a trials line is keyed by config hash and date, and a run's launches "
                 "are counted in its note, never listed")
+NOT_HERE = "not in this package: the harness's record stays with the project"
 
 
 def lines(path: Path) -> list[dict]:
@@ -82,9 +86,17 @@ def goldens(root: Path) -> str:
            "no real token"
 
 
+def held(root: Path) -> bool:
+    """Whether any file of the record is under root: none in the exported viewer."""
+    return any((root / name).is_file() for name in (RESULTS, TOKEN_TRIALS, EQUITY_TRIALS, GOLDENS))
+
+
 def record(root: Path, network: str, token: str, as_of: int | None = None) -> dict:
     """The record at a moment for the page: nothing for the token (NO_MEASUREMENT), and the network's token lines
-    on record at `as_of` that a RESULTS section cites, with what was left out counted."""
+    on record at `as_of` that a RESULTS section cites, with what was left out counted; `absent` with NOT_HERE when
+    root holds no file of the record."""
+    if not held(root):
+        return {"network": network, "token": token.strip(), "as_of": as_of, "absent": True, "message": NOT_HERE}
     until = day_end(as_of)
     cited = sections((root / RESULTS).read_text()) if (root / RESULTS).is_file() else []
     by_hash = {h: s for s in cited for h in s["hashes"]}
@@ -95,6 +107,7 @@ def record(root: Path, network: str, token: str, as_of: int | None = None) -> di
         "network": network,
         "token": token.strip(),
         "as_of": as_of,
+        "absent": False,
         "lines_until": until.isoformat() if until else None,
         "token_measurements": [],
         "token_message": NO_MEASUREMENT,

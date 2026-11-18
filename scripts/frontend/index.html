@@ -277,6 +277,13 @@ async function showRecord(v) {
 }
 
 function renderRecord(r) {
+  const absent = Boolean(r.absent);  // the exported viewer carries no record (frontrecord.NOT_HERE)
+  for (const id of ["record-why", "record-network", "record-notes"]) $(id).hidden = absent;
+  if (absent) {
+    $("record-token").textContent = r.message.charAt(0).toUpperCase() + r.message.slice(1) + ".";
+    $("record-table").hidden = true;
+    return;
+  }
   $("record-token").textContent = r.token_message.charAt(0).toUpperCase() + r.token_message.slice(1) + ".";
   $("record-why").textContent = `Why: ${r.why}. Nothing here is computed by this page.`;
   const rows = r.network_measurements;
