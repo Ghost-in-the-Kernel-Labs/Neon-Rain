@@ -1,7 +1,7 @@
 """The front end (R-059): a page on this machine only, over the frames on disk.
 
     .venv/bin/python scripts/frontend.py --data /home/user/nr-data [--port 8765] [--locks /home/user/nr-data/avax]
-        [--live-solana] [--sol-locks /home/user/nr-data/sol]
+        [--solana] [--live-solana] [--sol-locks /home/user/nr-data/sol]
     .venv\\Scripts\\python -X utf8 scripts\\frontend.py --data C:\\nr-data      (Windows: docs/LOCAL.md)
 
 Serves `scripts/frontend/index.html` and JSON answers: `/api/networks`, `/api/launches?network=`,
@@ -11,7 +11,10 @@ harness's record at the moment, read from the repository, `frontrecord.py`), `/a
 addresses of a name: the names table, then the live folders' names, `frontnames.py`) and `/api/fetch-status`; a GET never fetches.
 The live fetch (R-059 as amended, slice (iii); `scripts/checks/frontlive.py`) is two POSTs with a JSON body
 `{network, token, prefix}`, refused (403) unless the Origin is this server's own address: `/api/count` (answered
-when counted) and `/api/fetch` (run in a background thread, one at a time; `/api/fetch-status` says how far).
+when counted) and `/api/fetch` (run in a background thread, one at a time; `/api/fetch-status` says how far); R-059's
+fifth amendment adds `/api/newest` (the launchpad's newest creates, `frontlive_list.py`), `/api/refresh-count` and
+`/api/refresh` (a young live launch read again, `frontlive_refresh.py`), Avalanche's only. The page offers Avalanche
+alone, in AVAX, unless started with `--solana` (or `--live-solana`), which shows Solana's frames and USD as before.
 Avalanche: every request through R-056's limiter in `--locks`. Solana (`scripts/checks/frontlive_sol.py`, Solana's
 public RPC through the Limiter in `--sol-locks`) only with `--live-solana`, off by default and turned on by the
 coordinator once SOL/USD is whole and `scripts/frontend_check.py` has answered identical; off, a Solana POST answers
@@ -40,13 +43,17 @@ from urllib.parse import parse_qs, urlparse
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts.chain import avax_quote, quote_usd  # noqa: E402
-from scripts.checks import avaxclient, frontend, frontheat, frontlive, frontlive_sol, frontnames, frontrecord  # noqa: E402
+from scripts.checks import (  # noqa: E402
+    avaxclient, frontend, frontheat, frontlive, frontlive_list, frontlive_refresh, frontlive_sol, frontnames, frontrecord)
 
 PAGE = Path(__file__).with_name("frontend") / "index.html"
 HOST = "127.0.0.1"
 BODY_MAX = 4096
 Make = Callable[[], tuple[avaxclient.Client, frontlive.Guard]]
 Clock = Callable[[], float]
+POSTS = ("/api/count", "/api/fetch", "/api/newest", "/api/refresh-count", "/api/refresh")
+AVALANCHE_ONLY = ("/api/newest", "/api/refresh-count", "/api/refresh")
+SOLANA_HIDDEN = "Solana is shown only when the server is started with --solana (R-059's fifth amendment (5))"
 
 
 class Route(NamedTuple):
@@ -55,6 +62,8 @@ class Route(NamedTuple):
     token: Callable[[str], str]
     count: Callable[[avaxclient.Client, frontlive.Guard, Path, str, Clock], dict]
     fetch: Callable[[avaxclient.Client, frontlive.Guard, Path, str, Clock, bool, Callable[[dict], None]], dict]
+    refresh_count: Callable[[avaxclient.Client, frontlive.Guard, Path, str, Clock], dict] | None = None
+    refresh: Callable[[avaxclient.Client, frontlive.Guard, Path, str, Clock, bool, Callable[[dict], None]], dict] | None = None
 
 
 def avalanche_count(client: avaxclient.Client, guard: frontlive.Guard, folder: Path, token: str, clock: Clock) -> dict:
@@ -66,8 +75,14 @@ def avalanche_fetch(client: avaxclient.Client, guard: frontlive.Guard, folder: P
     return frontlive.fetch(client, avaxclient.Blocks(client), guard, folder, token, clock, prefix, note)
 
 
+def avalanche_refresh_count(client: avaxclient.Client, guard: frontlive.Guard, folder: Path, token: str,
+                            clock: Clock) -> dict:
+    return frontlive_refresh.count(client, avaxclient.Blocks(client), guard, folder, token, clock)
+
+
 def avalanche(make: Make) -> Route:
-    return Route(make, frontlive.address, avalanche_count, avalanche_fetch)
+    return Route(make, frontlive.address, avalanche_count, avalanche_fetch, avalanche_refresh_count,
+                 frontlive_refresh.fetch)
 
 
 def solana(make: Make) -> Route:
@@ -75,10 +90,12 @@ def solana(make: Make) -> Route:
 
 
 class Live:
-    """The server's live fetches, by network (Solana's only when switched on): one fetch at a time in a thread."""
+    """The server's live fetches, by network (Solana's only when switched on): one fetch or refresh at a time in a
+    thread; the newest launches through `lister` (a client capped at a listing's requests), when given."""
 
-    def __init__(self, folder: Path, routes: dict[str, Route], clock: Clock) -> None:
-        self.folder, self.routes, self.clock = folder, routes, clock
+    def __init__(self, folder: Path, routes: dict[str, Route], clock: Clock,
+                 lister: frontlive_list.Make | None = None) -> None:
+        self.folder, self.routes, self.clock, self.lister = folder, routes, clock, lister
         self.lock = threading.Lock()
         self.status: dict = {"state": "idle"}
         self.thread: threading.Thread | None = None
@@ -88,14 +105,33 @@ class Live:
         client, guard = route.make()
         return route.count(client, guard, self.folder, token, self.clock)
 
-    def start(self, network: str, token: str, prefix: bool) -> dict:
-        """Starts the fetch in a thread; LiveError when one is running or the token is not an address."""
+    def count_create(self, network: str, tx: str) -> dict:
+        """The count of a listed launch named by its create transaction: its receipt gives the token (one request of
+        the count's)."""
+        route = self.routes[network]
+        client, guard = route.make()
+        return route.count(client, guard, self.folder, frontlive_list.token_of_create(client, tx), self.clock)
+
+    def refresh_count(self, network: str, token: str) -> dict:
+        route = self.routes[network]
+        client, guard = route.make()
+        return route.refresh_count(client, guard, self.folder, token, self.clock)
+
+    def newest(self) -> dict:
+        if self.lister is None:
+            raise frontlive.LiveError("no listing on this server")
+        return frontlive_list.newest(self.lister, self.folder, self.clock)
+
+    def start(self, network: str, token: str, prefix: bool, refresh: bool = False) -> dict:
+        """Starts the fetch (or the refresh) in a thread; LiveError when one is running or the token is not an
+        address."""
         token = self.routes[network].token(token)
         with self.lock:
             if self.status["state"] == "running":
                 raise frontlive.LiveError("a live fetch is running; one at a time")
-            self.status = {"state": "running", "network": network, "token": token, "prefix": prefix, "step": "count"}
-            self.thread = threading.Thread(target=self.run, args=(network, token, prefix), daemon=True)
+            self.status = {"state": "running", "network": network, "token": token, "prefix": prefix, "step": "count",
+                           "refresh": refresh}
+            self.thread = threading.Thread(target=self.run, args=(network, token, prefix, refresh), daemon=True)
             self.thread.start()
             return dict(self.status)
 
@@ -103,12 +139,13 @@ class Live:
         with self.lock:
             self.status = {**self.status, **update}
 
-    def run(self, network: str, token: str, prefix: bool) -> None:
-        """The fetch; its end in `status` (done, refused, stopped with the checkpoint kept, or failed)."""
+    def run(self, network: str, token: str, prefix: bool, refresh: bool = False) -> None:
+        """The fetch or refresh; its end in `status` (done, refused, stopped with the checkpoint kept, or failed)."""
         try:
             route = self.routes[network]
             client, guard = route.make()
-            found = route.fetch(client, guard, self.folder, token, self.clock, prefix, self.note)
+            found = (route.refresh if refresh else route.fetch)(client, guard, self.folder, token, self.clock, prefix,
+                                                                 self.note)
             self.note({"state": "done", "record": found})
         except frontlive.LiveError as error:
             self.note({"state": "refused", "error": str(error)})
@@ -133,13 +170,18 @@ def moment(text: str) -> int | None:
     return int(text) if text else None
 
 
-def answer(data: Path, path: str, query: dict[str, list[str]], live: Live | None = None) -> tuple[int, object]:
-    """(status, JSON body) of one GET."""
+def answer(data: Path, path: str, query: dict[str, list[str]], live: Live | None = None,
+           solana: bool = False) -> tuple[int, object]:
+    """(status, JSON body) of one GET. Without `solana` (the server's --solana) the page offers Avalanche alone, in
+    AVAX: Solana is not listed and its answers are refused."""
     def one(name: str) -> str:
         return (query.get(name) or [""])[0]
+    if not solana and one("network") == "solana":
+        return 404, {"error": SOLANA_HIDDEN}
     try:
         if path == "/api/networks":
-            return 200, [{"key": n.key, "name": n.name, "quote": n.quote, "route": n.route} for n in frontend.NETWORKS]
+            return 200, [{"key": n.key, "name": n.name, "quote": n.quote, "route": n.route, "usd": solana}
+                         for n in frontend.NETWORKS if solana or n.key != "solana"]
         if path == "/api/launches":
             return 200, frontend.listing(data, one("network"))
         if path == "/api/view":
@@ -165,7 +207,7 @@ def answer(data: Path, path: str, query: dict[str, list[str]], live: Live | None
 
 def post(live: Live, path: str, body: dict) -> tuple[int, object]:
     """(status, JSON body) of one POST whose Origin was checked."""
-    if path not in ("/api/count", "/api/fetch"):
+    if path not in POSTS:
         return 404, {"error": f"no such path {path}"}
     try:
         net = frontend.network(str(body.get("network", "")))
@@ -173,25 +215,33 @@ def post(live: Live, path: str, body: dict) -> tuple[int, object]:
         return 404, {"error": str(error)}
     if net.key not in live.routes:
         return 409, {"error": frontlive.SOLANA_OFF if net.key == "solana" else f"no live fetch for {net.name}"}
+    if path in AVALANCHE_ONLY and live.routes[net.key].refresh is None:
+        return 409, {"error": f"the newest launches and a refresh are Avalanche's only, not {net.name}'s"}
     token = str(body.get("token", ""))
     try:
+        if path == "/api/newest":
+            return 200, live.newest()
+        if path == "/api/count" and not token and body.get("create") and live.routes[net.key].refresh is not None:
+            return 200, live.count_create(net.key, str(body["create"]))
         if path == "/api/count":
             return 200, live.count(net.key, token)
-        return 202, live.start(net.key, token, body.get("prefix") is True)
+        if path == "/api/refresh-count":
+            return 200, live.refresh_count(net.key, token)
+        return 202, live.start(net.key, token, body.get("prefix") is True, path == "/api/refresh")
     except frontlive.LiveError as error:
         return 400, {"error": str(error)}
     except avaxclient.FetchError as error:
         return 502, {"error": f"{error}; count again to resume"}
 
 
-def handler(data: Path, live: Live) -> type[BaseHTTPRequestHandler]:
+def handler(data: Path, live: Live, solana: bool = False) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self) -> None:  # noqa: N802 (the library's name)
             url = urlparse(self.path)
             if url.path in ("/", "/index.html"):
                 self.send(200, "text/html; charset=utf-8", PAGE.read_bytes())
                 return
-            status, body = answer(data, url.path, parse_qs(url.query), live)
+            status, body = answer(data, url.path, parse_qs(url.query), live, solana)
             self.send(status, "application/json", json.dumps(body).encode())
 
         def do_POST(self) -> None:  # noqa: N802
@@ -236,8 +286,12 @@ def real_live(data: Path, locks: Path, sol_locks: Path, live_solana: bool = Fals
 
     def make_solana() -> tuple[avaxclient.Client, frontlive.Guard]:
         return frontlive_sol.make_client(quote_usd.transport, sol_locks, folder, time.time, time.sleep)
+    def lister(cap: int) -> tuple[avaxclient.Client, frontlive.Guard]:
+        shared = {"data": avaxclient.Limiter(locks, "data", time.time, time.sleep, avaxclient.DAILY_CAP)}
+        return frontlive.make_client(frontlive_list.Capped(quote_usd.transport, cap), shared, folder, time.time,
+                                     time.sleep)
     routes = {"avalanche": avalanche(make)} | ({"solana": solana(make_solana)} if live_solana else {})
-    return Live(folder, routes, time.time)
+    return Live(folder, routes, time.time, lister)
 
 
 def lock_folder(given: Path | None, fixed: Path, data: Path) -> Path:
@@ -265,6 +319,8 @@ def main(argv: list[str]) -> int:
                         help=f"default {frontlive_sol.LOCKS} if it exists, else <data>/sol")
     parser.add_argument("--live-solana", action="store_true",
                         help="Solana's live fetch on (off by default; R-059: SOL/USD whole and the check identical first)")
+    parser.add_argument("--solana", action="store_true",
+                        help="show Solana's frames and USD units as before (default: Avalanche alone, in AVAX)")
     args = parser.parse_args(argv)
     problem = text_problem(os.name, locale.getpreferredencoding(False))
     if problem:
@@ -276,7 +332,8 @@ def main(argv: list[str]) -> int:
         return 2
     locks = lock_folder(args.locks, avax_quote.LOCKS, data)
     sol_locks = lock_folder(args.sol_locks, frontlive_sol.LOCKS, data)
-    server = ThreadingHTTPServer((HOST, args.port), handler(data, real_live(data, locks, sol_locks, args.live_solana)))
+    live = real_live(data, locks, sol_locks, args.live_solana)
+    server = ThreadingHTTPServer((HOST, args.port), handler(data, live, args.solana or args.live_solana))
     print(f"serving http://{HOST}:{server.server_address[1]}/ over {data}", flush=True)
     server.serve_forever()
     return 0

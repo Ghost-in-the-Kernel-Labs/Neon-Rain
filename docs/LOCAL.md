@@ -34,7 +34,8 @@ cd neon-rain
 ```
 
 `core.autocrlf=false` keeps every file byte for byte as committed; the viewer would work without it, but nothing then
-differs between your copy and the cloud's. To update later: `git pull` in that folder.
+differs between your copy and the cloud's. To update later: `git pull` in that folder; pull the data again (step 5)
+only if that pull changed `data\viewer.tsv`.
 
 ## 3. The packages, once (and again after a `git pull` that changes `requirements-viewer.lock`)
 
@@ -139,11 +140,43 @@ can reach it, so Windows' firewall has nothing to ask.
 
 ## What the page does from your machine
 
-Everything it shows is read from the data folder; a GET never fetches. The one thing that reaches the internet is a
-**live fetch** of an Avalanche token not on disk, which you start with the page's count and fetch buttons: it sends
-requests from your machine to Avalanche's public endpoints, under R-059's caps (a count at most 60 requests, a fetch
-at most 2,000, 10,000 a day), and writes only under `C:\nr-data\live`. Its rate limiter keeps its state in
-`C:\nr-data\avax` (`--locks` to put it elsewhere). Solana's live fetch is off unless started with `--live-solana`.
+The page offers Avalanche alone, priced in AVAX (R-059's fifth amendment (5)). Started with `--solana` it shows
+Solana's frames and the USD units as before.
+
+Everything it shows is read from the data folder; a GET never fetches. Three things reach the internet, each only on
+your press (a POST from the page itself; never a page load or a timer), and each writes only under `C:\nr-data\live`:
+
+- **Newest launches**: the button lists the newest creates of the Arena launchpad (at most 20, each with its
+  address, or its create transaction when the listing does not say the token, its age, and a name where the
+  listing carries one: chain text, never the identity). At most 5 requests a listing, one listing a minute, 200
+  listing requests a UTC day. Pressing a launch runs its count; the fetch is a second press.
+- **A live fetch** of an Avalanche token not on disk, with the count and fetch buttons: a count at most 60 requests,
+  a fetch at most 2,000.
+- **Refresh**, on a live launch younger than 7 days (the page marks it "observed until <time>, window not
+  complete"): counted first (at most 60), then fetched on a press, reading only the transactions that are new (the
+  receipts already kept cost nothing), at most 2,000, to now or to the launch's 7 days. One refresh of a launch a
+  minute. The old chart stays readable until the new one is whole; a stopped refresh leaves it as it was. A launch
+  whose record reaches its 7 days is refused: "whole: nothing new in the window".
+
+All three count in the 10,000 live requests a day and each is a line of `C:\nr-data\live\ledger.jsonl`. The rate
+limiter keeps its state in `C:\nr-data\avax` (`--locks` to put it elsewhere). Solana's live fetch is off unless
+started with `--live-solana`.
+
+## Rehearsal before the interview
+
+The day before, in the repository's folder:
+
+1. `git pull`. If it changed `data\viewer.tsv`, stop the viewer and pull the data again (step 5); otherwise not.
+2. Start the viewer (step 6) and open http://127.0.0.1:8765.
+3. Press **Newest launches**. Pick a launch under a day old (the age is on each line).
+4. Its count runs at once: the page shows the transactions and the requests. Press **Fetch**.
+5. When it is done the chart and the **Holders' cost basis** heatmap are drawn, marked "live fetch, not in the
+   universe" and "observed until <time>, window not complete".
+6. A minute or more later, press **Refresh**, then **Fetch the new part**: the chart and the heatmap are redrawn.
+
+A stop with 429s ("stopped: ... answered 429", or a listing "cut short"): the public endpoint is busy. Wait a
+minute and press the same button again; the checkpoint is kept, so nothing read is read twice. If it stops again
+during the call, show a launch already fetched (the token box lists them) or a census launch.
 
 ## What was proved and what was only simulated (2026-11-18)
 
@@ -161,3 +194,12 @@ for real in the cloud on 2026-11-18 with the session's proxy token: 183 files, 1
 second run skipped all 183, and a viewer over that folder answered the heatmap of the most traded Avalanche launch.
 Only on your machine: your own token (that `Workers R2 Storage: Read` is enough for the list and get calls, and that
 the pull works with `CLOUDFLARE_ACCOUNT_ID` set) and Windows' own urllib, certificates and file renames.
+
+The live demo (R-059's fifth amendment, 2026-11-18), proved on Linux offline against a fake chain
+(`test/test_frontlive_demo.py`): the listing's caps (5 requests even with retries, one a minute, the day's 200), its
+ledger line, a refresh reading only the new receipts, a whole record refused, a stopped refresh leaving the old record
+and chart readable, one refresh a minute, Avalanche alone without `--solana`, and the new POSTs refused without the
+page's own Origin; the new modules are on the portable import path. One real listing in the cloud (5 requests): 20
+creates, the newest 5.5 hours old, and none of the listing's rows named its token, so each is counted by its create
+transaction (one more request inside the count's 60). Only on your machine: a real count, fetch and refresh from your
+own address, and Windows replacing a frame file the viewer has just read.

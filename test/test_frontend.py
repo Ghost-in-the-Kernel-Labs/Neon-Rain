@@ -86,7 +86,7 @@ def test_the_table_keeps_the_newest_rows(data: Path, monkeypatch: pytest.MonkeyP
 
 
 def test_the_server_answers_and_refuses(data: Path) -> None:
-    status, body = cli.answer(data, "/api/networks", {})
+    status, body = cli.answer(data, "/api/networks", {}, solana=True)  # --solana: both, as before the demo
     assert status == 200 and [n["key"] for n in body] == ["solana", "avalanche"]
     status, body = cli.answer(data, "/api/view", {"network": ["avalanche"], "token": [TOKEN], "as_of": ["120"]})
     assert status == 200 and body["as_of"] == 120

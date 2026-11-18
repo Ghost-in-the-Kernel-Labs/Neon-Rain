@@ -198,3 +198,9 @@ the frames passing `check_token_market`, and the manifest rows with the holder r
     (`scripts/checks/frontheat.py`), a panel under the chart: per time column the share of the known-basis held
     supply by `avg_cost` on log price bins, the price line over it, the unknown-basis strip, the labelled addresses
     apart; cut at the moment; AVAX unless the USD series prices every buy; a picture of the data, no prediction.
+  - [x] (viii) The live demo (J-155; R-059's fifth amendment): a "Newest launches" button (`/api/newest`,
+    `scripts/checks/frontlive_list.py`: 5 requests a listing, one a minute, 200 a day, a ledger line); a pick runs the
+    count (by its create transaction when the listing names no token); a young live launch marked "window not
+    complete" and refreshed (`/api/refresh-count`, `/api/refresh`, `scripts/checks/frontlive_refresh.py`: only new
+    receipts cost, one a minute, the old record whole until the new one is); Avalanche alone in AVAX unless
+    `--solana`. To prove on Ghost's machine: a real count, fetch and refresh (docs/LOCAL.md's rehearsal).
