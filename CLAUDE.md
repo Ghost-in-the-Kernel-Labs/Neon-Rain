@@ -4,7 +4,7 @@ A Python 3.12 research project (R-041): from public chain data (Solana first, th
 Avalanche), each token holder's sell point and breakpoint, learned from comparable tokens, weighted by
 supply, feed a non-LLM neural network giving the probability that the price is now the top or the
 bottom, and where they will come; held to a harness frozen before the first model (R-002). The equity
-work (phases 0 to 3) is the frozen record. Cloud sessions only, no CI, no local runs (R-003).
+work (phases 0 to 3) is the frozen record. No CI; cloud sessions; local runs allowed (R-063).
 
 ## Where to start: find the task's row
 

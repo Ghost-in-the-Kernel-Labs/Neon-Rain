@@ -157,3 +157,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-151 | Ghost's future heatmap written down | direction | `J-151-160.md:3` |
 | J-152 | The viewer on Ghost's Windows machine, step 1 | direction | `J-151-160.md:13` |
 | J-153 | The viewer on Ghost's Windows machine, step 2: the data pull | direction | `J-151-160.md:23` |
+| J-154 | Local runs allowed; the live demo ruled; Avalanche alone on the page | direction | `J-151-160.md:33` |
