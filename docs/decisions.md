@@ -65,3 +65,4 @@ Written by `python3 -I scripts/decisions_index.py` from `theGhost.md`; do not ed
 | R-059 | The front end: a page on this machine over the frames on disk, no packages, no score, no prediction yet | in force | scope |
 | R-060 | The fast loop's target re-based to 60 s | in force | agent environment |
 | R-061 | The future heatmap: one column at a moment, built from each wallet's sell point | in force | scope |
+| R-062 | A local profile: the viewer on Ghost's Windows machine | in force | environment |

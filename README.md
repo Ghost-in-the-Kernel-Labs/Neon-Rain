@@ -15,5 +15,6 @@ News enters as a feature, not a model: a pinned Claude Haiku scorer reads each s
 again on that story. The predictor itself is a plain network over tabular and sequential features.
 
 Maintainer: Ghost (GitHub: ghost-in-the-kernel). Runs in the cloud for now: no CI, no local runs (see
-theGhost.md R-003). The roadmap is `docs/ROADMAP.md`; the decisions are `theGhost.md`; agents start at
+theGhost.md R-003), but for
+the viewer on Ghost's own Windows machine (`docs/LOCAL.md`, R-062). The roadmap is `docs/ROADMAP.md`; the decisions are `theGhost.md`; agents start at
 `CLAUDE.md`.

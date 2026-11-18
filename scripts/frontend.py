@@ -2,6 +2,7 @@
 
     .venv/bin/python scripts/frontend.py --data /home/user/nr-data [--port 8765] [--locks /home/user/nr-data/avax]
         [--live-solana] [--sol-locks /home/user/nr-data/sol]
+    .venv\\Scripts\\python -X utf8 scripts\\frontend.py --data C:\\nr-data      (Windows: docs/LOCAL.md)
 
 Serves `scripts/frontend/index.html` and JSON answers: `/api/networks`, `/api/launches?network=`,
 `/api/view?network=&token=&as_of=` (`scripts/checks/frontend.py`), `/api/heatmap?network=&token=&as_of=&units=`
@@ -16,11 +17,17 @@ public RPC through the Limiter in `--sol-locks`) only with `--live-solana`, off 
 coordinator once SOL/USD is whole and `scripts/frontend_check.py` has answered identical; off, a Solana POST answers
 SOLANA_OFF. Binds 127.0.0.1;
 refuses a data folder inside the repository (chain data never enters it); writes nothing but `<data>/live` (and
-the shared limiter's own state in `--locks`)."""
+the shared limiter's own state in `--locks`). A lock folder not given is the fetch scripts' own (`avax_quote.LOCKS`,
+`frontlive_sol.LOCKS`) when it exists on this machine, so R-056's limiter stays shared with them, else `<data>/avax` and
+`<data>/sol` (`lock_folder`). On Windows the server refuses to start unless Python reads text as UTF-8 (`-X utf8`):
+the repository's documents and the names table are UTF-8, and Windows' default code page is not (`text_problem`)."""
 from __future__ import annotations
 
 import argparse
+import codecs
 import json
+import locale
+import os
 import sys
 import threading
 import time
@@ -233,20 +240,43 @@ def real_live(data: Path, locks: Path, sol_locks: Path, live_solana: bool = Fals
     return Live(folder, routes, time.time)
 
 
+def lock_folder(given: Path | None, fixed: Path, data: Path) -> Path:
+    """`--locks` or `--sol-locks` as given; else the fetch scripts' folder `fixed` when it exists (one limiter shared
+    with them, R-056), else the folder of that name under the data folder (Windows, or a machine without them)."""
+    if given is not None:
+        return given
+    return fixed if fixed.is_dir() else data / fixed.name
+
+
+def text_problem(system: str, encoding: str) -> str | None:
+    """Why the server will not start on Windows (`system` "nt") when text is read as `encoding`, not UTF-8; else None."""
+    if system != "nt" or codecs.lookup(encoding).name == "utf-8":
+        return None
+    return (f"refused: this Python reads text as {encoding}, and the repository's documents and the names are UTF-8; "
+            "start it in UTF-8 mode: .venv\\Scripts\\python -X utf8 scripts\\frontend.py --data <folder>")
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--data", type=Path, required=True)
     parser.add_argument("--port", type=int, default=8765)
-    parser.add_argument("--locks", type=Path, default=avax_quote.LOCKS)
-    parser.add_argument("--sol-locks", type=Path, default=frontlive_sol.LOCKS)
+    parser.add_argument("--locks", type=Path, default=None, help=f"default {avax_quote.LOCKS} if it exists, else <data>/avax")
+    parser.add_argument("--sol-locks", type=Path, default=None,
+                        help=f"default {frontlive_sol.LOCKS} if it exists, else <data>/sol")
     parser.add_argument("--live-solana", action="store_true",
                         help="Solana's live fetch on (off by default; R-059: SOL/USD whole and the check identical first)")
     args = parser.parse_args(argv)
+    problem = text_problem(os.name, locale.getpreferredencoding(False))
+    if problem:
+        print(problem, file=sys.stderr)
+        return 2
     data = args.data.resolve()
     if data == ROOT or ROOT in data.parents:
         print(f"refused: {data} is inside the repository; chain data never enters it", file=sys.stderr)
         return 2
-    server = ThreadingHTTPServer((HOST, args.port), handler(data, real_live(data, args.locks, args.sol_locks, args.live_solana)))
+    locks = lock_folder(args.locks, avax_quote.LOCKS, data)
+    sol_locks = lock_folder(args.sol_locks, frontlive_sol.LOCKS, data)
+    server = ThreadingHTTPServer((HOST, args.port), handler(data, real_live(data, locks, sol_locks, args.live_solana)))
     print(f"serving http://{HOST}:{server.server_address[1]}/ over {data}", flush=True)
     server.serve_forever()
     return 0

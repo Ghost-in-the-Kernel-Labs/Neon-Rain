@@ -92,3 +92,10 @@ Last review: 5d9a380 (2026-11-16, the review of eleven debriefs, J-124: verdicts
 - **Opened:** theGhost.md R-059, scripts/checks/frontlive.py, frontend.py, frontnames.py, launchfetch.py, quoteusd.py, avaxclient.py, neonrain/chain/pump.py, scripts/frontend.py and its page, test/test_frontlive.py, test_frontend.py, test_frontnames.py, test_launchfetch.py, test_chain_pump.py, test_quoteusd_public.py, docs/ACCESS-ROUTES.md §7, docs/journal/J-141-150.md.
 - **Complaints:** that `getTransaction` lacks Helius's `transactionIndex` (which `pump` keys every row by) and that `getSignaturesForAddress` carries it is written only in ACCESS-ROUTES §7's prose and a fake's field; nothing near `pump.py` says which RPC shapes it accepts.
 - **Suggestions:** one line in `pump.py`'s docstring: a public-route row is `getTransaction`'s result plus its signature's `transactionIndex` (`frontlive_sol.transaction`).
+
+### 2026-11-18 The viewer on Windows, step 1 (Claude Opus, strong tier)
+- **Task:** make `scripts/frontend.py` start on Windows, a test that holds it, a viewer-only lock, `docs/LOCAL.md`.
+- **Opened:** CLAUDE.md, docs/rules/dependencies.md, docs/rules/done.md, scripts/frontend.py, scripts/checks/{avaxclient,frontlive,frontend,frontheat,frontnames,frontrecord,imports,modules,supply_chain}.py, scripts/chain/avax_quote.py, requirements.lock, docs/SUPPLY-CHAIN.md, theGhost.md (R-003, R-059), docs/AGENT.md, docs/JOURNAL.md.
+- **Complaints:** no routing row covers the front end or a script's portability, so the path was found by importing the viewer and listing sys.modules. CLAUDE.md sits one word under its armed target, so a new document cannot get a row there without cutting another.
+- **Suggestions:** a row for the front end (`scripts/frontend.py`, `scripts/checks/frontend.py`, `docs/LOCAL.md`, R-059, R-062) when the next tithe frees words.
+
