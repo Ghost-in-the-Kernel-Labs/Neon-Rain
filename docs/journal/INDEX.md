@@ -164,3 +164,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-158 | The past exits of a launch's holders: the exit index and the panel | decision | `J-151-160.md:73` |
 | J-159 | Alchemy's Solana RPC as SOL/USD's route | decision | `J-151-160.md:83` |
 | J-160 | The Alchemy route throttled at 6 a second; Helius's call through Alchemy instead | failure-caught | `J-151-160.md:93` |
+| J-161 | The viewer's chain data mirrored in Neon-Rain-Data, and the pull from a clone | decision | `J-161-170.md:3` |

@@ -1,16 +1,20 @@
 """The viewer's data pulled from R2 (R-062 (6), `docs/LOCAL.md`): the list's files, each downloaded by its SHA-256 into
-the data folder at its relative path, as a library; `scripts/pull_data.py` is its command.
+the data folder at its relative path, as a library; `scripts/pull_data.py` is its command. Or copied from a local clone
+of Neon-Rain-Data (R-064): `copier` takes each file from the same relative path under the clone's `chain/` folder.
 
 The list (`data/viewer.tsv`, written by `scripts/checks/viewerlist.py`): `#` lines are comments, every other line is
 `relative path<TAB>sha256<TAB>bytes`, the path in `/` form, relative, with no `..`, no backslash and no drive. A file
 already in place with the listed size and hash is skipped, so a pull interrupted is resumed by running it again; any
 other is fetched through `fetch(hash, dest)` (r2store.get: a temp file beside dest, renamed into place only when the
-bytes hash to the name), so a refused or half-done download leaves the old file, or none, never a wrong one. Standard
+bytes hash to the name), or through `copier` (the same: a temp file, renamed only when its bytes hash to the row), so a
+refused or half-done download leaves the old file, or none, never a wrong one. Standard
 library only: it runs on the viewer's lock (`requirements-viewer.lock`) on Windows, and reads no clock or network itself.
 """
 from __future__ import annotations
 
 import hashlib
+import os
+import tempfile
 from collections.abc import Callable
 from pathlib import Path, PurePosixPath
 from typing import NamedTuple
@@ -19,10 +23,15 @@ from scripts.checks import r2store
 
 CHUNK = 1 << 20
 FIELDS = 3
+SOURCE_FOLDER = "chain"  # in a clone of Neon-Rain-Data, the folder that mirrors the list (Data D-003)
 
 
 class ListError(Exception):
     """A list line that is not `path<TAB>sha256<TAB>bytes`, or a path that could leave the data folder."""
+
+
+class SourceError(Exception):
+    """A listed file a local clone lacks, or whose bytes there do not hash to the list."""
 
 
 class Row(NamedTuple):
@@ -88,6 +97,33 @@ def inside(path: Path, folder: Path) -> bool:
     return path == folder or folder in path.parents
 
 
+def copier(source: Path, data: Path) -> Callable[[str, Path], int]:
+    """A fetch for `pull` that copies from a local folder: `dest`'s path under `data`, read at the same path under
+    `source`, through a temp file beside dest, renamed into place only when the bytes hash to `name`. A file missing
+    there, or leading outside `source`, or of other bytes, raises SourceError and leaves nothing behind. Returns the
+    byte count. No network."""
+    def fetch(name: str, dest: Path) -> int:
+        origin = source.joinpath(dest.relative_to(data))
+        if not inside(origin, source) or not origin.is_file():
+            raise SourceError(f"not in the source: {origin}")
+        digest, size = hashlib.sha256(), 0
+        handle, temp = tempfile.mkstemp(dir=dest.parent, prefix=".pull-")
+        try:
+            with os.fdopen(handle, "wb") as out, origin.open("rb") as source_file:
+                for chunk in iter(lambda: source_file.read(CHUNK), b""):
+                    digest.update(chunk)
+                    out.write(chunk)
+                    size += len(chunk)
+            if digest.hexdigest() != name:
+                raise SourceError(f"refused: {origin} hashes to {digest.hexdigest()}, the list says {name}; "
+                                  "nothing written")
+            os.replace(temp, dest)
+        finally:
+            Path(temp).unlink(missing_ok=True)
+        return size
+    return fetch
+
+
 def pull(rows: list[Row], data: Path, fetch: Callable[[str, Path], int],
          say: Callable[[str], None]) -> dict[str, int]:
     """Every row into `data`: skipped when present, else fetched; a refused one is said and counted, the rest go on.
@@ -104,7 +140,7 @@ def pull(rows: list[Row], data: Path, fetch: Callable[[str, Path], int],
         dest.parent.mkdir(parents=True, exist_ok=True)
         try:
             fetch(row.sha256, dest)
-        except (r2store.R2Error, OSError) as error:
+        except (r2store.R2Error, SourceError, OSError) as error:
             counts["failed"] += 1
             say(f"[{at}/{len(rows)}] FAILED {row.path}: {error}")
             continue
