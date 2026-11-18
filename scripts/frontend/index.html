@@ -40,6 +40,11 @@ td.buy { color: var(--buy); } td.sell { color: var(--sell); }
 #heat { height: 380px; }
 #heat-tip { position: fixed; pointer-events: none; background: var(--panel); border: 1px solid var(--line);
             border-radius: 6px; padding: 6px 8px; font-size: 12px; white-space: pre; }
+.heat-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+.heat-row svg { flex: 1 1 520px; min-width: 0; }
+#col-now { flex: 0 1 240px; font-size: 13px; }
+#col-now p { margin: 0 0 6px; }
+#col-now .buy { color: var(--buy); } #col-now .sell { color: var(--sell); }
 .legend { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
 .ramp { width: 160px; height: 10px; border-radius: 2px; }
 .swatch { display: inline-block; width: 18px; height: 3px; vertical-align: middle; }
@@ -109,9 +114,17 @@ td.buy { color: var(--buy); } td.sell { color: var(--sell); }
       It describes past trades, is not a score and predicts nothing.</p>
     <p class="note" id="heat-window"></p>
     <p class="error" id="heat-empty" hidden></p>
-    <svg id="heat" role="img" aria-label="Share of known-basis held supply by average cost over time, with the price"></svg>
+    <div class="heat-row">
+      <svg id="heat" role="img" aria-label="Share of known-basis held supply by average cost over time, with the price;
+        at the right the profit column: the same shares at the last trade, on the same price axis"></svg>
+      <div id="col-now"></div>
+    </div>
     <div class="legend" id="heat-legend"></div>
-    <p id="heat-now"></p>
+    <p class="note">Now, the column at the right: the holders' cost basis at the last trade at or before the moment, on
+      the heatmap's price axis. Each bin is the share of known-basis held supply whose holder's average cost is in it;
+      the line is that trade's price. Above the line, supply held at a loss (underwater); at or below it, supply held at
+      a profit. It describes past trades and predicts nothing.
+      <b>Take-profit and stop-loss levels from each holder's past exits are a forecast: not on this page until a model is measured (R-061).</b></p>
     <p class="note" id="heat-convention"></p>
     <p class="note" id="heat-labelled"></p>
     <div id="heat-tip" hidden></div>
@@ -446,13 +459,15 @@ function mix(a, b, f) {
   return `rgb(${x.map((c, i) => Math.round(c + (y[i] - c) * f)).join(",")})`;
 }
 
+// the profit column (slice (ix)) sits at the right, CW wide after a GAP, sharing the heatmap's price axis
 function heatGeometry(svg, h) {
   const box = svg.getBoundingClientRect(), W = box.width || 800, H = 380, L = 64, R = 12, T = 22, B = 28;
-  const n = h.times.length, bins = h.edges.length - 1, cw = (W - L - R) / n, bh = (H - T - B) / bins;
+  const CW = 36, GAP = 22, HR = W - R - CW - GAP;
+  const n = h.times.length, bins = h.edges.length - 1, cw = (HR - L) / n, bh = (H - T - B) / bins;
   const a = Math.log10(h.edges[0]), b = Math.log10(h.edges[bins]);
   const t0 = h.launch.created, t1 = h.times[n - 1];
-  return { W, H, L, R, T, B, n, bins, cw, bh,
-    x: (t) => L + (W - L - R) * (t1 === t0 ? 1 : (t - t0) / (t1 - t0)),
+  return { W, H, L, R, T, B, n, bins, cw, bh, CW, HR, CX: W - R - CW,
+    x: (t) => L + (HR - L) * (t1 === t0 ? 1 : (t - t0) / (t1 - t0)),
     y: (p) => T + (H - T - B) * (1 - (Math.log10(p) - a) / (b - a)) };
 }
 
@@ -464,7 +479,7 @@ function drawHeat(h) {
   $("heat-empty").textContent = h.empty ? `Nothing drawn: ${h.empty}.` : "";
   const marks = h.labelled.map((m) => `${m.class} ${short(m.address)}`).join(", ");
   $("heat-labelled").textContent = marks ? `Not holders (labelled, left out): ${marks}.` : "";
-  if (h.empty) { $("heat-legend").replaceChildren(); $("heat-now").textContent = ""; return; }
+  if (h.empty) { $("heat-legend").replaceChildren(); $("col-now").replaceChildren(); return; }
   const g = heatGeometry(svg, h);
   svg.setAttribute("viewBox", `0 0 ${g.W} ${g.H}`);
   // the shading saturates at the 98th percentile of the filled cells, so one early lone holder does not wash out the rest
@@ -483,15 +498,47 @@ function drawHeat(h) {
     const p = 10 ** (Math.log10(h.edges[0]) + (Math.log10(h.edges[g.bins]) - Math.log10(h.edges[0])) * i / 4);
     text(svg, g.L - 6, g.y(p) + 4, num(p), "end");
   }
-  text(svg, g.L, g.H - 8, utc(h.launch.created), "start"); text(svg, g.W - g.R, g.H - 8, utc(h.times[g.n - 1]), "end");
+  text(svg, g.L, g.H - 8, utc(h.launch.created), "start"); text(svg, g.HR, g.H - 8, utc(h.times[g.n - 1]), "end");
   const halo = h.price.map((p) => [g.x(p[0]), g.y(p[1])]);
   path(svg, halo, "var(--panel)"); svg.lastChild.setAttribute("stroke-width", "4");
   path(svg, halo, "var(--sell)"); svg.lastChild.setAttribute("stroke-width", "2");
   heatLegend(top);
-  const last = h.columns[g.n - 1];
-  $("heat-now").textContent = `At ${utc(h.times[g.n - 1])}: ${pct(last.underwater)} of the known-basis supply was ` +
-    `bought above the last price (underwater), ${last.underwater === null ? "—" : pct(1 - last.underwater)} at or ` +
-    `below it (in profit); ${pct(last.unknown)} of held supply has an unknown basis and is not in the cells.`;
+  drawColumn(svg, g, h);
+}
+
+// one bar at the last trade: a bin's shade is its share of known-basis supply (square root, scaled to the column's
+// fullest bin); red above the price line (held at a loss), green at or below it (held at a profit)
+function drawColumn(svg, g, h) {
+  const c = h.column;
+  if (!c) { $("col-now").replaceChildren(); return; }
+  const most = Math.max(...c.cells, 1e-12), py = g.y(c.price), x0 = g.CX;
+  rect(svg, x0, 4, g.CW, 12, c.unknown === null ? "var(--line)" : mix("--unk-lo", "--unk-hi", c.unknown));
+  rect(svg, x0, g.T, g.CW, g.H - g.T - g.B, "none"); svg.lastChild.setAttribute("stroke", "var(--line)");
+  c.cells.forEach((share, k) => {
+    if (share <= 0) return;
+    const top = g.T + (g.bins - 1 - k) * g.bh, bottom = top + g.bh, f = Math.sqrt(share / most);
+    const cut = Math.min(Math.max(py, top), bottom);  // a bin the price crosses is split at the line
+    if (c.loss[k] > 0) rect(svg, x0, top, g.CW, (c.loss[k] < share ? cut : bottom) - top + 0.5, mix("--panel", "--sell", f));
+    if (c.loss[k] < share) { const y0 = c.loss[k] > 0 ? cut : top; rect(svg, x0, y0, g.CW, bottom - y0 + 0.5, mix("--panel", "--buy", f)); }
+  });
+  line(svg, x0 - 6, py, x0 + g.CW + 4, py, "var(--fg)");
+  svg.lastChild.setAttribute("stroke-width", "2");
+  text(svg, x0 + g.CW / 2, g.H - 8, "now", "middle");
+  colNumbers(h, c);
+}
+
+function colNumbers(h, c) {
+  const u = h.units, holders = (n) => `${n} holder${n === 1 ? "" : "s"}`;
+  const bands = c.bands.map((b) => `${b.label} ${pct(b.share)}`).join(" · ");
+  $("col-now").replaceChildren(...[
+    [`Now: the last trade at or before the moment, ${utc(c.time)}, at ${num(c.price)} ${u} per token.`, ""],
+    [`In profit: ${pct(c.profit)} of known-basis supply, ${holders(c.holders_profit)}.`, "buy"],
+    [`At a loss (underwater): ${pct(c.underwater)}, ${holders(c.holders_underwater)}.`, "sell"],
+    [`Unknown basis: ${pct(c.unknown)} of held supply (${holders(c.holders_unknown_only)} with no known basis); ` +
+      "not priced, not in the column.", "note"],
+    [`Median cost (by supply): ${c.median_multiple === null ? "—" : c.median_multiple.toFixed(2) + "x"} the price.`, ""],
+    [`Price over cost, share of known-basis supply: ${bands}.`, "note"],
+  ].map(([s, cls]) => el("p", s, cls ? { class: cls } : {})));
 }
 
 function heatLegend(top) {
@@ -517,10 +564,19 @@ function heatHover(e) {
   const svg = $("heat"), g = heatGeometry(svg, heat), box = svg.getBoundingClientRect();
   const sx = (e.clientX - box.left) * g.W / box.width, sy = (e.clientY - box.top) * g.H / box.height;
   const i = Math.floor((sx - g.L) / g.cw), k = g.bins - 1 - Math.floor((sy - g.T) / g.bh);
-  if (i < 0 || i >= g.n || k < 0 || k >= g.bins) { tip.hidden = true; return; }
-  const c = heat.columns[i];
-  tip.textContent = `${utc(heat.times[i])}\navg cost ${num(heat.edges[k])} to ${num(heat.edges[k + 1])} ${heat.units}\n` +
-    `${pct(c.cells[k])} of known-basis supply\nunderwater ${pct(c.underwater)} · unknown basis ${pct(c.unknown)}`;
+  const col = heat.column && sx >= g.CX && sx <= g.CX + g.CW;
+  if ((!col && (i < 0 || i >= g.n)) || k < 0 || k >= g.bins) { tip.hidden = true; return; }
+  const lo = num(heat.edges[k]), hi = num(heat.edges[k + 1]);  // the end bins also hold the costs beyond the axis
+  const range = `avg cost ${k === g.bins - 1 ? `${lo} or more` : k === 0 ? `up to ${hi}` : `${lo} to ${hi}`} ${heat.units}`;
+  if (col) {
+    const c = heat.column;
+    tip.textContent = `Now, ${utc(c.time)}\n${range}\n${pct(c.cells[k])} of known-basis supply, ` +
+      `${c.holders[k]} holder(s)\nof it at a loss: ${pct(c.loss[k])}`;
+  } else {
+    const c = heat.columns[i];
+    tip.textContent = `${utc(heat.times[i])}\n${range}\n` +
+      `${pct(c.cells[k])} of known-basis supply\nunderwater ${pct(c.underwater)} · unknown basis ${pct(c.unknown)}`;
+  }
   tip.style.left = `${e.clientX + 12}px`; tip.style.top = `${e.clientY + 12}px`; tip.hidden = false;
 }
 
