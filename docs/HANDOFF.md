@@ -99,6 +99,11 @@ a failure, and each command resumes from its own checkpoint). **The container is
    of record 20.0). Condition 2: the scoped sweep of `scripts.checks.t08*` re-run and passed (2,545 mutants, 2,500
    killed, 45 explained, J-164; the nightly `mutation_sweep.sh` needs two more deselects, TODO 10.4 step 8). Then **`t08.py real --run` once** (the coordinator), with the five manifest keys (R-057 (4); their values
    in J-164), on a commit that differs from the swept commit in documents only. A real "adds nothing" or "weak" goes to Ghost with its power beside it (R-053).
+   **The run stopped 2026-11-18** before writing (TKH-04: incomplete transfers, NR-F-22); the ruling tier ruled option A
+   (R-057's amendment of 2026-11-18, J-165): such a launch is left out whole, 19 launches and 52 entries, uncapped scored
+   launches 228; the dry assembly builds every kept ledger with no refusal and gives the phantom bound (RESULTS "T-08").
+   The scoped sweep re-run on the new code (J-165); then `--run` once (the coordinator). The 45-launch count beside
+   R-051's 80 floor (RESULTS' note of 2026-11-18) is for the coordinator to weigh before `--run`.
 4. **Avalanche (filler, never ahead of 3; R-058 and its three amendments):** the census, histories, label rule,
    create-block insiders, history decoder (lower, middle, upper readings) and `scripts/t08.py real --chain avalanche`
    are built and shipped (J-128 to J-136). **When AVAX/USD is whole** (`QUOTE DONE` in `quote.log`): `r2.py put` the

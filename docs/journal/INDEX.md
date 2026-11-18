@@ -168,3 +168,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-162 | The data audit; WIKI removed from the two data repositories | decision | `J-161-170.md:13` |
 | J-163 | The labelling pass over the whole SOL/USD series; 10.1 and 10.2 closed; T-08's dry assembly refuses on the series' end | measurement | `J-161-170.md:23` |
 | J-164 | The ruling on the series' end: SOL/USD extended by two points, the pass rerun, T-08's dry assembly exits 0 | decision | `J-161-170.md:33` |
+| J-165 | T-08's incomplete transfers: R-057's amendment, a launch left out whole, the dry assembly's counts and phantom bound | decision | `J-161-170.md:43` |
