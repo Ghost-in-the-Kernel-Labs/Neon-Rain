@@ -292,8 +292,8 @@ def test_the_switch_off_answers_solana_off_and_on_counts_and_fetches(tmp_path: P
     assert status == 202 and started["network"] == "solana"
     live.thread.join(30)
     assert live.read()["state"] == "done"
-    view = server.answer(tmp_path, "/api/view", {"network": ["solana"], "token": [MINT]})[1]
+    view = server.answer(tmp_path, "/api/view", {"network": ["solana"], "token": [MINT]}, solana=True)[1]
     assert view["live"] is True and view["summary"]["trades"] == 6 and view["live_record"]["launch"] == MINT
-    names = server.answer(tmp_path, "/api/names", {"network": ["solana"], "name": ["rain"]})[1]
+    names = server.answer(tmp_path, "/api/names", {"network": ["solana"], "name": ["rain"]}, solana=True)[1]
     assert names["matches"] == [{"address": MINT, "name": "Rain", "symbol": "RN", "live": True}]
     assert FEE == pl.read_parquet(tmp_path / "live/solana" / MINT / "creates.parquet")["creator"][0]

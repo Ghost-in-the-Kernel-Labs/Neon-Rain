@@ -201,5 +201,6 @@ def test_the_server_answers_a_name_with_its_addresses(tmp_path: Path) -> None:
     write_table(tmp_path, [{"address": TOKEN, "tx": "0xc1", "name": "Rain", "symbol": "RAIN"}])
     status, body = server.answer(tmp_path, "/api/names", {"network": ["avalanche"], "name": ["rain"]})
     assert status == 200 and body["matches"] == [{"address": TOKEN, "name": "Rain", "symbol": "RAIN", "live": False}]
-    assert server.answer(tmp_path, "/api/names", {"network": ["solana"], "name": ["rain"]})[1]["matches"] == []
+    assert server.answer(tmp_path, "/api/names", {"network": ["solana"], "name": ["rain"]},
+                         solana=True)[1]["matches"] == []
     assert server.answer(tmp_path, "/api/names", {"network": ["ethereum"], "name": ["rain"]})[0] == 404

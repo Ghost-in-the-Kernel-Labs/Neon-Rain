@@ -22,10 +22,13 @@ One count or fetch at a time (a lock file under `<live>`); every request goes th
 second per host under `<live>` that holds DAILY live requests a UTC day; a 413, or 429s past STOP_SHARE of this
 fetch's requests (judged from STOP_AFTER requests on), stops it (`Stopped`) with the checkpoint kept. The transport,
 clock and sleep are arguments (MOD-05), so the tests run offline. A token Ghost names takes `caps(named=True)`
-(R-059's third amendment) through `scripts/frontend_named.py`; the page's caps are read when called."""
+(R-059's third amendment) through `scripts/frontend_named.py`; the page's caps are read when called. R-059's fifth
+amendment: the newest launches are `frontlive_list.py`, a young launch's refresh `frontlive_refresh.py` (through
+`built`, so its frames are staged before they replace these); a RECORD ending before create + 7 days carries `window`."""
 import json
 from collections.abc import Callable, Iterator
 from contextlib import ExitStack, contextmanager
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import NamedTuple
 
@@ -313,21 +316,41 @@ def record_of(client: avaxclient.Client, plan: dict, kept: list[str], have: dict
     return record
 
 
-def finish(folder: Path, live: Path, record: dict, facts: dict) -> dict:
-    """The frames, counts.json and RECORD (last) into `folder`, a line in the ledger; RECORD's content returned."""
+def window_note(created: int, observed_until: int) -> str | None:
+    """"observed until <time>, window not complete" for a record ending before create + 7 days (R-059's fifth
+    amendment (3)), else None."""
+    if observed_until >= created + avaxcensus.AGE - 1:
+        return None
+    return f"observed until {datetime.fromtimestamp(observed_until, UTC):%Y-%m-%d %H:%M:%S} UTC, window not complete"
+
+
+def built(record: dict, facts: dict) -> tuple[launchfetch.Window, dict]:
+    """The launch's frames (observed_until set) and RECORD's content; the window's counts say if the launch is kept."""
     window = avaxframes.batch([record])
     swaps = window.frames["swaps"]
     observed = int(swaps["time"].max()) if facts["truncated"] and swaps.height else (
         record["time"] if facts["truncated"] else facts["observed_until"])
     launches = window.frames["launches"].with_columns(pl.lit(observed, pl.Int64).alias("observed_until"))
-    launchfetch.write_window(folder, launchfetch.Window({**window.frames, "launches": launches}, window.counts))
-    line = {"time": facts["fetched_at"], "network": NETWORK, "launch": record["token"],
-            "requests": facts["requests"], "truncated": facts["truncated"], **facts.get("named", {})}
+    found = {**facts, "network": NETWORK, "launch": record["token"], "route": ROUTE, "observed_until": observed,
+             "created": record["time"], "last_block": record["last_block"],
+             "window": window_note(record["time"], observed)}
+    return launchfetch.Window({**window.frames, "launches": launches}, window.counts), found
+
+
+def append_ledger(live: Path, line: dict) -> None:
+    """One line of `<live>/ledger.jsonl`."""
     with (live / LEDGER).open("a") as handle:
         handle.write(json.dumps(line) + "\n")
+
+
+def finish(folder: Path, live: Path, record: dict, facts: dict) -> dict:
+    """The frames, counts.json and RECORD (last) into `folder`, a line in the ledger; RECORD's content returned."""
+    window, found = built(record, facts)
+    launchfetch.write_window(folder, window)
+    append_ledger(live, {"time": facts["fetched_at"], "network": NETWORK, "launch": record["token"],
+                         "requests": facts["requests"], "truncated": facts["truncated"], **facts.get("named", {})})
     if window.counts["launches_kept"] != 1:
         raise LiveError(f"the extract left the launch out: {window.counts['left_out']}")
-    found = {**facts, "network": NETWORK, "launch": record["token"], "route": ROUTE, "observed_until": observed}
     write_json(folder / RECORD, found)
     return found
 

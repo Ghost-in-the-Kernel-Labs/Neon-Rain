@@ -83,7 +83,9 @@ def test_the_repository_record_has_no_token_trial_yet() -> None:
 
 
 def test_the_server_answers_the_record(tmp_path: Path) -> None:
-    status, body = cli.answer(tmp_path, "/api/record", {"network": ["solana"], "token": [TOKEN], "as_of": ["5"]})
+    status, body = cli.answer(tmp_path, "/api/record", {"network": ["solana"], "token": [TOKEN], "as_of": ["5"]},
+                              solana=True)
     assert status == 200 and body["token_message"] == r.NO_MEASUREMENT and body["as_of"] == 5
     assert cli.answer(tmp_path, "/api/record", {"network": ["ethereum"], "token": [TOKEN]})[0] == 404
-    assert cli.answer(tmp_path, "/api/record", {"network": ["solana"], "token": [TOKEN], "as_of": ["x"]})[0] == 400
+    assert cli.answer(tmp_path, "/api/record", {"network": ["solana"], "token": [TOKEN], "as_of": ["x"]},
+                      solana=True)[0] == 400

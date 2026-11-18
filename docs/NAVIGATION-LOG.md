@@ -111,3 +111,9 @@ Last review: 5d9a380 (2026-11-16, the review of eleven debriefs, J-124: verdicts
 - **Opened:** docs/rules/tithe.md, CLAUDE.md, docs/NAVIGATION-LOG.md.
 - **Complaints:** CLAUDE.md sits at its word cap, so a row costs a trim elsewhere; the coordinator's rule that each worker gets its own worktree (J-148) lives only in the journal.
 - **Suggestions:** at the next review, a line in `docs/rules/coordinator.md`: a worker gets its own `git worktree`, and a commit names its files (J-148).
+
+### 2026-11-18 R-059's fifth amendment: the live demo (Claude Opus, strong tier)
+- **Task:** the newest launches, a young launch's refresh, Avalanche alone in AVAX, LOCAL.md's rehearsal.
+- **Opened:** CLAUDE.md, theGhost.md (R-059 and its amendments), scripts/checks/{frontlive,avaxcensus,avaxclient,frontend,frontheat,launchfetch,filelock,portable}.py, scripts/frontend.py, scripts/frontend/index.html, neonrain/chain/{arena,arena_history,evm}.py, test/{avax_fake,test_frontlive,test_frontend,test_avax_census,test_chain_arena}.py, docs/LOCAL.md, docs/JOURNAL.md, TODO.md.
+- **Complaints:** what the Data API's launchpad transactions carry (that a create's row names no token) is written nowhere; arena_history's docstring hints legs are only the address's own, which was the clue. Solana's server answers were tested without naming the page's network set, so hiding Solana broke three other files' tests.
+- **Suggestions:** a line in avaxcensus's docstring on what a create row holds (a method and a transaction, no token). The front-end row could name `test/avax_fake.py` and `test/test_frontlive.py` as the fakes to model on.

@@ -43,7 +43,9 @@ td.buy { color: var(--buy); } td.sell { color: var(--sell); }
 .legend { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
 .ramp { width: 160px; height: 10px; border-radius: 2px; }
 .swatch { display: inline-block; width: 18px; height: 3px; vertical-align: middle; }
-#names { padding-left: 18px; } #names button { font-family: ui-monospace, monospace; text-align: left; }
+#names, #newest { padding-left: 18px; }
+#names button, #newest button { font-family: ui-monospace, monospace; text-align: left; }
+#newest li { margin: 2px 0; }
 </style>
 </head>
 <body>
@@ -54,10 +56,10 @@ td.buy { color: var(--buy); } td.sell { color: var(--sell); }
   <label>Token address or name <input name="token" id="token" list="launches" placeholder="a launch id or a name"
     autocomplete="off"></label>
   <datalist id="launches"></datalist>
-  <label>Units <select name="units" id="units"><option value="quote">Quote</option>
-    <option value="usd">USD</option></select></label>
+  <label>Units <select name="units" id="units"><option value="quote">AVAX</option></select></label>
   <label>As of (UTC, empty for all) <input name="asof" id="asof" type="datetime-local" step="1"></label>
   <button type="submit">Show</button>
+  <button type="button" id="list-newest">Newest launches</button>
 </form>
 <p class="note" id="route"></p>
 <p class="error" id="error" hidden></p>
@@ -66,6 +68,13 @@ td.buy { color: var(--buy); } td.sell { color: var(--sell); }
     never the identity. Choose an address.</span>
   <ul id="names"></ul>
   <p class="note" id="names-more"></p>
+</section>
+<section class="panel" id="newest-panel" hidden>
+  <b>Newest launches of the Arena launchpad</b> <span class="note">Read live on your press (at most 5 requests, one
+    listing a minute). A name is chain text anyone can choose: never the identity. Pick one to count it; the fetch is
+    a second press.</span>
+  <p class="note" id="newest-note"></p>
+  <ul id="newest"></ul>
 </section>
 <section class="panel" id="live-panel" hidden>
   <b>Not on disk.</b> <span class="note">A live fetch reads this launch from the chain now (Avalanche; Solana only when
@@ -82,6 +91,13 @@ td.buy { color: var(--buy); } td.sell { color: var(--sell); }
     <div class="note" id="title"></div>
     <div class="note" id="token-name" hidden></div>
     <p class="live" id="live-mark" hidden></p>
+    <div id="refresh-panel" hidden>
+      <p><button type="button" id="refresh">Refresh</button> <span class="note">Reads this young launch again, to
+        now or to its 7 days: counted first (at most 60 requests); the receipts already kept cost nothing.</span></p>
+      <p class="note" id="refresh-out"></p>
+      <p><button type="button" id="refresh-fetch" hidden></button><button type="button" id="refresh-prefix"
+        hidden>Fetch the first part only</button></p>
+    </div>
     <p class="note" id="usd-note" hidden></p>
     <svg id="chart" role="img" aria-label="Price per token over time"></svg>
     <input type="range" id="asof-range" aria-label="As of">
@@ -161,7 +177,11 @@ async function loadNetworks() {
 
 async function loadLaunches() {
   const net = networks.find((n) => n.key === $("network").value);
-  $("route").textContent = `${net.name}: frames fetched by ${net.route}; prices per token in ${net.quote} or USD.`;
+  $("units").replaceChildren(el("option", net.quote, { value: "quote" }),
+    ...(net.usd ? [el("option", "USD", { value: "usd" })] : []));
+  $("list-newest").hidden = net.key !== "avalanche";
+  $("route").textContent = `${net.name}: frames fetched by ${net.route}; prices per token in ${net.quote}` +
+    (net.usd ? " or USD." : ".");
   try {
     const rows = await get(`/api/launches?network=${net.key}`);
     $("launches").replaceChildren(...rows.map((r) => el("option",
@@ -185,9 +205,41 @@ async function show() {
   if (as !== null) q.set("as_of", String(as));
   try { last = await get(`/api/view?${q}`); render(last); } catch (e) {
     $("out").hidden = true;
-    if (e.body && e.body.not_on_disk) return offerCount();
+    if (e.body && e.body.not_on_disk) { offerCount(); if (countNext) { countNext = false; count(); } return; }
     showError(e);
   }
+  countNext = false;
+}
+
+// the newest launches (R-059's fifth amendment): a POST on a press only; picking one runs the count, never the fetch
+let countNext = false;
+const age = (s) => s < 3600 ? `${Math.floor(s / 60)} min` : s < 172800 ? `${Math.floor(s / 3600)} h ` +
+  `${Math.floor(s % 3600 / 60)} min` : `${Math.floor(s / 86400)} days`;
+
+async function listNewest() {
+  $("error").hidden = true;
+  $("list-newest").disabled = true;
+  $("newest-note").textContent = "Listing…";
+  $("newest-panel").hidden = false;
+  try {
+    const found = await send("/api/newest", { network: $("network").value });
+    $("newest-note").textContent = `${found.launches.length} newest creates, read at ${utc(found.at)} with ` +
+      `${found.requests} request(s)` + (found.partial ? ", cut short by the listing's cap" : "") +
+      `; ${found.left_today} listing requests left today.`;
+    $("newest").replaceChildren(...found.launches.map((r) => {
+      const named = r.name ? ` · ${r.name}${r.symbol ? ` (${r.symbol})` : ""}` : " · (name read at the count)";
+      const pick = el("button", `${r.address || `create ${short(r.tx)} (token read at the count)`}${named} · ` +
+        `${age(r.age)} old`,
+        { type: "button" });
+      pick.addEventListener("click", () => {
+        if (r.address) { $("token").value = r.address; countNext = true; return show(); }
+        $("token").value = ""; $("out").hidden = true; offerCount(); pending = { network: "avalanche", create: r.tx };
+        count();  // the listing named no token: the count reads it from the create first
+      });
+      const item = el("li"); item.append(pick); return item;
+    }));
+  } catch (e) { $("newest-note").textContent = ""; showError(e); }
+  finally { $("list-newest").disabled = false; }
 }
 
 // a name is looked up, never trusted: every address bearing it is offered, the choice is the reader's
@@ -257,6 +309,7 @@ async function count() {
   $("count-out").textContent = "Counting (at most 60 requests)…";
   try {
     const c = await send("/api/count", pending);
+    if (c.launch && !pending.token) { pending = { network: pending.network, token: c.launch }; $("token").value = c.launch; }
     if (c.cached) return show();
     $("count-out").textContent = `${c.transactions} transactions; about ${c.requests} requests in all ` +
       `(${c.spent} spent counting), about ${c.minutes} minutes at 2 a second` +
@@ -271,6 +324,41 @@ async function count() {
     }
   } catch (e) { $("count-out").textContent = ""; showError(e); }
   finally { $("count").disabled = false; }
+}
+
+let refreshing = null;  // the launch a refresh was counted for
+
+async function refreshCount() {
+  $("error").hidden = true;
+  $("refresh").disabled = true;
+  refreshing = last.launch.launch_id;
+  pending = { network: last.network.key, token: refreshing };
+  $("refresh-out").textContent = "Counting the refresh (at most 60 requests)…";
+  try {
+    const c = await send("/api/refresh-count", pending);
+    $("refresh-out").textContent = `${c.new_transactions} new transaction(s), blocks ${c.from_block} to ` +
+      `${c.to_block}; about ${c.requests} requests (${c.spent} spent counting), about ${c.minutes} minutes` +
+      (c.kept ? " (counted under a minute ago)" : "") + ".";
+    if (c.over) {
+      $("refresh-out").textContent += ` Over the ${c.cap} a refresh may spend: refused whole. The first part ` +
+        `only is its oldest ${c.prefix_transactions} transactions, marked truncated.`;
+      $("refresh-prefix").hidden = false;
+    } else {
+      $("refresh-fetch").textContent = `Fetch the new part (${c.requests - c.spent} requests)`;
+      $("refresh-fetch").hidden = false;
+    }
+  } catch (e) { $("refresh-out").textContent = ""; showError(e); }
+  finally { $("refresh").disabled = false; }
+}
+
+async function startRefresh(prefix) {
+  ["refresh-fetch", "refresh-prefix"].forEach((id) => { $(id).hidden = true; });
+  $("refresh-out").textContent = "";
+  try { await send("/api/refresh", { ...pending, prefix }); } catch (e) { return showError(e); }
+  $("live-panel").hidden = false;
+  $("count").hidden = true;
+  $("count-out").textContent = "Refreshing: the chart and heatmap are redrawn when it is whole.";
+  poll();
 }
 
 async function startFetch(prefix) {
@@ -289,8 +377,9 @@ async function poll() {
     return;
   }
   $("progress").textContent = "";
-  if (s.state === "done") return show();
+  if (s.state === "done") { $("live-panel").hidden = true; refreshing = null; return show(); }
   showError(new Error(`${s.state}: ${s.error}`));
+  if (s.refresh) { $("live-panel").hidden = true; return; }  // the old record stays whole: Refresh again resumes
   $("count").hidden = false;
 }
 
@@ -304,7 +393,13 @@ function render(v) {
   $("live-mark").hidden = !v.live;
   $("live-mark").textContent = !v.live ? "" : `Live fetch, not in the universe: fetched ${utc(r.fetched_at)}, ` +
     `${r.requests} requests, observed until ${utc(r.observed_until)}` + (r.truncated ? `; TRUNCATED: the oldest ` +
-    `${r.transactions} of ${r.of} transactions only, no end, end kind or rug.` : ".");
+    `${r.transactions} of ${r.of} transactions only, no end, end kind or rug.` : ".") +
+    (v.window ? ` ${v.window.charAt(0).toUpperCase() + v.window.slice(1)}: no end, end kind or rug.` : "");
+  $("refresh-panel").hidden = !(v.live && v.window);
+  if (refreshing !== v.launch.launch_id) {
+    $("refresh-out").textContent = "";
+    ["refresh-fetch", "refresh-prefix"].forEach((id) => { $(id).hidden = true; });
+  }
   $("stats").replaceChildren(...[["Trades", s.trades], ["Buys", s.buys], ["Sells", s.sells], ["Holders", s.holders],
     [`Volume (${quote})`, num(s.volume)], ["Volume (USD)", ser.source === "none" ? "—" : num(u.volume)], ["First", s.first ? utc(s.first) : "—"], ["Last", s.last ? utc(s.last) : "—"],
     ["Trades after", v.after_trades]].map(([k, x]) => { const d = el("div", k); d.append(el("b", x)); return d; }));
@@ -470,6 +565,10 @@ $("network").addEventListener("change", loadLaunches);
 $("count").addEventListener("click", count);
 $("fetch").addEventListener("click", () => startFetch(false));
 $("fetch-prefix").addEventListener("click", () => startFetch(true));
+$("list-newest").addEventListener("click", listNewest);
+$("refresh").addEventListener("click", refreshCount);
+$("refresh-fetch").addEventListener("click", () => startRefresh(false));
+$("refresh-prefix").addEventListener("click", () => startRefresh(true));
 $("units").addEventListener("change", () => last && render(last));
 $("asof-range").addEventListener("change", (e) => { setAsof(Number(e.target.value)); show(); });
 window.addEventListener("resize", () => { if (last) draw(last); if (heat) drawHeat(heat); });

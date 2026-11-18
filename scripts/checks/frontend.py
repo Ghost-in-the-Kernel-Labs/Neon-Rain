@@ -14,7 +14,9 @@ applied, as the writer applies it); a trade whose last series row is older than 
 
 A launch fetched live (slice (iii), `frontlive`) is read from `<data>/live/<network>/<launch>/` only when the frames on
 disk do not hold it, and is marked "live fetch, not in the universe" (and truncated when it is); `listing` gives the
-live ones apart, after the frames'. This module and `frontlive` are the only readers of that folder (R-059 (3))."""
+live ones apart, after the frames'. A live launch whose record ends before create + 7 days is marked `window`:
+"observed until <time>, window not complete" (R-059's fifth amendment (3)). This module and `frontlive` (with its
+`frontlive_list` and `frontlive_refresh`) are the only readers of that folder (R-059 (3))."""
 from __future__ import annotations
 
 import json
@@ -214,6 +216,7 @@ def view(data: Path, key: str, token: str, as_of: int | None = None) -> dict:
         "prediction": {"available": False, "why": NO_MODEL},
         "live": live,
         "live_record": live_record(data, net, launch["launch_id"]) if live else None,
+        "window": frontlive.window_note(int(launch["created"]), int(launch["observed_until"])) if live else None,
     }
 
 
