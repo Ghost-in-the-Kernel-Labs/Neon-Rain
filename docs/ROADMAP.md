@@ -154,6 +154,13 @@ through its pool's quote asset, and a horizon *H*:
 - **The selling beside it:** per bin, the share of supply held at *t* that the model expects holders to sell
   if the price reaches it. Ghost's top (answer 12) is the range of levels where that selling becomes
   overwhelming; what "overwhelming" is in numbers comes from data (step 10.6), not from this file.
+- **The picture: Ghost's instantaneous heatmap (R-061).** At *t*, one column centred on *P_t*: a gradient bar up
+  and a gradient bar down from it. Each bar is the sum of one sub-bar per wallet holding the token at *t*, weighted
+  by the share of the token it holds; the sub-bars are the mathematics, not drawn. A wallet's sub-bar ends at its
+  sell point, read at a fixed probability of 50%: the median of that wallet's past exits on similar tokens (up, its
+  take-profit multiple of cost; down, its loss exit). The bar's shading is where the weighted sub-bars end (the sell
+  walls); the column runs from the predicted bottom to the predicted top, and *P_t* is marked at its place in that
+  range: 70% of the way to the top shows 30% of the column above the price and 70% below.
 - **Both are tracked over time.** The sequence of predictions for a token is itself kept (answer 12: "through
   them, the models representation of the world can be created"); the ledger of §3.4 is that record.
 

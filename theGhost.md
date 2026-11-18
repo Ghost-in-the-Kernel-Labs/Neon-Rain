@@ -1799,3 +1799,27 @@ it is `in force`.
 - **See also:** R-031, R-048
 - **subject:** agent environment
 
+### R-061: The future heatmap: one column at a moment, built from each wallet's sell point
+- **Decision:** the product's picture of §3.2's output (ROADMAP §3.2, "The picture") is Ghost's instantaneous
+  heatmap. At a moment *t*, a column centred on the price *P_t* with a gradient bar up and a gradient bar down. Each
+  bar is the sum of one sub-bar per wallet holding the token at *t*, weighted by the share of the token the wallet
+  holds; the sub-bars are the mathematical representation of the bar and are not drawn. A wallet's sub-bar ends at
+  its sell point at a fixed probability of 50%: the median of the wallet's past exits on similar tokens (upward its
+  take-profit, a multiple of its cost; downward its exit at a loss). The column spans the predicted bottom to the
+  predicted top, and *P_t* is marked at its place in that span (70% of the way to the top: 30% of the column above
+  the price, 70% below). Open, Ghost's: a wallet with no past exits on similar tokens (proposed: the cohort's
+  median, drawn apart, its share stated); the scale of "of the way" (proposed: log price); whether a labelled
+  research view comes before T-08 (proposed: after, as R-059 holds: no prediction on the page before a model is
+  measured through the frozen harness).
+- **Why:** it is ROADMAP §0's product (the probability that the price is now the top or the bottom, and where they
+  will come) as one picture; T-08 (10.4) tests the premise that a wallet's own past exits predict its selling, and
+  if it is null the sub-bars become the cohort's (answer 11), the picture unchanged.
+- **Held by:** docs/ROADMAP.md §3.2; phases 14 and 15 build it; the page's slice after phase 15 (TODO's (vi)).
+- **Source:** Ghost, 2026-11-18, in chat ("the heatmap into the future is an instantaneous heatmap ... two bars ...
+  the bar goes up to the point the probability based on past behaviour reaches the point that person sold"; "the
+  bar is constructed of sub bars that mathematically represent the individual wallets"; "the visible bar is a
+  gradient"; "weighted by what percentage of the token they hold"; "50% is the median of the wallets past exits for
+  tokens that are similar"); written down by Claude Opus (coordinator) (J-151).
+- **Status:** in force
+- **See also:** R-009, R-040, R-059
+- **subject:** scope
