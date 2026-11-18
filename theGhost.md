@@ -1074,6 +1074,13 @@ it is `in force`.
   row is kept when its price is within 1.5x of the last kept row's, the series starting at the first row that agrees
   with one of the next two; the dropped rows are counted in the manifest (`scripts/checks/quoteusd.py`, `continuous`).
   The pilot's two rows near 8,400 USD were a swap and a liquidity change in one transaction.
+- **Amended, 2026-11-19 (Ghost): a fourth route, Alchemy's Solana RPC.** `--route alchemy` reads the public
+  route's calls, unchanged, through `https://solana-mainnet.g.alchemy.com/v2`, its key a network secret the session's
+  proxy injects as a bearer header (never in the address, the code or a file), at 6 requests a second (the free plan's
+  300 compute units a second at 40 a call; 30M a month). Checked 2026-11-19: 20 grid points already fetched by the
+  public route, fetched again through Alchemy, gave 20 identical checkpoint lines (165 requests). The rest of SOL/USD
+  is fetched by it into the same checkpoint. **Source:** Ghost, 2026-11-19, in chat ("We have an rpc. From the other
+  dev ... lets try to integrate this asap if it works") (J-159).
 - **Why:** The route works (2026-05-06 00:00:00 UTC: 86.2805 against Binance's 86.28 for that minute) and is chain
   data, which needs no licence (R-041), on a route accepted by R-043. Binance's Vision Dataset Terms (v1.0,
   2026-08-26) license its data CC BY-NC-SA 4.0 and extend to models and derived indicators, excluding commercial use

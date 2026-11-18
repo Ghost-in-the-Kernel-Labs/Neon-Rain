@@ -247,6 +247,12 @@ def rows_from(checkpoint: Path, points: list[int]) -> list[Row]:
 PUBLIC_URL = "https://api.mainnet-beta.solana.com"
 PUBLIC_PER_SECOND = 2  # the endpoint allows more; 2 is polite (measured 2026-11-15)
 PUBLIC_MAX_TRIES = 8  # back-off 1, 2, ..., 64 s: about two minutes before a run stops
+# R-050's fourth route (2026-11-19): the same calls through Alchemy's Solana RPC, its key injected by the session's
+# proxy as a bearer header (never in the URL or the code). Its free plan is 30M compute units a month and 300 a second;
+# getTransaction, getSignaturesForAddress and getBlock are 40 each, getSlot and getBlockTime 20 (Alchemy's table,
+# read 2026-11-18): 6 a second stays under 300.
+ALCHEMY_URL = "https://solana-mainnet.g.alchemy.com/v2"
+ALCHEMY_PER_SECOND = 6
 PAGE = 1000  # getSignaturesForAddress's largest page
 CHUNK = 288  # grid points paged backward from one anchor (a day at 300 s)
 SLOTS_PER_SECOND = 2.5  # a slot's 400 ms, to aim the anchor search; corrected by each block's own blockTime
