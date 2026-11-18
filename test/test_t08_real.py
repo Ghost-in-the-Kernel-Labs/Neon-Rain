@@ -67,7 +67,7 @@ def test_the_contract_swaps_share_and_latest_age_are_reported() -> None:
 
 def test_an_entry_outside_a_holder_window_or_the_subsample_or_misaligned_is_refused() -> None:
     with pytest.raises(ValueError, match="not a holder window"):
-        t08_real.entries(wallets([wallet(1, SAMPLED[0], "L1", CREATED + 10)]), swaps())
+        t08_real.entries(wallets([wallet(183, SAMPLED[0], "L1", CREATED + 10)]), swaps())
     with pytest.raises(ValueError, match="subsample"):
         t08_real.entries(wallets([wallet(0, NOT_SAMPLED, "L1", CREATED + 10)]), swaps())
     with pytest.raises(ValueError, match="first buy"):

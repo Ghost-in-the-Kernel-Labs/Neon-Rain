@@ -17,7 +17,9 @@ SAMPLE_FIRST_DAY = "2026-05-06"
 SAMPLE_DAYS = 183  # to 2026-11-04 inclusive; each launch is then observed 7 days, to at most 2026-11-11
 WINDOW_SECONDS = 64
 SEED = "neon-rain-R-045-2026-11-13"
-HOLDER_WINDOW_EVERY = 4  # R-045 (b), amended 2026-11-13: every fourth window's launches have their holders sampled
+# R-045 (b): every fourth window's launches had their holders sampled (amended 2026-11-13); amended 2026-11-18, before
+# any T-08 run: every window (all 183). The hash rule (HOLDER_MODULUS), the cap and L are unchanged.
+HOLDER_WINDOW_EVERY = 1
 HOLDER_MODULUS = 4  # R-045 (b): a quarter of the holders
 SECONDS_PER_HOUR = 3600
 SECONDS_PER_DAY = 86400
@@ -40,7 +42,8 @@ def balanced_hours(rng: random.Random, days: int) -> list[int]:
 def windows(seed: str = SEED, first_day: str = SAMPLE_FIRST_DAY, days: int = SAMPLE_DAYS,
             width: int = WINDOW_SECONDS) -> pl.DataFrame:
     """One creation window a day: `day_index`, `day` (ISO), `start` and `end` (UTC epoch seconds, end exclusive),
-    `hour`, `even` (day_index is even: fetched first), `holder_window` (every fourth, from the first: R-045 (b) as amended 2026-11-13)."""
+    `hour`, `even` (day_index is even: fetched first), `holder_window` (every window: R-045 (b) as amended 2026-11-18;
+    every fourth from 2026-11-13)."""
     rng = rng_for(seed)
     hours = balanced_hours(rng, days)
     first = date.fromisoformat(first_day)

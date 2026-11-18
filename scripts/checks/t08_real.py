@@ -12,7 +12,7 @@ only with `--run` and a trials path (R-052 (C) 8: the real file is written once)
   a refusal returns no inputs. Without the labels, or with a series that does not cover the universe's launches (first `created` to
   last `observed_until` plus the pass's `QUOTE_SLACK`), it refuses (NotReady): T-08 runs only after the series and
   the labelling pass are complete (R-052 (B) 11).
-- The entries (R-045 (b) as amended): every fetched wallet of a holder window (`day_index % 4 == 0`) whose launch
+- The entries (R-045 (b) as amended): every fetched wallet of a holder window (every window since 2026-11-18) whose launch
   is in the market and whose address is not labelled (R-057 (1): the `contract` is left out, counted
   `labelled_address`, never refused), with `capped` and `history_from` as fetched. A wallet from another window, outside the hashed
   subsample, or whose `first_buy_time` is not the second of its first buy in the market's swaps is refused
@@ -88,7 +88,7 @@ def entries(wallets: pl.DataFrame, swaps: pl.DataFrame,
     for day, who, launch, first_time, start, capped in wallets.select(
             "day_index", "wallet", "launch_id", "first_buy_time", "history_from", "capped").iter_rows():
         if day not in holder_days:
-            raise ValueError(f"T-08: window {day} is not a holder window (R-045 (b): day_index % 4 == 0)")
+            raise ValueError(f"T-08: window {day} is not a holder window (R-045 (b) as amended 2026-11-18: every window of the sample)")
         if not holder_sampled(who):
             raise ValueError(f"T-08: {who} (window {day}) is not in the hashed subsample of holders (R-045 (b))")
         if who in labelled:
