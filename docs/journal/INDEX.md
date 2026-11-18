@@ -154,3 +154,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-148 | The coordinator's commit swept a worker's unfinished files | failure-caught | `J-141-150.md:73` |
 | J-149 | The front end's slice (vii): the holders' cost-basis heatmap | decision | `J-141-150.md:83` |
 | J-150 | The one pause of the AVAX/USD fetch for LAMBO, and LAMBO left out | decision | `J-141-150.md:93` |
+| J-151 | Ghost's future heatmap written down | direction | `J-151-160.md:3` |
