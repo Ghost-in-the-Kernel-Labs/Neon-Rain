@@ -327,19 +327,26 @@ def never_falls(entries: pl.DataFrame, swaps: pl.DataFrame, transfers: pl.DataFr
     return {key for key in keys if key not in outs or outs[key] <= buys[key]}
 
 
+def statistics_of(test: list[dict], probabilities: list[tuple[float, float]], never: set[Key]) -> dict[str, tuple]:
+    """Precision 11's three statistics and MOVED (Precision 14: the uncapped rows of the entries that are not
+    never-movers), each (S, its rows)."""
+    found = {metric: statistic(test, probabilities, capped) for metric, capped in OWN_METRICS.items()}
+    moved = [(r, q) for r, q in zip(test, probabilities) if (r["chain"], r["launch_id"], r["holder_id"]) not in never]
+    found[MOVED] = statistic([r for r, _ in moved], [q for _, q in moved], (False,))
+    return found
+
+
 def run(inputs: Inputs, config: tg.TargetConfig, spans: dict, groups: int = split.GROUPS,
         weights: dict[str, float] | None = None) -> Run:
-    """Both models on every (fold, group) cell (TKH-13, TKH-14), the three statistics, and the curve-shuffle
-    control (R-052 (C) 3, Precision 12): (b) again with each scored entry's curve swapped for another's, once per
-    shuffle seed, its mean subtracted from the uncapped S as LSD_holder_own; MOVED, S on the uncapped rows of
-    the entries that are not never-movers (Precision 14)."""
+    """Both models on every (fold, group) cell (TKH-13, TKH-14), the statistics (`statistics_of`), and the curve-
+    shuffle control (R-052 (C) 3, Precision 12): (b) again with each scored entry's curve swapped for another's, once
+    per shuffle seed, its mean subtracted from the uncapped S as LSD_holder_own."""
     weights, market, horizon = weights or SHRINK, inputs.market, config.H
     labels, last_bin = tg.labels(market, config), tg.last_bin(config)
     rows, curves = coordinates(inputs, labels, horizon)
     first, keys = split.first_created(market.launches), split.launch_groups(market.launches, groups)
     edges = edges_of(rows, first, spans["design"])
-    shuffles = mappings(rows)
-    never = never_falls(inputs.entries, market.swaps, market.transfers)
+    shuffles, never = mappings(rows), never_falls(inputs.entries, market.swaps, market.transfers)
     pooled, own, stat, swapped = {}, {}, {}, {}
     scored: dict[str, list] = {m: [] for m in (*OWN_METRICS, MOVED)}
     tested: list[tuple[pl.DataFrame, pl.DataFrame]] = []
@@ -357,15 +364,11 @@ def run(inputs: Inputs, config: tg.TargetConfig, spans: dict, groups: int = spli
             pooled[at] = scoring.scores(test, answer(test, clim, {k: q[0] for k, q in sell.items()}), train, last_bin)
             own[at] = scoring.scores(test, answer(test, clim, {k: q[1] for k, q in sell.items()}), train, last_bin)
             stat[at] = {}
-            for metric, capped in OWN_METRICS.items():
-                stat[at][metric], kept = statistic(test_rows, p, capped)
+            for metric, (stat[at][metric], kept) in statistics_of(test_rows, p, never).items():
                 scored[metric] += kept
             again = [statistic(test_rows, fit_cell(train_rows, test_rows, clim.p_sell, edges, curves, horizon,
                                                    weights, mapping), (False,))[0] for mapping in shuffles]
             stat[at][LSD], swapped[at] = lsd(stat[at]["LSS_holder_own"], again)
-            moved = [(r, q) for r, q in zip(test_rows, p) if (r["chain"], r["launch_id"], r["holder_id"]) not in never]
-            stat[at][MOVED], kept = statistic([r for r, _ in moved], [q for _, q in moved], (False,))
-            scored[MOVED] += kept
             tested.append((tt, ht))
     frames = {m: pl.DataFrame(v, schema=rows.schema) for m, v in scored.items()}
     every = scoring.Frames(*(pl.concat([t[n] for t in tested]).unique(maintain_order=True) for n in (0, 1)))
