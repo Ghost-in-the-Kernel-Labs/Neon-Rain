@@ -95,7 +95,7 @@ R-057's order (the ruling tier, 2026-11-16):
   (`scripts/checks/t08_incomplete.py`); the dry assembly gives 19 launches and 52 entries (20 uncapped, 32 capped, 4
   launches), uncapped scored launches 228, every kept ledger built with no refusal, the phantom bound 0.592 of rows and
   0.289 of launches (RESULTS "T-08", the note of 2026-11-18). Before `--run`: the amendment's tests (done), the dry
-  counts (done), the scoped sweep of `scripts.checks.t08*` on the run's commit (J-165), then `--run` once, its notes
+  counts (done), the scoped sweep of `scripts.checks.t08*` (**passed 2026-11-18** on 4d49e57's code, 9b79eb7's: 2,957 mutants, 2,908 killed, 49 explained, no timeout, J-165), then `--run` once on a commit that differs from it in documents only, its notes
   carrying `incomplete_transfers=19` and `incomplete_entries=52`. Open for the coordinator: the uncapped scored rows
   outside a launch's last window come from 45 launches, under R-051's 80 (RESULTS' note). Refetching by token-account
   histories waits for Ghost, recommended before phase 12.
