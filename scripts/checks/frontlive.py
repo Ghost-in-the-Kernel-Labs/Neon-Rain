@@ -23,17 +23,16 @@ second per host under `<live>` that holds DAILY live requests a UTC day; a 413, 
 fetch's requests (judged from STOP_AFTER requests on), stops it (`Stopped`) with the checkpoint kept. The transport,
 clock and sleep are arguments (MOD-05), so the tests run offline. A token Ghost names takes `caps(named=True)`
 (R-059's third amendment) through `scripts/frontend_named.py`; the page's caps are read when called."""
-import fcntl
 import json
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from typing import NamedTuple
 
 import polars as pl
 
 from neonrain.chain import arena, evm
-from scripts.checks import avaxcensus, avaxclient, avaxframes, frontnames, launchfetch
+from scripts.checks import avaxcensus, avaxclient, avaxframes, filelock, frontnames, launchfetch
 
 FOLDER = "live"  # under the data folder; read by the front end only (R-059 (3))
 NETWORK = "avalanche"
@@ -130,15 +129,12 @@ def address(token: str) -> str:
 def one_at_a_time(live: Path) -> Iterator[None]:
     """Hold the live lock, else LiveError."""
     live.mkdir(parents=True, exist_ok=True)
-    with (live / ".fetch.lock").open("a") as handle:
+    with ExitStack() as stack:
         try:
-            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError as error:
+            stack.enter_context(filelock.held(live / ".fetch.lock", block=False))
+        except filelock.Held as error:
             raise LiveError("a live fetch is running; one at a time") from error
-        try:
-            yield
-        finally:
-            fcntl.flock(handle, fcntl.LOCK_UN)
+        yield
 
 
 def find_create(client: avaxclient.Client, blocks: avaxclient.Blocks, token: str) -> tuple[dict, dict]:

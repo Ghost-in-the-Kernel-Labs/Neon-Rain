@@ -1,0 +1,12 @@
+# The viewer's lock (scripts/frontend.py on Ghost's Windows machine; docs/LOCAL.md): the two packages it imports, cut
+# from requirements.lock at the same versions with only the wheels of Windows x64 and Linux x86_64, each checked by
+# its bytes against PyPI. Never compiled on its own and never edited by hand to a new version: it follows
+# requirements.lock (scripts/checks/portable.py's lock_problems holds that). Install:
+#   pip install --only-binary :all: --require-hashes -r requirements-viewer.lock
+polars==2.0.0 \
+    --hash=sha256:35d62f3541b7a6d4c360a2e2f07fccc0c2bcbd33b0ea51c83a25417a47a3f3ad
+    # via -r requirements.in; py3-none-any, every platform
+polars-runtime-32==2.0.0 \
+    --hash=sha256:7da1caf3c7b4f397fb213c984013a0c755557619a2d511899a1ff74392484078 \
+    --hash=sha256:0d6ac584ea2b38913784db943879412380d92e28ab9cb88e20a77ba71ba3f911
+    # via polars; cp310-abi3-win_amd64, then cp310-abi3-manylinux_2_17_x86_64

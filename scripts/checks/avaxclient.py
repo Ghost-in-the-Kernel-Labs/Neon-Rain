@@ -14,11 +14,12 @@ seconds, shared between processes) and sleep are arguments (MOD-05), so the test
 from headers, caching every header it reads.
 """
 import bisect
-import fcntl
 import json
 from collections.abc import Callable, Iterator
 from pathlib import Path
 from urllib.parse import urlencode
+
+from scripts.checks import filelock
 
 RPC = "https://api.avax.network/ext/bc/C/rpc"
 DATA_API = "https://glacier-api.avax.network"
@@ -68,17 +69,13 @@ class Limiter:
 
     def change(self, update: Callable[[dict], None]) -> dict:
         """Apply `update` to the state under the lock and write it back; returns the state."""
-        with self.lock.open("a") as handle:
-            fcntl.flock(handle, fcntl.LOCK_EX)
-            try:
-                state = self.read()
-                update(state)
-                temp = self.state.with_name(self.state.name + ".tmp")
-                temp.write_text(json.dumps(state))
-                temp.replace(self.state)
-                return state
-            finally:
-                fcntl.flock(handle, fcntl.LOCK_UN)
+        with filelock.held(self.lock):
+            state = self.read()
+            update(state)
+            temp = self.state.with_name(self.state.name + ".tmp")
+            temp.write_text(json.dumps(state))
+            temp.replace(self.state)
+            return state
 
     def acquire(self) -> None:
         """Wait for the host's next free slot and take it; DailyCap when the day's cap is reached."""
