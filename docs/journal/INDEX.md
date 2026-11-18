@@ -155,3 +155,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-149 | The front end's slice (vii): the holders' cost-basis heatmap | decision | `J-141-150.md:83` |
 | J-150 | The one pause of the AVAX/USD fetch for LAMBO, and LAMBO left out | decision | `J-141-150.md:93` |
 | J-151 | Ghost's future heatmap written down | direction | `J-151-160.md:3` |
+| J-152 | The viewer on Ghost's Windows machine, step 1 | direction | `J-151-160.md:13` |

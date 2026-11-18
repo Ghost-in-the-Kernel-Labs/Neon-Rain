@@ -32,6 +32,10 @@ document did not say whose repository it was about. This document is about `neon
    published in the last seven days enters) and installed by `pip install --only-binary :all:
    --require-hashes -r requirements.lock` into a fresh `python3.12 -m venv .venv`. Never `pip install <name>` in a session, which resolves
    whatever is newest at that moment, including whatever was published an hour ago.
+   The one other lock, `requirements-viewer.lock` (R-062), is the viewer's on Ghost's Windows machine: two packages
+   cut from this lock at its versions, the win_amd64 and Linux x86_64 wheels only, every hash one this lock holds
+   (`scripts/checks/portable.py` holds that). It brings in no file this lock lacks, so it is not an update; it is
+   re-cut when this lock changes either package.
 3. **Never run a package's install or post-install scripts.** A wheel runs none at install; an sdist builds through
    its backend (`setup.py`, a PEP 517 hook), which is code from the package. So `--only-binary :all:` is part of the
    install line, an sdist is never installed, and a package with no wheel is a question for Ghost.

@@ -1823,3 +1823,28 @@ it is `in force`.
 - **Status:** in force
 - **See also:** R-009, R-040, R-059
 - **subject:** scope
+
+### R-062: A local profile: the viewer on Ghost's Windows machine
+- **Decision:** the front end (`scripts/frontend.py`, R-059) runs on Ghost's own Windows machine, by hand, with no
+  agent: `docs/LOCAL.md`. This is the local profile R-003 foresaw, for the viewer alone; the work itself stays in
+  cloud sessions. (1) Its import path is portable: the one lock that was POSIX-only (`fcntl`) is
+  `scripts/checks/filelock.py`, `fcntl.flock` on POSIX and `msvcrt.locking` on byte 0 on Windows, blocking for R-056's
+  limiter and refusing at once for the live fetch's one at a time; Linux unchanged. (2) Its lock folders, not given,
+  are the fetch scripts' when they exist on the machine (the limiter stays shared, R-056), else `<data>/avax` and
+  `<data>/sol`. (3) On Windows it refuses to start unless Python reads text as UTF-8 (`-X utf8`). (4) It installs
+  from `requirements-viewer.lock`: polars and polars-runtime-32 at `requirements.lock`'s versions, the win_amd64 and
+  manylinux x86_64 wheels only, every hash one `requirements.lock` already holds. It is cut from the main lock, never
+  compiled on its own: no package, version or file enters through it, so it is not an update under R-038; it follows
+  the main lock when that changes. (5) The data pull from R2 with Ghost's own token is step 2, not built here.
+- **Why:** Ghost wants to look at the data on his own machine without an agent. `fcntl` alone kept the viewer from
+  starting on Windows; the rest of the path was already portable. A second lock with only the viewer's packages
+  keeps the Windows install to two wheels instead of the whole research stack.
+- **Held by:** `test/test_portable.py` (`scripts/checks/portable.py`: the viewer's import closure holds no POSIX-only
+  import or call and nothing the viewer's lock does not pin; that lock a part of `requirements.lock`; the lock
+  simulated on Windows with a fake `msvcrt`); `test/test_frontlive.py`, `test/test_avax_client.py`; `docs/LOCAL.md`.
+- **Source:** Ghost, 2026-11-18, in chat: "start the local package, I'm on Windows"; built by Claude Opus (a worker
+  of the coordinator) (J-152). Windows itself was not run: the first run on Ghost's machine is the first real one.
+  R-003's own text and status are left as they are for Ghost to amend.
+- **Status:** in force
+- **See also:** R-003, R-038, R-056, R-059
+- **subject:** environment
