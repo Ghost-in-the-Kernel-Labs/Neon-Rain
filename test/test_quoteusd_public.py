@@ -282,9 +282,10 @@ def test_an_anchor_found_from_below_is_never_before_the_window(monkeypatch: pyte
     assert when <= time <= when + q.ANCHOR_SLACK
 
 
-def test_the_alchemy_route_reads_the_same_calls_at_its_own_address(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
+def test_the_alchemy_route_reads_helius_s_call_at_its_own_address(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
                                                                    capsys: pytest.CaptureFixture[str]) -> None:
-    chain = FakeChain(chain_entries(), BASE + 5000)
+    entries = chain_entries()
+    chain = FakeHelius(helius_windows(entries, q.grid(BASE + 600, BASE + 1800)))
     urls: list[str] = []
     headers_seen: list[dict[str, str]] = []
 
@@ -301,4 +302,5 @@ def test_the_alchemy_route_reads_the_same_calls_at_its_own_address(tmp_path: Pat
     assert set(urls) == {cli.ALCHEMY_URL} and "/v2/" not in cli.ALCHEMY_URL  # no key in the address: the proxy adds it
     assert not any("authorization" in {k.lower() for k in h} for h in headers_seen)
     assert len(q.read_checkpoint(tmp_path / "solusd.parquet.ckpt")) == 5
-    assert cli.ALCHEMY_PER_SECOND * 40 <= 300  # the free plan's 300 compute units a second at 40 a call
+    assert cli.ALCHEMY_PER_SECOND * 100 <= 200  # 100 compute units a call, a third of the free plan's 300 a second left
+    assert len(urls) == 5  # one getTransactionsForAddress a grid point: the Helius route's call
