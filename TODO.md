@@ -50,25 +50,14 @@ trial's expectation is written in `docs/RESULTS.md` before its run.
 T-07's power probe and real run (10.5 is in DONE) are tracked in `docs/RESULTS.md`'s "T-07"; the real run waits
 on the SOL/USD series.
 
-### 10.1 The universe
-
-Plan: `docs/ROADMAP.md` §6, 10.1.
-Check: counts by month in `docs/FINDINGS.md`: launched, dead, rugged, alive; the
-share of launches the route could not return is stated (F-17).
-
-### 10.2 Swaps and holdings, by raw address
-
-Plan: `docs/ROADMAP.md` §6, 10.2.
-Check: swaps and transfers manifested and stored per 8.3, holdings at any time
-read back by hash.
-
 ### 10.4 Does a wallet's own history predict its selling? (T-08)
 
 Plan: `docs/ROADMAP.md` §6, 10.4; R-047, NR-F-13.
 Check: the kill criterion written before the run; the run, its
 trials lines and the expectation set against it. If (b) adds nothing, per-wallet psychology is closed as a finding.
 The real-data assembler is built (`scripts/checks/t08_real.py`, `scripts/t08.py real`, J-122); its dry assembly
-refuses on the missing labels and the partial SOL/USD series, as R-052 (B) 11 asks. The run waits on both.
+refused on the missing labels and the partial SOL/USD series, as R-052 (B) 11 asks. Both exist now (2026-11-18, J-163);
+it refused on the series' end, and after the ruling and the extension it exits 0 (step 7, J-164).
 R-057's order (the ruling tier, 2026-11-16):
 - [x] 1. R-057 recorded; the `contract` label rule (`neonrain/chain/labels.py`): over 183 windows one address, 1,166
   launches (J-123).
@@ -78,12 +67,29 @@ R-057's order (the ruling tier, 2026-11-16):
   `data/MANIFEST.md`'s Solana rows.
 - [x] 4. Precision 11's sentence naming the real run's settings; R-057 cited at `REAL_SPANS`; the pin test.
 - [x] 5. The dated corrections (R-053, NR-F-16, NR-F-20, RESULTS "T-08", `t08_synthetic.py`, `t08_real.py`).
-- [ ] 6. The labelling pass when the SOL/USD series is whole (then the series' and labels' manifest hashes).
+- [x] 6. The labelling pass when the SOL/USD series is whole (then the series' and labels' manifest hashes).
   Its run is also the step-back check of every Solana window (J-132): `rugs.in_place_order` stops it, naming the launch,
   if a print's raw time steps back in (height, index) order; a stop goes to the ruling tier (sort by time, or `running_time`).
-- [ ] 7. The dry assembly for the counts of record (the uncapped median of record).
-- [ ] 8. The scoped mutation sweep (`neonrain.actors.*`, `scripts.checks.t08*`, `neonrain.chain.labels`) on that commit.
+  Run 2026-11-18, exit 0, no stop: 4,608 priced, 56 `no_usd_price` (window day_182); hashes in `data/MANIFEST.md` (J-163).
+- [x] 7. The dry assembly for the counts of record (the uncapped median of record). Refused 2026-11-18 on the series'
+  end (J-163); the ruling tier's ruling of 2026-11-18 (J-164; R-050's and R-052's amendments of that date): option 1
+  (`short_series` over the priced launches only) refused, the guard would be emptied; the series extended by R-050's
+  rule, one point at a time, to the first kept row (2 points, row at 1794427817), the pass rerun (4,664 priced, 0
+  `no_usd_price`). The dry assembly on the new files exits 0; its market summary, the counts of record: uncapped 2,219
+  entries, 1,796 scored on 232 launches, 1,733 wallets, **median past 20.0**; capped 6,997, 6,932 scored on 561
+  launches, median past 43.0; `labelled_address` 290 (J-164).
+- [x] 8. The scoped mutation sweep (`neonrain.actors.*`, `scripts.checks.t08*`, `neonrain.chain.labels`) on that commit.
+  The ruling of 2026-11-18 (J-164), condition 2: the diff argument alone does not meet it, since the tests that kill
+  `scripts.checks.t08*`'s mutants changed after the sweep (ea5f2eb shared the run's unpatched rows among four tests of
+  `test_t08_pins.py`; 129f356 split that file into `test/t08_small.py` and `test/test_t08_rows.py`), so the mutants of
+  `scripts.checks.t08*` are re-run on the run's commit, passing as R-057 (5) defines it; `neonrain.actors.*` (code and
+  tests unchanged) and `neonrain.chain.labels` (142 of 142, J-129) stand on the record. **Passed 2026-11-18 (J-164)** on 4b78ec4's code: 2,545 mutants, 2,500
+  killed, 45 explained, 0 open, no timeout; two portability tests that fail on any mutated tree (`test_portable`'s and
+  `test_pull`'s viewer-lock checks: mutmut's trampolines import `mutmut`) deselected for the run. `scripts/mutation_sweep.sh`
+  deselects only J-125's case, so the nightly sweep stops at its stats run until they are added (the coordinator's call).
 - [ ] 9. `--run` once, with the five manifest keys.
+  Condition 3 (J-164): the five keys carry the new `quote_usd` (`c8bd6934…`) and `launches_labelled` (`a8f76a59…`), on a
+  commit that differs from the swept commit in documents only.
 
 ### 10.6 What a top looked like
 

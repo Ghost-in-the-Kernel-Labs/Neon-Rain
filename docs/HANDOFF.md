@@ -75,21 +75,30 @@ a failure, and each command resumes from its own checkpoint). **The container is
 
 1. **Cold start** (below); work on a branch from `main` (every `wip-*` branch is shipped).
 2. **Check the detached runs** (above); keep the session open while they run, or record where they stopped. **A container
-   restart or an idle session stops them** (seen twice on 2026-11-16; the disk survived both times): restart with
-   `setsid nohup bash /home/user/nr-data/quote/run-public.sh` and `.../avax/runs/quote.sh` (each resumes from its
-   checkpoint). Newest R2 restart copies (2026-11-17 21:27 UTC): SOL/USD checkpoint, 45,574 points
-   (`695f0fad6bb847c97e9cb5cdf2f0b637287a28c797b1ff5f31e1c6f0097fe40b`); AVAX/USD checkpoint, 29,689 points
-   (`0c8b328f1b1fec9cfc13ce3803c84ac0e8d903ab83b928f0aa106d8dced7ee09`), of 54,553 and 54,722; about 410 and 590
-   points an hour that evening. SOL/USD's public RPC answers many reads 413 "You have used your data allowance" (and
-   some -32019 long-term storage): the fetch retries by itself; a paid RPC is Ghost's question (item 10). The census, frames and histories are whole and in R2 (manifest rows).
-3. **When SOL/USD is whole** (`DONE` in `public-run.log`, `solusd.parquet` written): `r2.py put` the series and the
-   checkpoint; the labelling pass (`scripts/chain/label.py --windows DIR --quote FILE --out DIR --from-r2
-   universe_index.tsv`); `data/MANIFEST.md`'s `solana-quote-usd` and `solana-labels` rows; NR-F-15 to final; the
-   ACCESS-ROUTES section R-050 names; **close 10.1** (10.1 and 10.2 to DONE). Then the dry assembly (`scripts/t08.py
-   real` without `--run`) for the counts of record (R-057 (2) 1: the uncapped median by the committed command), then
-   **`t08.py real --run` once**, with the five manifest keys (R-057 (4)), on a commit whose sweep scope is unchanged
-   since fa2e191 (else re-run those mutants first). A real "adds nothing" or "weak" goes to Ghost with its power beside
-   it (R-053).
+   restart or an idle session stops them** (seen twice on 2026-11-16; the disk survived both times). **SOL/USD is whole**
+   (2026-11-18 04:26 UTC, `DONE` in `alchemy-run.log` and `public-run.log`): `run-public.sh` is retired, and the series'
+   end was fetched by `/home/user/nr-data/quote/run-alchemy.sh` (`quote_usd.py fetch ... --route alchemy`, R-050's
+   2026-11-19 amendment; J-159, J-160), which is not to be restarted. In R2, extended past the grid's
+   end by R-050's amendment of 2026-11-18 (J-164): `solusd.parquet`
+   `c8bd693434a81743a0c331d55a09e14ef047032e64a2a5f63862a73bbb530911` (31,071 rows, 54,555 points, 46 dropped, largest
+   gap 14,100 s, last row 1794427817) and its checkpoint `f5ec944bea2383837355632c0f141b3d9be26ecb8066e2a15f78bcd3e7aa05cb`;
+   the grid's own series `7b5c7a40…` and checkpoint `b5ef44a8…` are superseded.
+   **AVAX/USD is still fetching** (`.../avax/runs/quote.sh`, resumes from its checkpoint; restart it only when `ps`
+   shows it gone). Newest AVAX/USD R2 restart copy (2026-11-17 21:27 UTC): 29,689 of 54,722 points
+   (`0c8b328f1b1fec9cfc13ce3803c84ac0e8d903ab83b928f0aa106d8dced7ee09`). The census, frames and histories are whole
+   and in R2 (manifest rows).
+3. **T-08 on Solana.** Done 2026-11-18 (J-163): the labelling pass (`scripts/chain/label.py ... --from-r2
+   universe_index.tsv`, exit 0; outputs in R2, `launches_labelled.parquet`
+   `e9393fad62366d1dcafd8acbce0b3b02f01257390a954835ed60d76ea8b8966a`); `data/MANIFEST.md`'s `solana-quote-usd` and
+   `solana-labels` rows; NR-F-15 final; ACCESS-ROUTES §7's Alchemy route; 10.1 and 10.2 closed (DONE). **The dry
+   assembly refused** on the series' end; the ruling tier ruled (J-164; R-050's and R-052's amendments of 2026-11-18):
+   the series was extended by 2 grid points to a kept row (`solusd.parquet`
+   `c8bd693434a81743a0c331d55a09e14ef047032e64a2a5f63862a73bbb530911`, checkpoint `f5ec944b…`, both in R2), the pass
+   rerun into `/home/user/nr-data/sol/labels2` (4,664 priced; `launches_labelled.parquet`
+   `a8f76a59c96367142fa1408a54526d08200abbc2b88bb2b70adc469f59e5e61c`), and the dry assembly exits 0 (uncapped median
+   of record 20.0). Condition 2: the scoped sweep of `scripts.checks.t08*` re-run and passed (2,545 mutants, 2,500
+   killed, 45 explained, J-164; the nightly `mutation_sweep.sh` needs two more deselects, TODO 10.4 step 8). Then **`t08.py real --run` once** (the coordinator), with the five manifest keys (R-057 (4); their values
+   in J-164), on a commit that differs from the swept commit in documents only. A real "adds nothing" or "weak" goes to Ghost with its power beside it (R-053).
 4. **Avalanche (filler, never ahead of 3; R-058 and its three amendments):** the census, histories, label rule,
    create-block insiders, history decoder (lower, middle, upper readings) and `scripts/t08.py real --chain avalanche`
    are built and shipped (J-128 to J-136). **When AVAX/USD is whole** (`QUOTE DONE` in `quote.log`): `r2.py put` the

@@ -1074,7 +1074,7 @@ it is `in force`.
   row is kept when its price is within 1.5x of the last kept row's, the series starting at the first row that agrees
   with one of the next two; the dropped rows are counted in the manifest (`scripts/checks/quoteusd.py`, `continuous`).
   The pilot's two rows near 8,400 USD were a swap and a liquidity change in one transaction.
-- **Amended, 2026-11-19 (Ghost): a fourth route, Alchemy's Solana RPC.** `--route alchemy` reads the public
+- **Amended, 2026-11-19 (Ghost): a fourth route, Alchemy's Solana RPC.** *(Dated note, 2026-11-18, J-164: this amendment, J-159 and J-160 were written 2026-11-18 UTC, not 2026-11-19; the fetch's logs and the series' `DONE` line say 2026-11-18. The date above stands as written.)* `--route alchemy` reads the public
   route's calls, unchanged, through `https://solana-mainnet.g.alchemy.com/v2`, its key a network secret the session's
   proxy injects as a bearer header (never in the address, the code or a file), at 6 requests a second (the free plan's
   300 compute units a second at 40 a call; 30M a month). Checked 2026-11-19: 20 grid points already fetched by the
@@ -1103,6 +1103,7 @@ it is `in force`.
   last bit, and the same candidate count. The same checkpoint is resumed, not redone; Helius stays the default. At
   most 2 requests a second (the endpoint answered about 1 in 10 with "Too many requests for a specific RPC call" at
   that rate), back-off doubling from 1 s, 8 tries a request.
+- **Amended, 2026-11-18 (the ruling tier; the text above stands as written): the series' end.** The grid's last windows may price nothing: its last three points, 1794426615 to 1794427215, read 5 candidates each and priced none, leaving the last row 1,118 s before the largest `observed_until`. So the grid is continued past the largest `observed_until`, by the same rule and route, one point at a time, until the first point that gives a kept row, and no further; at most 12 points (1794427515 to 1794430815), else it returns to the ruling tier. The manifest states the extension's points, their candidate counts and the closing row. A row later than the largest `observed_until` is in the file and outside the market. **Source:** Claude Fable (the ruling tier), under Ghost's delegation (R-052's); Ghost may overrule (J-164).
 - **Held by:** the quote fetcher (`scripts/chain/`), `data/MANIFEST.md`, `docs/ACCESS-ROUTES.md`; the public route
   by `test/test_quoteusd_public.py`.
 - **Source:** Claude Fable (the ruling tier), 2026-11-13, under Ghost's delegation (J-102).
@@ -1162,6 +1163,7 @@ it is `in force`.
   launch age t − created, own chance 1 − S(τ+H)/S(τ), 1 when S(τ) is 0; 11 T-08 runs only after the SOL/USD series
   and the labelling pass are complete. Items 6 to 10 go into Precision 11 as an amendment before any run; no golden
   moves.
+- **Amended, 2026-11-18 (the ruling tier; a reading, (B) 11 stands as written):** "complete" is `t08_real.short_series` as built, over every launch, priced or not: the series' first row at or before the first `created`, its last row plus `QUOTE_SLACK` at or after the last `observed_until`. Narrowing it to the priced launches is refused: the pass marks the uncovered ones, so the check could not fail. A series whose grid is whole and still fails it is extended by R-050's amendment of this date. (J-164)
 - **Why:** The coordinator's five choices and the module waited on Ghost; the defects were found in review of
   wip-p10 (a sell of 0.1 of 3.0 left 1.4e-17 unknown and negative unknown proceeds in about 10% of random cases; the
   lifetime mints looked ahead). Booking the oversold excess's proceeds keeps the sell's money whole. (B) fixes what
