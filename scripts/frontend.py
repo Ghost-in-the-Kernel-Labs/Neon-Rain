@@ -48,6 +48,7 @@ from scripts.checks import (  # noqa: E402
 
 PAGE = Path(__file__).with_name("frontend") / "index.html"
 HOST = "127.0.0.1"
+REPOSITORY_MARKS = (".git", "theGhost.md")  # what the repository has and the exported viewer never carries
 BODY_MAX = 4096
 Make = Callable[[], tuple[avaxclient.Client, frontlive.Guard]]
 Clock = Callable[[], float]
@@ -302,6 +303,13 @@ def lock_folder(given: Path | None, fixed: Path, data: Path) -> Path:
     return fixed if fixed.is_dir() else data / fixed.name
 
 
+def inside_repository(root: Path, data: Path) -> bool:
+    """Whether `data` is root or under it while root is the repository (a mark of REPOSITORY_MARKS there). The exported
+    viewer (`scripts/checks/viewerexport.py`) has none, so its own `data/` folder is allowed: it is not the repository."""
+    repository = any((root / mark).exists() for mark in REPOSITORY_MARKS)
+    return repository and (data == root or root in data.parents)
+
+
 def text_problem(system: str, encoding: str) -> str | None:
     """Why the server will not start on Windows (`system` "nt") when text is read as `encoding`, not UTF-8; else None."""
     if system != "nt" or codecs.lookup(encoding).name == "utf-8":
@@ -327,7 +335,7 @@ def main(argv: list[str]) -> int:
         print(problem, file=sys.stderr)
         return 2
     data = args.data.resolve()
-    if data == ROOT or ROOT in data.parents:
+    if inside_repository(ROOT, data):
         print(f"refused: {data} is inside the repository; chain data never enters it", file=sys.stderr)
         return 2
     locks = lock_folder(args.locks, avax_quote.LOCKS, data)

@@ -69,9 +69,29 @@ def test_another_network_has_none_of_solanas_record(tmp_path: Path) -> None:
 
 
 def test_an_empty_record_says_so(tmp_path: Path) -> None:
+    (tmp_path / "docs").mkdir()
+    (tmp_path / r.RESULTS).write_text("# Results\n")
     found = r.record(tmp_path, "solana", TOKEN, 0)
+    assert found["absent"] is False and found["token_message"] == r.NO_MEASUREMENT
     assert found["network_measurements"] == [] and found["equity_lines"] == 0 and found["sections"] == []
     assert found["goldens"] == "no token goldens on record"
+
+
+def test_without_the_record_it_is_not_in_this_package(tmp_path: Path) -> None:
+    """The exported viewer carries no record: the page is told so, with no traceback, and no record key is made up."""
+    assert not r.held(tmp_path)
+    found = r.record(tmp_path, "avalanche", " 0x" + "11" * 20 + " ", 7)
+    assert found == {"network": "avalanche", "token": "0x" + "11" * 20, "as_of": 7, "absent": True,
+                     "message": r.NOT_HERE}
+    status, body = cli.answer(tmp_path, "/api/record", {"network": ["avalanche"], "token": ["0x" + "11" * 20]})
+    assert status == 200 and body["absent"] is False  # the repository's own record, as the server reads it
+    for name in (r.RESULTS, r.TOKEN_TRIALS, r.EQUITY_TRIALS, r.GOLDENS):
+        alone = tmp_path / name.replace("/", "_")
+        (alone / name).parent.mkdir(parents=True)
+        (alone / name).write_text("{}" if name == r.GOLDENS else "")
+        assert r.held(alone), name
+    page = cli.PAGE.read_text()
+    assert "r.absent" in page and "r.message" in page
 
 
 def test_the_repository_record_has_no_token_trial_yet() -> None:

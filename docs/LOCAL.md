@@ -203,3 +203,12 @@ page's own Origin; the new modules are on the portable import path. One real lis
 creates, the newest 5.5 hours old, and none of the listing's rows named its token, so each is counted by its create
 transaction (one more request inside the count's 60). Only on your machine: a real count, fetch and refresh from your
 own address, and Windows replacing a frame file the viewer has just read.
+
+## A package for someone else's machine (2026-11-18)
+
+`.venv/bin/python scripts/export_viewer.py --out DIR [--data /home/user/nr-data]` (logic `scripts/checks/viewerexport.py`)
+writes the viewer alone, with none of the repository's records: its import closure, the page, `requirements-viewer.lock`
+(Windows x64, Linux x86_64 and macOS arm64 and x86_64 wheels, R-062 (7)) and a README for the reader, plus, with
+`--data`, Avalanche's census frames and names table checked against `data/viewer.tsv`; then `DIR.zip` and its SHA-256.
+In the package the record panel says "not in this package", and its own `data/` folder is allowed (it is not the
+repository). DIR must be outside the repository and new or empty.

@@ -159,3 +159,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-153 | The viewer on Ghost's Windows machine, step 2: the data pull | direction | `J-151-160.md:23` |
 | J-154 | Local runs allowed; the live demo ruled; Avalanche alone on the page | direction | `J-151-160.md:33` |
 | J-155 | The live demo: the newest launches, a young launch refreshed, Avalanche alone | decision | `J-151-160.md:43` |
+| J-156 | The viewer as a standalone package for a reviewer; macOS wheels in the viewer's lock | decision | `J-151-160.md:53` |
