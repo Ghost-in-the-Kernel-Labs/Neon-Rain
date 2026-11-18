@@ -197,3 +197,130 @@ def test_pull_data_answers_1_when_a_file_fails(tmp_path: Path, capsys: pytest.Ca
 def test_the_pull_runs_on_the_viewer_lock_and_on_windows(root: Path) -> None:
     assert portable.problems(root, portable.PULL) == []
     assert Path("scripts/checks/pull.py") in portable.closure(root, portable.PULL)
+
+
+class Untouchable(dict):
+    """An environment that fails the test when anything is read from it."""
+
+    def __getitem__(self, key: str) -> str:
+        raise AssertionError(f"the environment was read: {key}")
+
+    def get(self, key: str, default: object = None) -> str:
+        raise AssertionError(f"the environment was read: {key}")
+
+
+def refuse_send(method: str, url: str, headers: dict[str, str], body: bytes | None) -> tuple[int, bytes]:
+    raise AssertionError(f"a request was sent: {method} {url}")
+
+
+def clone_with(folder: Path, files: dict[str, bytes]) -> Path:
+    """A stand-in for a clone of Neon-Rain-Data: each file under its `chain/` folder."""
+    for path, data in files.items():
+        target = folder / pull.SOURCE_FOLDER / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+    (folder / pull.SOURCE_FOLDER).mkdir(parents=True, exist_ok=True)
+    return folder
+
+
+FILES = {"avax/census/batch_1/swaps.parquet": b"swaps", "names/avalanche.jsonl": b'{"a": 1}\n',
+         "quote/solusd.parquet.ckpt": b"quote" * 100}
+
+
+def rows_of(files: dict[str, bytes]) -> list[pull.Row]:
+    return [pull.Row(path, digest(data), len(data)) for path, data in files.items()]
+
+
+@pytest.fixture
+def offline(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No network and no token: urllib, the R2 transport and the token reader all fail the test if used."""
+    def no_urlopen(request: urllib.request.Request, timeout: float) -> None:
+        raise AssertionError("urllib was called")
+
+    def no_token(environ: dict[str, str]) -> None:
+        raise AssertionError("a token was read")
+
+    def no_transport(token: str | None, send: r2store.Transport | None = None) -> None:
+        raise AssertionError("a transport was made")
+
+    monkeypatch.setattr(urllib.request, "urlopen", no_urlopen)
+    monkeypatch.setattr(r2, "local_token", no_token)
+    monkeypatch.setattr(r2, "make_transport", no_transport)
+
+
+def source_args(clone: Path, data: Path, listed: Path) -> list[str]:
+    return ["--source", str(clone), "--data", str(data), "--list", str(listed)]
+
+
+def test_the_pull_from_a_clone_copies_and_checks_every_file_offline(
+        tmp_path: Path, offline: None, capsys: pytest.CaptureFixture) -> None:
+    clone = clone_with(tmp_path / "neon-rain-data", FILES)
+    listed, data = write_list(tmp_path, rows_of(FILES)), tmp_path / "nr-data"
+    assert pull_data.main(source_args(clone, data, listed), refuse_send, Untouchable()) == 0
+    assert {p.relative_to(data).as_posix(): p.read_bytes() for p in data.rglob("*") if p.is_file()} == FILES
+    assert pull_data.main(source_args(clone, data, listed), refuse_send, Untouchable()) == 0
+    out, _ = capsys.readouterr()
+    assert "3 fetched" in out and "3 already in place" in out
+
+
+def test_a_clone_file_of_other_bytes_is_refused_and_nothing_written(
+        tmp_path: Path, offline: None, capsys: pytest.CaptureFixture) -> None:
+    clone = clone_with(tmp_path / "clone", {**FILES, "names/avalanche.jsonl": b"forged\n"})
+    listed, data = write_list(tmp_path, rows_of(FILES)), tmp_path / "d"
+    assert pull_data.main(source_args(clone, data, listed), refuse_send, Untouchable()) == 1
+    out, _ = capsys.readouterr()
+    assert "1 failed" in out and "FAILED names/avalanche.jsonl" in out and "hashes to" in out
+    assert sorted(p.name for p in (data / "names").iterdir()) == []
+    assert (data / "quote" / "solusd.parquet.ckpt").read_bytes() == FILES["quote/solusd.parquet.ckpt"]
+
+
+def test_a_file_the_clone_lacks_fails_and_the_rerun_resumes(
+        tmp_path: Path, offline: None, capsys: pytest.CaptureFixture) -> None:
+    lacking = dict(FILES)
+    del lacking["quote/solusd.parquet.ckpt"]
+    clone = clone_with(tmp_path / "clone", lacking)
+    listed, data = write_list(tmp_path, rows_of(FILES)), tmp_path / "d"
+    assert pull_data.main(source_args(clone, data, listed), refuse_send, Untouchable()) == 1
+    out, _ = capsys.readouterr()
+    assert "FAILED quote/solusd.parquet.ckpt: not in the source" in out and "2 fetched" in out
+    assert not (data / "quote" / "solusd.parquet.ckpt").exists() and not list((data / "quote").iterdir())
+    clone_with(clone, FILES)
+    assert pull_data.main(source_args(clone, data, listed), refuse_send, Untouchable()) == 0
+    out, _ = capsys.readouterr()
+    assert "1 fetched" in out and "2 already in place" in out
+
+
+def test_a_stale_file_in_place_is_replaced_from_the_clone(tmp_path: Path) -> None:
+    clone = clone_with(tmp_path / "clone", FILES)
+    (tmp_path / "d" / "names").mkdir(parents=True)
+    (tmp_path / "d" / "names" / "avalanche.jsonl").write_bytes(b"old")
+    counts = pull.pull(rows_of(FILES), tmp_path / "d", pull.copier(clone / "chain", tmp_path / "d"), lambda _: None)
+    assert (counts["fetched"], counts["failed"]) == (3, 0)
+    assert (tmp_path / "d" / "names" / "avalanche.jsonl").read_bytes() == FILES["names/avalanche.jsonl"]
+
+
+def test_the_copier_returns_the_bytes_and_refuses_a_link_out_of_the_source(tmp_path: Path) -> None:
+    source, data = clone_with(tmp_path / "clone", {"a": b"abc"}) / "chain", tmp_path / "d"
+    data.mkdir()
+    assert pull.copier(source, data)(digest(b"abc"), data / "a") == 3
+    (tmp_path / "outside").write_bytes(b"abc")
+    (source / "b").symlink_to(tmp_path / "outside")
+    with pytest.raises(pull.SourceError, match="not in the source"):
+        pull.copier(source, data)(digest(b"abc"), data / "b")
+    assert sorted(p.name for p in data.iterdir()) == ["a"]
+
+
+def test_the_pull_from_a_clone_refusals(tmp_path: Path, root: Path, offline: None,
+                                        capsys: pytest.CaptureFixture) -> None:
+    clone = clone_with(tmp_path / "clone", FILES)
+    listed = write_list(tmp_path, rows_of(FILES))
+    assert pull_data.main(source_args(clone, clone / "data", listed), refuse_send, Untouchable()) == 2
+    assert pull_data.main(source_args(clone, clone, listed), refuse_send, Untouchable()) == 2
+    assert pull_data.main(source_args(clone, root / "scratch-data", listed), refuse_send, Untouchable()) == 2
+    (tmp_path / "bare").mkdir()
+    assert pull_data.main(source_args(tmp_path / "bare", tmp_path / "d", listed), refuse_send, Untouchable()) == 2
+    assert pull_data.main(source_args(clone, tmp_path / "d", tmp_path / "missing.tsv"), refuse_send,
+                          Untouchable()) == 1
+    _, err = capsys.readouterr()
+    assert "inside the clone" in err and "inside the repository" in err and "no chain/ folder" in err
+    assert not (clone / "data").exists() and not (root / "scratch-data").exists() and not (tmp_path / "d").exists()

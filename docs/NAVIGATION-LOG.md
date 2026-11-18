@@ -136,6 +136,12 @@ Last review: 5d9a380 (2026-11-16, the review of eleven debriefs, J-124: verdicts
 - **Complaints:** the history line's layout (which keys a row carries, that internal transactions are there) is in no docstring; it was read off a real line. `portable.closure` is the only import-closure walker that takes an entry point, which a test of "nothing imports X" needs; finding it took a search.
 - **Suggestions:** avaxhistory's docstring could list a stored row's keys; `imports.py` or `portable.py` could say in its docstring that `closure` serves any entry point.
 
+### 2026-11-19 R-064: the viewer's data mirrored in Neon-Rain-Data, the pull from a clone (Claude Opus, strong tier)
+- **Task:** mirror `data/viewer.tsv`'s files into Neon-Rain-Data's `chain/` with D-003 and D-004, `pull_data.py --source`, `docs/LOCAL.md`'s two-clone path, R-064, the proof from the clone.
+- **Opened:** CLAUDE.md, both CLAUDE.md, README.md and theGhost.md of Neon-Rain-Data, data/viewer.tsv, scripts/pull_data.py, scripts/checks/pull.py, r2store.py (`get`), portable.py, test/test_pull.py, docs/LOCAL.md, theGhost.md R-016, R-041, R-044, R-056, R-062, R-063, data/MANIFEST.md, scripts/checks/ghost.py, docs/JOURNAL.md, scripts/frontend.py (`--help`, the heatmap route).
+- **Complaints:** no row names the viewer's data pull or its list (`pull_data.py`, `viewerlist.py`, `data/viewer.tsv`): the front-end row names `docs/LOCAL.md`, which names them, one step away. The data repository's "never edit a file in place" said nothing of a file whose path is fixed by a list (a growing checkpoint). `r2.py get` fails with a bare traceback when the destination's folder does not exist. Nothing warns that a blob-less clone from a local path loops on lazy fetches, which made the sparse route untestable here.
+- **Suggestions:** add `scripts/pull_data.py`, `scripts/checks/pull.py` and `data/viewer.tsv` to the front-end row; `r2.py get` could make the destination's folder or refuse in one line; a refresh step for the mirror in `scripts/viewer_list.py` (copy each changed file into a Neon-Rain-Data clone, hash-checked) would make D-003 (f) one command.
+
 ### 2026-11-19 Tithe: a commit names its files (Claude Opus, coordinator)
 - **Task:** the eighth commit's tithe: one improvement, the line the tithe of 2026-11-18 asked for.
 - **Opened:** docs/rules/tithe.md, docs/rules/coordinator.md, docs/NAVIGATION-LOG.md.

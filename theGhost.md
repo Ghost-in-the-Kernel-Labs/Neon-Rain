@@ -1955,7 +1955,9 @@ it is `in force`.
   chat, relayed to the worker by the coordinator; built by Claude Opus (a worker of the coordinator) (J-156); macOS
   not run.
 - **Status:** in force
-- **See also:** R-003, R-038, R-056, R-059
+- **Pointer, 2026-11-19:** the data folder's default source is now a clone of Neon-Rain-Data (`pull_data.py --source`,
+  R-064); (6)'s pull from R2 stays, for Ghost.
+- **See also:** R-003, R-038, R-056, R-059, R-064
 - **subject:** environment
 
 ### R-063: Local runs are allowed: R-003's "no local runs" clause is lifted
@@ -1975,3 +1977,58 @@ it is `in force`.
 - **Status:** in force
 - **See also:** R-003, R-062
 - **subject:** environment
+
+### R-064: Inputs in Neon-Rain-Data, outputs in Neon-Rain-Artifacts; the viewer's chain data mirrored there and pulled from a clone
+- **Decision:** (1) **Ghost's rule for the two repositories:** Neon-Rain-Data holds the project's inputs (fetched data
+  a script or the viewer reads); Neon-Rain-Artifacts holds its outputs. Both are private. (2) **The mirror:** the
+  files `data/viewer.tsv` lists are kept in Neon-Rain-Data under `chain/`, each at `chain/<its listed path>` with the
+  listed SHA-256, licence and use recorded there as Data D-003. R2 (R-044) stays the store of every extract; this
+  mirrors the viewer's part of it so that anyone with GitHub access to the organization's repositories runs the
+  viewer locally with no Cloudflare account and no RPC call spent. This amends R-041's "kept as a frozen archive" for
+  Neon-Rain-Data's `chain/` alone; the equity data there stays frozen. (3) **The pull from a clone:**
+  `scripts/pull_data.py --source CLONE --data DIR` copies each listed file from `CLONE/chain/<path>`
+  (`scripts/checks/pull.py`'s `copier`: a temp file beside the destination, renamed only when its bytes hash to the
+  list), skipping a file already in place with the right hash; it makes no network request, reads no token or
+  environment variable, refuses a DIR inside either repository and a CLONE with no `chain/`, and needs only the
+  viewer's lock (R-062 (4)). Without `--source` it is R-062 (6)'s pull from R2, unchanged, now "for Ghost" in
+  `docs/LOCAL.md`, whose default path is the two clones (`core.autocrlf=false`, so the bytes and hashes stay exact).
+  (4) **A refresh:** when `scripts/viewer_list.py` gives a path a new hash, the new file is copied into Neon-Rain-Data's
+  `chain/` at the same path, hash-checked, and committed there as a new commit replacing the old file (Data D-003 (f)),
+  and `data/viewer.tsv` with its manifest row is committed here; the earlier bytes stay in that repository's history.
+  (5) Chain data still never enters this repository (R-011); Neon-Rain-Data is the one other place it is committed.
+- **Why:** Ghost, 2026-11-19, in chat: "Neon rain data is for inputs. The neon rain artifacts is for outputs." The
+  fetched chain data the viewer reads is an input; people share it instead of each spending RPC calls on the same
+  tokens, and anyone with GitHub access to the organization's repositories must be able to clone and run the viewer
+  locally with the saved data, with no Cloudflare account. R-062 (6) reached the data only through R2 with Ghost's
+  own token.
+- **Held by:** `test/test_pull.py` (the copy and its check, a wrong hash refused, a resume, a file the clone lacks, the
+  refusals, no network and no token); `test/test_portable.py` (the pull's import path); `docs/LOCAL.md` (steps 2 and
+  4); `data/MANIFEST.md` (the `viewer` row names the mirror); Neon-Rain-Data's `theGhost.md` D-003 (the data's licence,
+  use and refresh) and D-004 (Claude pushes there).
+- **Source:** Ghost, 2026-11-19, in chat, relayed by the coordinator; built by Claude Opus (a worker of the
+  coordinator) (J-161). The first mirror: 186 files, 18,997,500 bytes, Neon-Rain-Data commit `d58ad31`; a pull from
+  that clone with no token set: 186 of 186 copied and checked, and a viewer over the folder answered
+  `/api/heatmap` with its past exits. Windows and the sparse clone were not run.
+- **Status:** in force
+- **See also:** R-011, R-016, R-041, R-044, R-062
+- **subject:** data
+
+### R-065: The WIKI prices and their feature tables removed; the equity metrics kept
+- **Decision:** Quandl's WIKI prices (`neon-rain-data`'s `raw/wiki/` and `wiki/prices/`, manifest rows
+  `wiki-prices-raw` and `wiki-prices`) and the feature tables built from them (`neon-rain-artifacts`, 42 blobs, row
+  `feature-table`) are removed by deletion commits (`neon-rain-data` 847ebc5, data D-005; `neon-rain-artifacts`
+  aef28f2): no history rewrite and no archive. Earlier commits of those private repositories still hold the bytes.
+  Neon Rain keeps the equity record's aggregate metrics (the baseline goldens, `harness/trials.tsv`'s equity lines,
+  `docs/RESULTS.md`'s baselines section: no prices, no tickers), so R-041's frozen record stands as metrics; it can no
+  longer be recomputed from data on hand. The three manifest rows stay, marked removed, so their hashes still name
+  what was measured. No dataset enters any of the three repositories unless its licence or terms accept this
+  project's whole use, Ghost trading his own money included (data D-001 (b)).
+- **Why:** Ghost, 2026-11-19: "Lets remove any data in the repos that could encumber us legally from doing financial
+  moves with this." The audit (J-162) found WIKI the only licensed market data held: its licence was never read in
+  the original and was accepted for private research only (data D-002); nothing in the crypto work reads it. Ghost's
+  choices the same day: deletion commits; WIKI data only; no archive.
+- **Held by:** `data/MANIFEST.md` (the three rows); `neon-rain-data`'s `theGhost.md` D-005; `docs/LOCAL.md`.
+- **Source:** Ghost, 2026-11-19, in chat (J-162).
+- **Status:** in force
+- **See also:** R-011, R-016, R-041, R-064
+- **subject:** data
