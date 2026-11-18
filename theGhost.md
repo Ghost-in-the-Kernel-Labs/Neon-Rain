@@ -1877,6 +1877,16 @@ it is `in force`.
   (`scripts/checks/viewerlist.py`: each network's launches, swaps, transfers and labels frames, its quote series or,
   while that fetches, its checkpoint cut at the last whole line, its names table), written with every file put in R2
   first by `scripts/viewer_list.py --store`; regenerated when the quote series are whole.
+- **Amended, 2026-11-18 (Ghost's approval, the same day):** (7) `requirements-viewer.lock` also holds the macOS
+  arm64 (`cp310-abi3-macosx_11_0_arm64`, sha256 `7012d8a0...9498b`) and x86_64 (`cp310-abi3-macosx_10_12_x86_64`,
+  sha256 `ffb7ac6c...99d82`) wheels of polars-runtime-32 2.0.0, so a reviewer on a Mac can run the viewer
+  (`scripts/export_viewer.py`, the standalone package). It adds no package and no version, and no file
+  `requirements.lock` lacks: both hashes were already there (uv writes every file), so (4)'s rule and
+  `portable.lock_problems` stand unchanged. The new wheels are only hash-checked (each downloaded from PyPI, its bytes
+  hashed and matched to PyPI's own digest and to `requirements.lock`), not diff-reviewed, as the Windows wheel was.
+  Windows untouched: its and Linux's hashes are byte-identical, and `pip download --platform <p> --python-version 3.12
+  --only-binary :all: --require-hashes` resolves win_amd64, manylinux x86_64, macosx arm64 and x86_64 each to its own
+  one wheel (J-156). Ghost: "Yes, ad mac support. But only if it doesnt interfere with windows support".
 - **Why:** Ghost wants to look at the data on his own machine without an agent. `fcntl` alone kept the viewer from
   starting on Windows; the rest of the path was already portable. A second lock with only the viewer's packages
   keeps the Windows install to two wheels instead of the whole research stack.
@@ -1887,7 +1897,9 @@ it is `in force`.
 - **Source:** Ghost, 2026-11-18, in chat: "start the local package, I'm on Windows"; built by Claude Opus (a worker
   of the coordinator) (J-152). Windows itself was not run: the first run on Ghost's machine is the first real one.
   R-003's own text and status are left as they are for Ghost to amend (he has, 2026-11-18: R-063). (6): Ghost's order (step 2), built by Claude
-  Opus (a worker of the coordinator) (J-153); Ghost's own token and Windows not run.
+  Opus (a worker of the coordinator) (J-153); Ghost's own token and Windows not run. (7): Ghost, 2026-11-18, in
+  chat, relayed to the worker by the coordinator; built by Claude Opus (a worker of the coordinator) (J-156); macOS
+  not run.
 - **Status:** in force
 - **See also:** R-003, R-038, R-056, R-059
 - **subject:** environment

@@ -122,6 +122,23 @@ def test_the_viewer_lock_must_be_a_part_of_the_main_lock(tmp_path: Path, root: P
     assert portable.lock_problems(tmp_path) == ["requirements-viewer.lock: polars has no hash"]
 
 
+def test_the_viewer_lock_holds_the_four_platform_wheels_and_no_more(root: Path) -> None:
+    """R-062 (4) and (7): Windows x64 and Linux x86_64 as before, byte for byte, and macOS arm64 and x86_64 (a
+    reviewer's Mac); polars is one universal wheel. Every hash is one requirements.lock holds (lock_problems)."""
+    from scripts.checks import supply_chain
+    viewer = supply_chain.lock_entries((root / portable.VIEWER_LOCK).read_text())
+    assert viewer == {
+        "polars": ("2.0.0", {"35d62f3541b7a6d4c360a2e2f07fccc0c2bcbd33b0ea51c83a25417a47a3f3ad"}),
+        "polars-runtime-32": ("2.0.0", {
+            "7da1caf3c7b4f397fb213c984013a0c755557619a2d511899a1ff74392484078",  # cp310-abi3-win_amd64
+            "0d6ac584ea2b38913784db943879412380d92e28ab9cb88e20a77ba71ba3f911",  # cp310-abi3-manylinux_2_17_x86_64
+            "7012d8a0201bd95638545ce8f256c0efe2c5cab0f806eb043021dddde5a9498b",  # cp310-abi3-macosx_11_0_arm64
+            "ffb7ac6cf4e8c4a652df1951e3c3840c7c23a033603d5a9efd422fa8dd699d82",  # cp310-abi3-macosx_10_12_x86_64
+        }),
+    }
+    assert portable.lock_problems(root) == []
+
+
 def waits(hold: Path, take: Callable[[], None]) -> None:
     """While `hold` is held, `take()` in a thread does not finish; once released, it does."""
     done = threading.Event()

@@ -1,12 +1,16 @@
-# The viewer's lock (scripts/frontend.py on Ghost's Windows machine; docs/LOCAL.md): the two packages it imports, cut
-# from requirements.lock at the same versions with only the wheels of Windows x64 and Linux x86_64, each checked by
-# its bytes against PyPI. Never compiled on its own and never edited by hand to a new version: it follows
-# requirements.lock (scripts/checks/portable.py's lock_problems holds that). Install:
+# The viewer's lock (scripts/frontend.py on Ghost's Windows machine, docs/LOCAL.md; and a reviewer's Mac, R-062 (7)):
+# the two packages it imports, cut from requirements.lock at the same versions with only the wheels of Windows x64,
+# Linux x86_64 and macOS arm64 and x86_64, each checked by its bytes against PyPI. Never compiled on its own and
+# never edited by hand to a new version: it follows requirements.lock (scripts/checks/portable.py's lock_problems
+# holds that). Install:
 #   pip install --only-binary :all: --require-hashes -r requirements-viewer.lock
 polars==2.0.0 \
     --hash=sha256:35d62f3541b7a6d4c360a2e2f07fccc0c2bcbd33b0ea51c83a25417a47a3f3ad
     # via -r requirements.in; py3-none-any, every platform
 polars-runtime-32==2.0.0 \
     --hash=sha256:7da1caf3c7b4f397fb213c984013a0c755557619a2d511899a1ff74392484078 \
-    --hash=sha256:0d6ac584ea2b38913784db943879412380d92e28ab9cb88e20a77ba71ba3f911
-    # via polars; cp310-abi3-win_amd64, then cp310-abi3-manylinux_2_17_x86_64
+    --hash=sha256:0d6ac584ea2b38913784db943879412380d92e28ab9cb88e20a77ba71ba3f911 \
+    --hash=sha256:7012d8a0201bd95638545ce8f256c0efe2c5cab0f806eb043021dddde5a9498b \
+    --hash=sha256:ffb7ac6cf4e8c4a652df1951e3c3840c7c23a033603d5a9efd422fa8dd699d82
+    # via polars; cp310-abi3-win_amd64, cp310-abi3-manylinux_2_17_x86_64, cp310-abi3-macosx_11_0_arm64,
+    # cp310-abi3-macosx_10_12_x86_64
