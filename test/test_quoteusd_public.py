@@ -298,7 +298,7 @@ def test_the_alchemy_route_reads_the_same_calls_at_its_own_address(tmp_path: Pat
     out = tmp_path / "solusd.parquet"
     args = ["fetch", "--from", str(BASE + 600), "--to", str(BASE + 1800), "--out", str(out), "--route", "alchemy"]
     assert cli.main(args) == 0
-    assert set(urls) == {q.ALCHEMY_URL} and "/v2/" not in q.ALCHEMY_URL  # no key in the address: the proxy adds it
+    assert set(urls) == {cli.ALCHEMY_URL} and "/v2/" not in cli.ALCHEMY_URL  # no key in the address: the proxy adds it
     assert not any("authorization" in {k.lower() for k in h} for h in headers_seen)
     assert len(q.read_checkpoint(tmp_path / "solusd.parquet.ckpt")) == 5
-    assert q.ALCHEMY_PER_SECOND * 40 <= 300  # the free plan's 300 compute units a second at 40 a call
+    assert cli.ALCHEMY_PER_SECOND * 40 <= 300  # the free plan's 300 compute units a second at 40 a call

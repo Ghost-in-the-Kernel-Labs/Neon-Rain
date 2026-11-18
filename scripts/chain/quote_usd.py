@@ -50,6 +50,14 @@ def write_parquet(rows: list[quoteusd.Row], path: Path) -> None:
     temp.replace(path)
 
 
+# R-050's fourth route (2026-11-19): the public route's calls through Alchemy's Solana RPC, its key injected by the
+# session's proxy as a bearer header (never in the URL or the code). Its free plan is 30M compute units a month and 300
+# a second; getTransaction, getSignaturesForAddress and getBlock are 40 each, getSlot and getBlockTime 20 (Alchemy's
+# table, read 2026-11-18): 6 a second stays under 300.
+ALCHEMY_URL = "https://solana-mainnet.g.alchemy.com/v2"
+ALCHEMY_PER_SECOND = 6
+
+
 def main(argv: list[str]) -> int:
     """Runs `fetch`; exit 2 on a usage error, 1 on a failed request."""
     parser = argparse.ArgumentParser(prog="quote_usd.py", description=__doc__)
@@ -70,7 +78,7 @@ def main(argv: list[str]) -> int:
     checkpoint = out.with_name(out.name + ".ckpt")
     if args.route in ("public", "alchemy"):
         url, rate = ((quoteusd.PUBLIC_URL, quoteusd.PUBLIC_PER_SECOND) if args.route == "public"
-                     else (quoteusd.ALCHEMY_URL, quoteusd.ALCHEMY_PER_SECOND))
+                     else (ALCHEMY_URL, ALCHEMY_PER_SECOND))
         client = quoteusd.Client(transport, time.monotonic, time.sleep, url, rate, quoteusd.PUBLIC_MAX_TRIES)
         fetch = quoteusd.fetch_public
     else:
