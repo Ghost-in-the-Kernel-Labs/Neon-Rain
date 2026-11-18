@@ -1,7 +1,7 @@
 """SOL's USD series from Orca's SOL/USDC pool through Helius or Solana's public RPC (R-050).
 
     python scripts/chain/quote_usd.py fetch --from FIRST --to LAST [--step 300] --out FILE [--limit-requests N]
-        [--route helius|public]
+        [--route helius|public|alchemy]
 
 Writes FILE, a Parquet file (`quote_asset` String "SOL", `time` Int64, `usd` Float64, strictly ascending), and
 FILE.ckpt beside it, one line per finished grid point, so an interrupted or limited run resumes where it stopped.
@@ -50,6 +50,14 @@ def write_parquet(rows: list[quoteusd.Row], path: Path) -> None:
     temp.replace(path)
 
 
+# R-050's fourth route (2026-11-19): the public route's calls through Alchemy's Solana RPC, its key injected by the
+# session's proxy as a bearer header (never in the URL or the code). Its free plan is 30M compute units a month and 300
+# a second; getTransaction, getSignaturesForAddress and getBlock are 40 each, getSlot and getBlockTime 20 (Alchemy's
+# table, read 2026-11-18): 6 a second stays under 300.
+ALCHEMY_URL = "https://solana-mainnet.g.alchemy.com/v2"
+ALCHEMY_PER_SECOND = 6
+
+
 def main(argv: list[str]) -> int:
     """Runs `fetch`; exit 2 on a usage error, 1 on a failed request."""
     parser = argparse.ArgumentParser(prog="quote_usd.py", description=__doc__)
@@ -59,7 +67,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--step", type=int, default=quoteusd.STEP)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--limit-requests", type=int, default=None)
-    parser.add_argument("--route", choices=["helius", "public"], default="helius")
+    parser.add_argument("--route", choices=["helius", "public", "alchemy"], default="helius")
     args = parser.parse_args(argv)
     out = args.out.resolve()
     if ROOT in out.parents:
@@ -68,9 +76,10 @@ def main(argv: list[str]) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     points = quoteusd.grid(args.first, args.last, args.step)
     checkpoint = out.with_name(out.name + ".ckpt")
-    if args.route == "public":
-        client = quoteusd.Client(transport, time.monotonic, time.sleep, quoteusd.PUBLIC_URL,
-                                 quoteusd.PUBLIC_PER_SECOND, quoteusd.PUBLIC_MAX_TRIES)
+    if args.route in ("public", "alchemy"):
+        url, rate = ((quoteusd.PUBLIC_URL, quoteusd.PUBLIC_PER_SECOND) if args.route == "public"
+                     else (ALCHEMY_URL, ALCHEMY_PER_SECOND))
+        client = quoteusd.Client(transport, time.monotonic, time.sleep, url, rate, quoteusd.PUBLIC_MAX_TRIES)
         fetch = quoteusd.fetch_public
     else:
         client, fetch = quoteusd.Client(transport, time.monotonic, time.sleep), quoteusd.fetch
