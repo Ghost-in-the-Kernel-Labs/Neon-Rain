@@ -404,6 +404,26 @@ description: it changes no reading of R-051 or R-053. The uncapped scored rows o
 from 45 launches before the stratum is applied, fewer than R-051's 80, so this count, not S, may decide the
 reading ("undecided, not a null"): stated here before the run, for the coordinator (J-165).
 
+**2026-11-18, before the run: the sample widens to every holder window (R-045, R-051, R-052 (C) 9 and R-057 as
+amended this date; J-166).** Two corrections: the sentence "on **232 launches**: at least R-045 (b)'s 160, so the
+holder windows do not widen again" (The sample, above) and the power paragraph's "the real run 232" counted launches
+holding a scored uncapped wallet-entry, not the launches of the rows S is computed on: under Precision 11 (iv) (a
+launch ending in the window is left out) the floor's count was **45** of 228, because with H one day most launches
+end inside their first window. **The widening:** holder histories on all 183 windows (137 added), `holder_sampled`,
+the cap and L unchanged; expected about 179 such launches; no further widening and no change to the hash rule without
+a new ruling. `harness/trials.tsv` is still byte-identical to `main` and `trials_so_far` is 0; no S, LS or LSD has been
+seen. **The stopping rule:** the dry assembly may run as often as needed (counts only, no model fit); if the uncapped
+scored rows under (iv) come from fewer than 80 launches before the stratum, T-08 does not run and returns to the
+ruling tier; at 80 or more it runs once, whatever the stratum then leaves, and an "undecided" from the stratum, the
+folds or the groups is the reading and goes to Ghost. No second widening by count. "Exactly 19" incomplete launches
+stands; the 52 entries and 228 launches are replaced by the new dry assembly's counts, recorded here before the run.
+**Item 9's reading (the phantom control):** `LSS_holder_own_moved` (Precision 13) is S on the uncapped stratum's rows
+of wallet-entries whose address sends something after its last buy (not never-movers, the dry assembly's predicate);
+"adds something" with it at or below 0 or undefined is distrusted first (a transfer habit, not patience) and goes to
+Ghost. The notes carry the never-mover share of rows and of launches and the largest launch's share of the uncapped
+scored rows. The refetch by token-account histories stays Ghost's, offered as the confirmation of any "adds
+something".
+
 ## T-07: do the aggregate features add to crypto momentum on the top and bottom targets? (10.5; written 2026-11-14, before any aggregate feature exists or runs)
 
 **The question** (ROADMAP §6, phase 10's Check; R-040's O1): on held-out launches (TKH-14's group axis), does a
