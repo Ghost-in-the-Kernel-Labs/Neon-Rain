@@ -129,6 +129,12 @@ td.buy { color: var(--buy); } td.sell { color: var(--sell); }
     <p class="note" id="heat-labelled"></p>
     <div id="heat-tip" hidden></div>
   </div>
+  <div class="panel" id="exits-panel" hidden><b id="exits-title"></b>
+    <p class="note" id="exits-note"></p>
+    <p class="error" id="exits-empty" hidden></p>
+    <div id="exits-body"></div>
+    <ul class="note" id="exits-stated"></ul>
+  </div>
   <div class="panel stats" id="stats"></div>
   <div class="panel"><b>Prediction</b> <span class="note" id="prediction"></span></div>
   <div class="panel" id="record"><b>The harness's record at this moment</b>
@@ -447,10 +453,55 @@ let heat = null;
 async function showHeat(v) {
   const q = new URLSearchParams({ network: v.network.key, token: v.launch.launch_id, units: usd() ? "usd" : "quote" });
   if (v.as_of !== null) q.set("as_of", String(v.as_of));
-  try { heat = await get(`/api/heatmap?${q}`); drawHeat(heat); } catch (e) { showError(e); }
+  try { heat = await get(`/api/heatmap?${q}`); drawHeat(heat); drawExits(heat.exits); } catch (e) { showError(e); }
 }
 
 const pct = (x) => x === null || x === undefined ? "—" : (100 * x).toFixed(1) + "%";
+
+// the past exits of the holders (slice (x), R-059's sixth amendment): counts and one distribution, as text only;
+// nothing is drawn on the heatmap or its price axis, and no wallet is shown
+function drawExits(x) {
+  $("exits-panel").hidden = !x;
+  if (!x) return;
+  $("exits-title").textContent = x.title;
+  $("exits-note").textContent = x.note;
+  $("exits-empty").hidden = !x.empty;
+  $("exits-empty").textContent = x.empty ? `Nothing shown: ${x.empty}.` : "";
+  const lines = x.empty ? [] : exitLines(x);
+  $("exits-body").replaceChildren(...lines.map(([s, cls]) => el("p", s, cls ? { class: cls } : {})));
+  if (!x.empty && x.enough) $("exits-body").append(exitTable(x));
+  $("exits-stated").replaceChildren(...(x.empty ? [] : [...x.stated, ...exitStated(x)]).map((s) => el("li", s)));
+}
+
+function exitLines(x) {
+  const p = x.positions, n = (k) => `${k} holder${k === 1 ? "" : "s"}`;
+  return [
+    [`At ${utc(x.moment)}: ${x.with_exit} of ${n(x.holders)} with a known basis have a closed exit on another ` +
+      `launch; they hold ${pct(x.coverage)} of the known-basis supply (coverage).`, ""],
+    [`${n(x.no_exit)} with a history and no closed exit; ${n(x.no_history)} with no history. Counted, never filled in.`, "note"],
+    [`${x.exits} closed exits, ${x.round_trips} of them closed at the fees, price unmoved (round trips: in the ` +
+      "medians, counted apart).", ""],
+    [`Positions not read: ${p.pool} exited in the pool, ${p.router} through a router, ${p.transfer} by a transfer; ` +
+      `${p.open} still open; ${p.unpriced_entry} with tokens in other than a priced buy; ${p.no_buy} with no buy in ` +
+      `the history; ${p.oversold} sold more than the history shows bought.`, "note"],
+    x.enough ? [`Each holder's median multiple over its closed exits (AVAX received over AVAX paid for the tokens ` +
+      `sold), one value a holder, and the closed exits a holder:`, ""] : [`Under ${x.floor} holders: ${x.too_few}.`, ""],
+  ];
+}
+
+function exitTable(x) {
+  const t = el("table"), head = el("tr"), keys = Object.keys(x.medians);
+  head.append(el("th", ""), ...keys.map((k) => el("th", k)));
+  const row = (name, q, f) => { const r = el("tr"); r.append(el("td", name), ...keys.map((k) => el("td", f(q[k])))); return r; };
+  t.append(head, row("Median multiple", x.medians, (v) => v.toFixed(3)), row("Closed exits a holder", x.exits_per_holder, String));
+  return t;
+}
+
+function exitStated(x) {
+  return [`${x.capped} of the ${x.entries} holders' histories hit the ${x.row_cap}-row cap: their older trades are not read.`,
+    `A few wallets may carry most exits: the largest holder carries ${pct(x.largest_share)} of the closed exits.`,
+    `Read from the exit index built from the histories with SHA-256 ${x.built_from ? x.built_from.sha256.slice(0, 12) + "…" : "—"}.`];
+}
 
 function mix(a, b, f) {
   const css = getComputedStyle(document.documentElement);

@@ -1801,6 +1801,45 @@ it is `in force`.
   reuses receipts costs only what is new; refusing by the record keeps the 7-day window one rule. **Source:** Ghost,
   2026-11-18, in chat ("whats important is that I can target a token on a live stream, and generate a heatmap for
   the interviewer"); Claude Fable (the ruling tier), under Ghost's delegation (R-052's); Ghost may overrule (J-154).
+- **Amended, 2026-11-18 (the ruling tier): the past exits of a launch's holders, a description.** (1) Beside the
+  cost-basis view the page may show what the holders at the chosen moment did before on other tokens of `0x8315f1eb…`:
+  history, not a forecast, and it says so in those words. It reads this launch's history entry of each known-basis
+  holder (the rows before that wallet's first buy here), Avalanche only; no such panel on Solana's histories before
+  T-08's Solana line is on record (R-047). (2) An exit is closed when the position has a priced buy, no unpriced
+  inflow, and priced sells of 90% to 100% of the tokens bought; its multiple is the wallet's own AVAX received over
+  its own AVAX paid (the transaction's value or the internal transaction to the launchpad, less the refund; the
+  internal transaction from it), fees included, no USD, the fee ratio never used to make an amount (R-058's second
+  amendment, 2). (3) Shown: the holders with a closed exit out of the known-basis holders, and the share of supply
+  those holders hold (coverage, the one supply figure); at 20 such holders or more, the q10, q25, q50, q75 and q90, or
+  a log histogram, of each holder's median multiple over all its closed exits, one value a holder, and the
+  distribution of exits a holder; under 20, the counts only and "too few holders for a distribution". Round trips (a
+  buy and a sell at an unmoved price, the rule a constant of the reader) are in the medians and counted apart as
+  "closed at the fees, price unmoved". Holders with no history, or no closed exit, are counted, never filled in. (4)
+  Stated on the page: fees are included, so a round trip reads 0.975; only closed exits on the curve are read, with
+  the counts of pool, router and transfer exits and of positions still open, so the picture leans to quick exits near
+  1; how many entries hit the 200-row cap; a history ends at the wallet's first buy here; the window's holders, not
+  today's; a few wallets may carry most exits (the largest holder's share of exits stated). (5) Refused: any mark,
+  level or band on this launch's price axis; any multiple applied to a holder's cost or to the price; any take-profit
+  or stop-loss for a holder; any multiple beside a wallet's cost or balance in a row; any figure that weights or
+  splits supply by the value of a multiple ("holders with median over 1 hold X%"); any sum into a bar. These are
+  R-061's sub-bars: `frontcolumn.FORECAST` stands unchanged, and R-061's open point stays Ghost's. (6) The reader is
+  its own module under `scripts/checks`, tested and mutated, checked against the census swaps it overlaps;
+  `arena_history`, `HISTORY` and `past_positions` are unchanged, `quote_amount` stays null, and nothing on T-08's,
+  T-07's or the harness's import path imports the reader. Its numbers are not a trial, a probe or a finding: they
+  enter no threshold, no design of T-08, T-07 or the level traits, and no document but the journal's coverage counts.
+  (7) The page reads a prebuilt index of the histories' priced curve trades, `<data>/avax/exits/`, built by a CLI
+  (`scripts/`, logic in `scripts/checks`), never by the server; it carries the SHA-256 of the histories it was built
+  from, has a manifest row as a derived extract, is in R2 by its hash and in `data/viewer.tsv` (hashes only; the raw
+  histories are not added); it is read by the front end only, never by a labelling pass, T-08, T-07, the harness, a
+  probe or a count in a document. With no index, the page says "no exit index on disk"; there is no fallback to the
+  raw file. (8) A live launch shows "no histories for this launch's holders"; the page sends no history request, and
+  the index is not read for a live launch's holders. A history fetch from the page needs its own ruling, with a count
+  first. **Why:** a ratio about other tokens, with its coverage and its limits beside it, describes; joined to this
+  launch's price, cost or supply it is the forecast R-061 holds back until a model is measured; 20 holders make a
+  decile more than one wallet's word; a reader of its own leaves T-08's input as it was ruled, and Avalanche's levels
+  cannot leak into a Solana test of patience so long as no number leaves the page. **Source:** Ghost, 2026-11-18, in
+  chat ("Yes lets do that"); Claude Fable (the ruling tier), under Ghost's delegation (R-052's); Ghost may overrule
+  (J-158).
 - **Why:** the five points were open in the TODO; each answer is the one the rules already imply (R-009, HAR-09,
   R-050, R-056, the supply-chain and data rules), so the page can be built without a question that costs Ghost hours.
 - **Held by:** `test/test_frontend.py`, `test/test_frontlive.py`, `test/test_frontrecord.py`,
@@ -1811,7 +1850,9 @@ it is `in force`.
   `test/test_frontend_named.py`, `scripts/frontend_named.py`; the live demo (the fifth amendment):
   `test/test_frontlive_demo.py`, `scripts/checks/frontlive_list.py`, `scripts/checks/frontlive_refresh.py`; the
   cost-basis view (the third amendment's (3)) and its profit column: `test/test_frontheat.py`,
-  `scripts/checks/frontheat.py`, `scripts/checks/frontcolumn.py`.
+  `scripts/checks/frontheat.py`, `scripts/checks/frontcolumn.py`; the past exits (the sixth amendment):
+  `test/test_frontexits.py`, `test/test_viewerlist.py`, `scripts/checks/frontexits.py`, `scripts/checks/exitsindex.py`,
+  `scripts/exits_index.py`, `scripts/checks/viewerlist.py`.
 - **Source:** Ghost's order of 2026-11-16 and 2026-11-17 ("start on the front end while the fetches run"); the
   five answers by Claude Opus (coordinator), 2026-11-17; Ghost may overrule any of them (J-138).
 - **Status:** in force

@@ -11,7 +11,9 @@ Labelled addresses (pools, the launchpad) are not positions (costbasis). Quote u
 the quote's USD series at its own time (`frontend.in_usd`, the chart's rule), which needs a USD price for every buy
 up to the end; else USD is refused and the count of unpriced buys said. Pure but for reading parquet: no network,
 no clock, nothing written; the positions of a launch are kept in memory only (`CACHE`). Beside the map, `column` is the
-profit column at the last trade by the end (`frontcolumn.py`, slice (ix)), from the same cached positions and axis."""
+profit column at the last trade by the end (`frontcolumn.py`, slice (ix)), from the same cached positions and axis;
+`exits` the past exits of that moment's known-basis holders, read from the exit index only (`frontexits.py`, slice (x)).
+"""
 from __future__ import annotations
 
 import math
@@ -20,7 +22,7 @@ from pathlib import Path
 import polars as pl
 
 from neonrain.actors import costbasis
-from scripts.checks import frontcolumn, frontend
+from scripts.checks import frontcolumn, frontend, frontexits
 
 COLUMNS = 120  # time columns; measured (J-149): the most traded census launch in about 0.2 s
 BINS = 60  # log-spaced price bins
@@ -151,7 +153,7 @@ def header(net: frontend.Network, launch: dict, as_of: int | None, usd: bool, li
             "units": "USD" if usd else net.quote, "live": live, "note": NOTE, "window": WINDOW,
             "convention": CONVENTION, "prediction": frontend.NO_MODEL, "empty": None, "times": [], "edges": [],
             "price": [], "columns": [], "labelled": [], "column": None,
-            "forecast": frontcolumn.FORECAST}
+            "forecast": frontcolumn.FORECAST, "exits": None}
 
 
 def heatmap(data: Path, key: str, token: str, as_of: int | None = None, usd: bool = False) -> dict:
@@ -175,4 +177,5 @@ def heatmap(data: Path, key: str, token: str, as_of: int | None = None, usd: boo
     cuts, times = edges([p for _, p in points], BINS), column_times(start, end, COLUMNS)
     found = grid(states(held, times), cuts, [last_price(points, t) for t in times])
     return {**out, "times": times, "edges": cuts, "price": points, "columns": found,
-            "column": frontcolumn.column(held, points, cuts, end), "labelled": marked(swaps, transfers, labels, end)}
+            "column": frontcolumn.column(held, points, cuts, end), "labelled": marked(swaps, transfers, labels, end),
+            "exits": frontexits.panel(data, net.key, launch["launch_id"], live, held, points, end)}
