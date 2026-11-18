@@ -104,7 +104,9 @@ def frames() -> labelpass.Frames:
                             schema=launchfetch.LAUNCH_SCHEMA, orient="row")
     venues = pl.DataFrame([("sol", ln, f"{ln}-curve", "curve", 0, CREATED, "SOL") for ln in ("L1", "L2")],
                           schema=VENUES, orient="row")
-    moves = pl.DataFrame([("sol", "L1", CREATED + 10, 50, 2001, "curve", SAMPLED[0], 100.0)], schema=TRANSFERS,
+    # the mint first: without it the curve's balance is below −1e−9 × minted and TKH-04 refuses L1 (NR-F-22)
+    moves = pl.DataFrame([("sol", "L1", CREATED, 1, 0, None, "curve", 1e9),
+                          ("sol", "L1", CREATED + 10, 50, 2001, "curve", SAMPLED[0], 100.0)], schema=TRANSFERS,
                          orient="row")
     return labelpass.Frames(launches, venues, swaps(), moves, pl.DataFrame(schema=LABELS),
                             pl.DataFrame(schema=launchfetch.CREATES), {})
@@ -167,6 +169,9 @@ def test_the_real_command_never_runs_without_run_and_a_trials_path(monkeypatch: 
     assert module.main(["real", *paths, "--trials", str(tmp_path / "t.tsv")]) == 0
 
 
+# A dry report's left_out after R-057's amendment of 2026-11-18: two launches left out, 3 + 4 entries in them
+LEFT = {"launch_not_in_market": 0, "labelled_address": 0, "incomplete_transfers": ["La", "Lb"],
+        "incomplete_transfers_entries": {"uncapped": 3, "capped": 4, "launches": 2}}
 FIVE = ("universe_index", "histories_index", "quote_usd", "launches_labelled", "address_labels")
 
 
@@ -214,14 +219,14 @@ def test_the_real_inputs_carry_the_address_labels_hash_and_the_run_refuses_anoth
     got = t08_real.real_inputs(frames(), held, labelled(), quote(last=UNTIL + 86_400), {"quote_usd": "q"})
     assert got.manifest == {"quote_usd": "q", "address_labels": t08_real.labels_hash(got.market.labels)}
     with pytest.raises(ValueError, match="missing manifest key universe_index"):
-        t08_real.run_once(got, tmp_path / "t.tsv", __import__("datetime").date(2026, 11, 16))
+        t08_real.run_once(got, tmp_path / "t.tsv", __import__("datetime").date(2026, 11, 16), LEFT)
 
 
 def test_run_exits_2_on_a_missing_or_extra_manifest_key(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     module = cli()
     ran = []
-    monkeypatch.setattr(t08_real, "assemble", lambda *a, **k: ({"counts": 1}, object()))
-    monkeypatch.setattr(t08_real, "run_once", lambda *a, **k: ran.append(1) or 0)
+    monkeypatch.setattr(t08_real, "assemble", lambda *a, **k: ({"counts": 1, "left_out": LEFT}, object()))
+    monkeypatch.setattr(t08_real, "run_once", lambda *a, **k: ran.append(a[3]) or 0)
     for name in ("u", "h", "q", "l", "x"):
         (tmp_path / name).write_text(name)
     paths = ["--windows", str(tmp_path), "--histories", str(tmp_path), "--quote", str(tmp_path / "q"),
@@ -232,7 +237,7 @@ def test_run_exits_2_on_a_missing_or_extra_manifest_key(monkeypatch: pytest.Monk
     assert module.main(["real", *whole, "--manifest", f"extra={tmp_path / 'x'}"]) == 2
     assert module.main(["real", *whole, "--manifest", f"address_labels={tmp_path / 'x'}"]) == 2
     assert ran == []
-    assert module.main(["real", *whole]) == 0 and ran == [1]
+    assert module.main(["real", *whole]) == 0 and ran == [LEFT]  # the dry report's left_out reaches the run
 
 
 def test_the_real_run_takes_the_token_harness_defaults_as_r057_3_names_them() -> None:
@@ -338,17 +343,18 @@ def test_run_once_hands_the_run_its_settings_and_writes_once(monkeypatch: pytest
     manifest = {k: k for k in FIVE}
     inputs = t08.Inputs(None, None, None, manifest)  # type: ignore[arg-type]
     day = datetime.date(2026, 11, 16)
-    assert t08_real.run_once(inputs, tmp_path / "t.tsv", day) == [7]
+    assert t08_real.run_once(inputs, tmp_path / "t.tsv", day, LEFT) == [7]
     assert calls == [("run", (inputs, tg.TargetConfig(), t08_real.REAL_SPANS), {}),
                      ("hashes", (tg.TargetConfig(), t08_real.REAL_SPANS, split.GROUPS, t08.SHRINK, manifest), {}),
-                     ("write", (tmp_path / "t.tsv", "grid"), {"day": day, "horizon": 86_400, "runs": ("ha", "hb")})]
+                     ("write", (tmp_path / "t.tsv", "grid"), {"day": day, "horizon": 86_400, "runs": ("ha", "hb"),
+                                                             "extra": ("incomplete_transfers=2", "incomplete_entries=7")})]
 
 
 def test_run_once_names_every_manifest_problem(tmp_path: Path) -> None:
     from scripts.checks import t08
     inputs = t08.Inputs(None, None, None, {"x": "1"})  # type: ignore[arg-type]
     with pytest.raises(ValueError) as refused:
-        t08_real.run_once(inputs, tmp_path / "t.tsv", __import__("datetime").date(2026, 11, 16))
+        t08_real.run_once(inputs, tmp_path / "t.tsv", __import__("datetime").date(2026, 11, 16), LEFT)
     assert str(refused.value) == "T-08: " + "; ".join(t08_real.manifest_problems(["x"]))
     assert str(refused.value).count("; ") == 5
 

@@ -20,7 +20,9 @@ refuses on as JSON. It runs T-08 only with both `--run` and `--trials` (the real
 files, which also check every window file read against its hash, refused on a mismatch), `quote_usd` (`--quote`) and
 `launches_labelled` (`--labels`), each the file's SHA-256, and `address_labels`, computed by the assembler;
 `--manifest` adds a key by name. Under `--run` the keys must be exactly these five: a missing, repeated or extra one
-exits 2 before anything is read; a dry assembly may have none. Exit 1 when the assembly refuses.
+exits 2 before anything is read; a dry assembly may have none. Exit 1 when the assembly refuses. A launch whose
+transfers are incomplete is left out whole and counted under `left_out` (R-057 as amended 2026-11-18); the dry
+assembly builds every kept launch's ledger at every cell and prints the phantom-holder bound (`phantom`).
 
     PYTHONPATH=. .venv/bin/python scripts/t08.py real --chain avalanche --census DIR --census-index FILE
         --histories DIR --quote FILE [--labels FILE] [--reading lower|middle|upper]
@@ -111,7 +113,7 @@ def real_command(args: argparse.Namespace) -> int:
     if not args.run:
         print("not run: T-08 runs once, with --run and --trials (R-052 (C) 8)", file=sys.stderr)
         return 0
-    print(json.dumps({"trials_so_far": t08_real.run_once(inputs, args.trials, args.day)}))
+    print(json.dumps({"trials_so_far": t08_real.run_once(inputs, args.trials, args.day, report["left_out"])}))
     return 0
 
 
