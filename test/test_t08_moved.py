@@ -82,3 +82,11 @@ def test_the_never_mover_predicate_is_one_function() -> None:
     # R-052 (C) 9: the dry assembly's phantom bound and the metric read the same function, never a second copy
     assert not hasattr(t08_incomplete, "never_falls") and not hasattr(t08_incomplete, "latest")
     assert "t08.never_falls(" in open(t08_real.__file__).read()
+
+
+def test_the_largest_launch_is_keyed_by_chain_and_launch(ran: tuple[t08.Inputs, t08.Run]) -> None:
+    _, found = ran
+    rows = frame([("L1", "a", 1), ("L1", "b", 1)])
+    rows = pl.concat([rows, rows.head(1).with_columns(pl.lit("avax").alias("chain"))])  # the same id on another chain
+    made = found._replace(scored={**found.scored, "LSS_holder_own": rows}, never=())
+    assert t08_lines.moved_note(made).endswith("largest_launch_rows=2/3")
