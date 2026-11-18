@@ -94,6 +94,24 @@ def test_a_cell_without_a_price_or_a_quote_builds_no_ledger() -> None:
     no_price = built._replace(swaps=built.swaps.with_columns(quote_amount=pl.lit(0.1)))  # 15 USD < q_min
     assert t08_incomplete.incomplete(no_price, CONFIG) == []
     assert t08_incomplete.incomplete(built, CONFIG) == [("sol", "LA")]
+    # a deficit that stays: cells before the first print (C + 5000) are passed over, and the first with one refuses it
+    lasting = market([("LA", 5.0, C + 20, None)])
+    late_print = lasting._replace(swaps=lasting.swaps.with_columns(time=pl.lit(C + 5000, pl.Int64),
+                                                                   height=pl.lit(5001, pl.Int64)))
+    check_token_market(late_print)
+    assert t08_incomplete.incomplete(late_print, CONFIG) == [("sol", "LA")]
+    assert harness_refuses(late_print, "LA")
+    # the config's q_min decides the prints: at 1,000 USD the 150 USD buy makes none, so no cell is built
+    assert t08_incomplete.incomplete(lasting, CONFIG._replace(q_min=1000.0)) == []
+
+
+def test_a_dead_launch_has_no_cell_from_its_end() -> None:
+    # TKH-07: cells stop before `end`; a deficit made after a dead launch's end is never seen by the run
+    built = market([("LA", 5.0, C + DAY + 10, None)])
+    dead = built._replace(launches=built.launches.with_columns(end=pl.lit(C + DAY, pl.Int64), end_kind=pl.lit("dead")))
+    check_token_market(dead)
+    assert t08_incomplete.incomplete(dead, CONFIG) == [] and not harness_refuses(dead, "LA")
+    assert t08_incomplete.incomplete(built, CONFIG) == [("sol", "LA")] and harness_refuses(built, "LA")
 
 
 def test_the_synthetic_market_loses_nothing() -> None:
@@ -116,6 +134,9 @@ def test_without_leaves_a_launch_out_whole_and_recomputes_observed_until() -> No
     assert kept.observed_until == C + 3 * DAY and kept.quote_usd["time"].max() == C + 3 * DAY - 300
     assert kept.labels.equals(built.labels)  # the labels frame stays whole (address_labels' hash)
     check_token_market(kept)
+    three = market([("LA", 0.0, C + 100, None), ("LB", 5.0, C + 100, None), ("LC", 5.0, C + 100, None)])
+    two = t08_incomplete.without(three, [("sol", "LB"), ("sol", "LC")])  # two keys: rows, not columns
+    assert two.launches["launch_id"].to_list() == ["LA"] and two.swaps["launch_id"].unique().to_list() == ["LA"]
     same = t08_incomplete.without(built, [])
     assert all(getattr(same, n).equals(getattr(built, n)) for n in built._fields[:6])
     assert same.observed_until == built.observed_until
@@ -128,6 +149,9 @@ def test_the_entries_of_the_left_out_launches_are_counted_by_stratum() -> None:
     assert t08_incomplete.entry_counts(found, [("sol", "LB"), ("sol", "LC")]) == {
         "uncapped": 1, "capped": 3, "launches": 2}
     assert t08_incomplete.entry_counts(found, []) == {"uncapped": 0, "capped": 0, "launches": 0}
+    # a launch is (chain, launch_id): LC on two chains is two launches
+    assert t08_incomplete.entry_counts(found, [("sol", "LB"), ("sol", "LC"), ("eth", "LC")]) == {
+        "uncapped": 1, "capped": 4, "launches": 3}
 
 
 def test_the_notes_count_launches_and_entries() -> None:
@@ -196,9 +220,10 @@ def test_the_phantom_bound_reads_the_uncapped_scored_rows_and_their_launches() -
     found = rows([("L1", "a", 3, False, False), ("L1", "a", 3, False, False), ("L1", "b", 9, False, False),
                   ("L2", "c", 3, False, False), ("L3", "a", 2, False, False), ("L4", "a", 5, True, False),
                   ("L5", "a", 5, False, True)])
-    phantoms = {("sol", "L1", "a"), ("sol", "L3", "a"), ("sol", "L4", "a"), ("sol", "L5", "a")}
+    phantoms = {("sol", "L1", "a"), ("sol", "L1", "b"), ("sol", "L3", "a"), ("sol", "L4", "a"), ("sol", "L5", "a")}
+    # two phantom holders in L1 are one launch
     assert t08_incomplete.phantom_bound(found, phantoms) == {
-        "rows": 2, "of_rows": 4, "row_share": 0.5, "launches": 1, "of_launches": 2, "launch_share": 0.5}
+        "rows": 3, "of_rows": 4, "row_share": 0.75, "launches": 1, "of_launches": 2, "launch_share": 0.5}
     assert t08_incomplete.phantom_bound(found.clear(), phantoms) == {
         "rows": 0, "of_rows": 0, "row_share": None, "launches": 0, "of_launches": 0, "launch_share": None}
 
@@ -232,11 +257,48 @@ def test_the_dry_assembly_counts_a_left_out_launch_and_its_entries(tmp_path: Pat
     labelled(("ok", "ok")).write_parquet(labels_path)
     report, inputs = t08_real.assemble(windows, held, quote_path, labels_path, {})
     assert inputs is not None and report["refused"] == []
-    assert report["left_out"]["incomplete_transfers"] == ["L1"]
-    assert report["left_out"]["incomplete_transfers_entries"] == {"uncapped": 1, "capped": 0, "launches": 1}
+    assert report["left_out"] == {"launch_not_in_market": 0, "labelled_address": 0, "incomplete_transfers": ["L1"],
+                                  "incomplete_transfers_entries": {"uncapped": 1, "capped": 0, "launches": 1}}
     assert inputs.market.launches["launch_id"].to_list() == ["L2"] and inputs.market.transfers.height == 0
     assert inputs.entries["launch_id"].to_list() == ["L2"]  # L1's entry left out with it
     assert (report["market"]["launches"], report["market"]["entries"]) == (1, 1)
     # every kept cell of L2 (4 early offsets, then hourly to 6 days: 144) has its ledger built; none has a holder
     assert report["ledgers"] == {"launches": 1, "cells": 148}
     assert report["phantom"]["of_rows"] == 0
+
+
+def test_the_dry_run_counts_a_launch_by_chain_and_id() -> None:
+    # every kept ledger at every cell: LA and LB on Solana, LA again on another chain, 52 cells each (4 early offsets,
+    # then hourly to 2 days); a launch is (chain, launch_id), so three
+    from scripts.checks import t08
+    one = market([("LA", 0.0, C + 100, None), ("LB", 0.0, C + 100, None)])
+    other = [frame.filter(pl.col("launch_id") == "LA").with_columns(chain=pl.lit("eth"), height=pl.col("height") + 1000)
+             for frame in (one.swaps, one.transfers)]
+    two = one._replace(launches=pl.concat([one.launches, one.launches.head(1).with_columns(chain=pl.lit("eth"))]),
+                       venues=pl.concat([one.venues, one.venues.head(1).with_columns(chain=pl.lit("eth"))]),
+                       swaps=pl.concat([one.swaps, other[0]]), transfers=pl.concat([one.transfers, other[1]]))
+    check_token_market(two)
+    inputs = t08.Inputs(two, pl.DataFrame(schema=t08_real.ENTRY), pl.DataFrame(schema=t08_real.HISTORY), {})
+    refused, ledgers, bound = t08_real.dry_run(inputs)
+    assert (refused, ledgers) == ([], {"launches": 3, "cells": 156})
+    assert bound == {"rows": 0, "of_rows": 0, "row_share": None, "launches": 0, "of_launches": 0,
+                     "launch_share": None}
+
+
+def test_the_dry_run_reads_the_phantom_rows_of_a_dead_launch(tmp_path: Path) -> None:
+    # the stored universe with its curve labelled `pool` and L1 dead at created + 3 days: SAMPLED[0] (3 past
+    # positions, uncapped) holds all of Q and never sends, so each of its holder cells before L1's last day is a
+    # phantom row; cells from end − H on end in the window and are not counted
+    from test_t08_real import SAMPLED, frames, labelled
+    from test_t08_real_assembly import stored
+    windows, held, quote_path, labels_path = stored(tmp_path)
+    plain = {name: getattr(frames(), name) for name in launchfetch.SCHEMAS}
+    plain["labels"] = pl.DataFrame([("sol", "curve", "pool")], schema=LABELS, orient="row")
+    launchfetch.write_window(launchfetch.window_folder(windows, 0), launchfetch.Window(plain, {"n": 0}))
+    labelled().with_columns(end=pl.when(pl.col("launch_id") == "L1").then(C + 3 * DAY).otherwise(None),
+                            end_kind=pl.when(pl.col("launch_id") == "L1").then(pl.lit("dead"))
+                            .otherwise(pl.lit("alive"))).write_parquet(labels_path)
+    report, inputs = t08_real.assemble(windows, held, quote_path, labels_path, {})
+    assert inputs is not None and report["refused"] == [] and SAMPLED[0] in inputs.entries["holder_id"].to_list()
+    assert report["phantom"] == {"rows": 51, "of_rows": 51, "row_share": 1.0, "launches": 1, "of_launches": 1,
+                                 "launch_share": 1.0}
