@@ -125,6 +125,24 @@ def test_measured_and_write_seed_hand_on_the_rehearsals_settings(monkeypatch: py
 
 
 
+# R-057 as amended 2026-11-18 (2): the real run's notes carry the two counts; without them every pin above holds
+def test_the_real_runs_two_keys_end_every_note_before_undefined(ran: tuple[t08.Inputs, t08.Run], tmp_path: Path) -> None:
+    inputs, found = ran
+    extra = ("incomplete_transfers=19", "incomplete_entries=52")
+    tail = "; incomplete_transfers=19; incomplete_entries=52"
+    for run in (found, undefined(found)):
+        plain, keyed = t08_lines.lines(run, ts.SYNTHETIC_TARGET.H), t08_lines.lines(run, ts.SYNTHETIC_TARGET.H, extra)
+        assert keyed.text == plain.text + tail
+        for before, after in zip(plain.pooled + plain.own, keyed.pooled + keyed.own):
+            head, cut, reason = before[3].partition("; undefined: ")
+            assert after[:3] == before[:3] and after[3] == head + tail + cut + reason
+    runs = t08_lines.hashes(ts.SYNTHETIC_TARGET, SPANS, GROUPS, t08.SHRINK, inputs.manifest)
+    path = tmp_path / "t.tsv"
+    t08_lines.write(path, undefined(found), day=DAY, horizon=ts.SYNTHETIC_TARGET.H, runs=runs, extra=extra)
+    body = path.read_text().splitlines()[1:]
+    assert body and all("incomplete_transfers=19; incomplete_entries=52" in line for line in body)
+
+
 def undefined(found: t08.Run) -> t08.Run:
     """(a)'s BS_top_now and every statistic but the uncapped S undefined in every cell."""
     pooled = {cell: {**v, "BS_top_now": None} for cell, v in found.pooled.items()}

@@ -6,7 +6,10 @@ only with `--run` and a trials path (R-052 (C) 8: the real file is written once)
 
 - The market (TKH-03): the windows' frames restricted to the launches the pass priced (`price_state` `ok`), with
   the pass's `end` and `end_kind`; the series cut at `observed_until` (the launches' latest); `check_token_market`
-  run on it. Without the labels, or with a series that does not cover the universe's launches (first `created` to
+  run on it. A launch whose transfers are incomplete (`t08_incomplete.incomplete`: TKH-04 would refuse its
+  ledger at a cell the run builds) is left out whole before that check (R-057 as amended 2026-11-18, NR-F-22),
+  counted under `left_out` (`incomplete_transfers`, `incomplete_transfers_entries`), never under `refused`, since
+  a refusal returns no inputs. Without the labels, or with a series that does not cover the universe's launches (first `created` to
   last `observed_until` plus the pass's `QUOTE_SLACK`), it refuses (NotReady): T-08 runs only after the series and
   the labelling pass are complete (R-052 (B) 11).
 - The entries (R-045 (b) as amended): every fetched wallet of a holder window (`day_index % 4 == 0`) whose launch
@@ -29,11 +32,11 @@ from typing import NamedTuple
 import polars as pl
 
 from neonrain.chain.windows import holder_sampled, windows
-from neonrain.harness.market import StampRefused
+from neonrain.harness.market import LayoutRefused, StampRefused
 from neonrain.tokenharness import split
 from neonrain.tokenharness import targets as tg
 from neonrain.tokenharness.market import LABELS, LAUNCHES, QUOTE_USD, TokenMarket, check_token_market, strictly_earlier
-from scripts.checks import historyfetch, labelpass, launchfetch, t08, t08_lines
+from scripts.checks import historyfetch, labelpass, launchfetch, t08, t08_incomplete, t08_lines
 from scripts.checks.t08 import MIN_PAST, Inputs, first_buys, past_positions
 
 ENTRY = {"chain": pl.String, "launch_id": pl.String, "holder_id": pl.String, "capped": pl.Boolean,
@@ -151,7 +154,8 @@ def readiness(frames: labelpass.Frames, labelled: pl.DataFrame | None, quote: pl
 
 
 def market(frames: labelpass.Frames, labelled: pl.DataFrame | None, quote: pl.DataFrame) -> TokenMarket:
-    """The TokenMarket of the priced launches (the module docstring), checked by `check_token_market`."""
+    """The TokenMarket of the priced launches whose transfers are complete (the module docstring), checked by
+    `check_token_market`; the whole priced market is checked first, since the predicate reads a checked market."""
     reasons = readiness(frames, labelled, quote)
     if reasons or labelled is None:
         raise NotReady("T-08: " + "; ".join(reasons))
@@ -162,7 +166,9 @@ def market(frames: labelpass.Frames, labelled: pl.DataFrame | None, quote: pl.Da
     built = TokenMarket(launches, picked.venues, picked.swaps, picked.transfers, frames.labels.select(list(LABELS)),
                         quote.filter(pl.col("time") <= until), until)
     check_token_market(built)
-    return built
+    kept = t08_incomplete.without(built, t08_incomplete.incomplete(built, tg.TargetConfig()))
+    check_token_market(kept)
+    return kept
 
 
 def real_inputs(frames: labelpass.Frames, held: Histories, labelled: pl.DataFrame | None, quote: pl.DataFrame,
@@ -253,9 +259,35 @@ def assemble(windows_dir: Path, histories_dir: Path, quote_path: Path, labels_pa
     if report["refused"]:
         return report, None
     inputs = real_inputs(frames, held, labelled, quote, manifest)
+    gone = left_out_launches(labelled, inputs.market.launches)
+    report["left_out"] |= {"incomplete_transfers": [ln for _, ln in gone],
+                           "incomplete_transfers_entries": t08_incomplete.entry_counts(found, gone)}
     report["market"] = summary(inputs.entries, inputs.history, inputs.market.swaps)
     report["market_contract_swaps"] = contract_swaps(inputs.market.swaps, inputs.market.labels, inputs.market.launches)
-    return report, inputs
+    report["refused"], report["ledgers"], report["phantom"] = dry_run(inputs)
+    return report, None if report["refused"] else inputs
+
+
+def left_out_launches(labelled: pl.DataFrame, kept: pl.DataFrame) -> list[tuple[str, str]]:
+    """The priced launches `market` left out (their transfers incomplete), sorted by (chain, launch_id)."""
+    priced = labelled.filter(pl.col("price_state") == "ok").select("chain", "launch_id")
+    return sorted(priced.join(kept.select("chain", "launch_id"), on=["chain", "launch_id"], how="anti").iter_rows())
+
+
+def dry_run(inputs: Inputs) -> tuple[list[str], dict | None, dict | None]:
+    """The run's own path up to the fit (R-057 as amended 2026-11-18 (6)): every kept launch's ledger at every
+    cell the run builds (`targets.labels` at `TargetConfig()`, as `t08.run` calls it), then the phantom-holder upper
+    bound over the uncapped scored rows (`t08_incomplete.phantom_bound`). A refusal is named and stops it: no inputs."""
+    config = tg.TargetConfig()
+    try:
+        labels = tg.labels(inputs.market, config)
+    except LayoutRefused as refused:
+        return [f"T-08: the harness refused a kept launch's ledger: {refused}"], None, None
+    rows, _ = t08.coordinates(inputs, labels, config.H)
+    market = inputs.market
+    phantoms = t08_incomplete.never_falls(inputs.entries, market.swaps, market.transfers)
+    ledgers = {"launches": labels.cells.select("chain", "launch_id").unique().height, "cells": labels.cells.height}
+    return [], ledgers, t08_incomplete.phantom_bound(rows, phantoms)
 
 
 # R-051, R-053: the real run takes the token harness's documented defaults (TKH-08's H, TKH-13's spans); the
@@ -264,13 +296,15 @@ def assemble(windows_dir: Path, histories_dir: Path, quote_path: Path, labels_pa
 REAL_SPANS = {"design": split.DESIGN, "min_train": split.MIN_TRAIN, "step": split.STEP}
 
 
-def run_once(inputs: Inputs, trials: Path, day: date) -> list[int]:
-    """T-08's real run, once: both models, then their lines written to `trials` (`t08_lines.write`); ValueError
-    when the manifest's keys are not exactly MANIFEST_KEYS (R-057 (4))."""
+def run_once(inputs: Inputs, trials: Path, day: date, left_out: dict) -> list[int]:
+    """T-08's real run, once: both models, then their lines written to `trials` (`t08_lines.write`), every note
+    carrying `incomplete_transfers=` and `incomplete_entries=` from the dry report's `left_out` (R-057 as amended
+    2026-11-18 (2)); ValueError when the manifest's keys are not exactly MANIFEST_KEYS (R-057 (4))."""
     problems = manifest_problems(list(inputs.manifest))
     if problems:
         raise ValueError("T-08: " + "; ".join(problems))
+    extra = t08_incomplete.notes(left_out)
     config = tg.TargetConfig()
     found = t08.run(inputs, config, REAL_SPANS)
     runs = t08_lines.hashes(config, REAL_SPANS, split.GROUPS, t08.SHRINK, inputs.manifest)
-    return t08_lines.write(trials, found, day=day, horizon=config.H, runs=runs)
+    return t08_lines.write(trials, found, day=day, horizon=config.H, runs=runs, extra=extra)

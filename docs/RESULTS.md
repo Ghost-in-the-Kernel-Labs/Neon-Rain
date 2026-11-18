@@ -383,6 +383,27 @@ reproduced, and whether the warm-up stands is the ruling tier's. Refused, as R-0
 swaps stay in `swaps`: 71,539 of 698,642 (0.102), the latest at age 69,263 s; that share and age are reported
 beside T-08's and T-07's numbers.
 
+**2026-11-18, before the run: the run is pending under R-057's amendment of 2026-11-18 (NR-F-22).** The one real run
+stopped before writing anything (`harness/trials.tsv` byte-identical to `main`, no S, LS or LSD value printed): TKH-04
+refused a launch whose transfers are incomplete. Under the amendment `t08_real.market` leaves out, before
+`check_token_market`, every launch the harness's own ledger would refuse at a cell the run builds: its launches row,
+venues, swaps, transfers, cells and entries. The dry assembly (`scripts/t08.py real`, no `--run`) on the files of J-164
+gives the counts of record: **19 launches left out** (17 dead, 2 alive), **52 wallet-entries** in them (20 uncapped,
+32 capped) on 4 launches; the market then holds 9,164 entries on 619 launches: uncapped 2,199 entries, **1,777 scored
+on 228 launches** (1,714 wallets, median past 20.0); capped 6,965, 6,900 scored on 557 launches (median 43.0). The
+contract's swaps are 71,539 of the market's 549,838 (0.130; the 19 held 148,804 swaps). Every kept launch's ledger was
+built at every cell the run builds (2,025 launches with a kept cell, 36,762 cells): no refusal, `refused` empty. Stated
+beside the result, as the amendment asks: **the selection**: bundle-and-dump launches are under-represented, and the
+selection was made on each launch's whole window, before any score existed; **19 is a lower bound** (a missing transfer
+that never drives a balance below the tolerance is not caught); **the phantom-holder upper bound**: of the uncapped
+scored rows (holder cells of entries with at least 3 past positions, the launch not ending in the window; the stratum
+needs the fit and is not applied), **5,330 of 9,006 (0.592)** come from wallet-entries whose address sends nothing after
+its last buy through `observed_until`, on **13 of their 45 launches (0.289)**. Not every such holder is a phantom, so this
+bounds the share from above; where it is a phantom its label leans toward "holds" (R-052 (B) 8's patience bias). A
+description: it changes no reading of R-051 or R-053. The uncapped scored rows outside a launch's last window come
+from 45 launches before the stratum is applied, fewer than R-051's 80, so this count, not S, may decide the
+reading ("undecided, not a null"): stated here before the run, for the coordinator (J-165).
+
 ## T-07: do the aggregate features add to crypto momentum on the top and bottom targets? (10.5; written 2026-11-14, before any aggregate feature exists or runs)
 
 **The question** (ROADMAP §6, phase 10's Check; R-040's O1): on held-out launches (TKH-14's group axis), does a
