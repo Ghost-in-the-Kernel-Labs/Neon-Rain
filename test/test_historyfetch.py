@@ -353,3 +353,41 @@ def test_a_failing_page_fails_the_window_whole(tmp_path: Path) -> None:
     with pytest.raises(launchfetch.FetchError):
         hf.run(fetcher, windows().head(1), tmp_path / "uni", tmp_path / "out", Clock())
     assert not (tmp_path / "out" / "day_000").exists()
+
+
+class Budget(Helius):
+    """Helius answering 429 "max usage reached" once `allowed` calls are spent (J-168: the free plan's budget)."""
+
+    def __init__(self, chain: dict[str, list[dict]], allowed: int) -> None:
+        super().__init__(chain)
+        self.allowed = allowed
+
+    def __call__(self, method: str, url: str, headers: dict[str, str], body: bytes | None) -> tuple[int, bytes]:
+        if len(self.calls) >= self.allowed:
+            self.calls.append(("refused", {}))
+            return 429, b"max usage reached"
+        return super().__call__(method, url, headers, body)
+
+
+def test_a_window_cut_by_the_budget_resumes_wallet_by_wallet(tmp_path: Path) -> None:
+    first, second = pick(2, True)
+    write_universe(tmp_path / "uni" / "day_000", [swap(first, "L1", ENTRY, 10, 1), swap(second, "L2", ENTRY + 5, 11, 1)])
+    table = windows().head(21).filter(pl.col("day_index") == 0)
+    chain = {first: [curve_buy(first, ALICE_ATA, 1_000_000_000_000, time=ENTRY - 100)],
+             second: [stub(ENTRY - i) for i in range(1, 300)]}
+    out = tmp_path / "out"
+    whole = hf.run(fetcher_for(Helius(chain)), table, tmp_path / "uni", tmp_path / "whole", Clock())
+    assert whole == [(0, "fetched")]
+    cut = Budget(chain, 1)  # the first wallet's one page, then the budget is spent
+    with pytest.raises(launchfetch.FetchError):
+        hf.run(fetcher_for(cut), table, tmp_path / "uni", out, Clock())
+    cache = out / "day_000" / hf.WALLET_CACHE
+    assert len(list(cache.glob("*.json"))) == 1 and not (out / "day_000" / "counts.json").exists()
+    resumed = Helius(chain)
+    assert hf.run(fetcher_for(resumed), table, tmp_path / "uni", out, Clock()) == [(0, "fetched")]
+    assert {address for address, _ in resumed.calls} == {second}  # the kept wallet costs no request
+    for name in ("wallets.parquet", "wallet_trades.parquet"):
+        assert pl.read_parquet(out / "day_000" / name).equals(pl.read_parquet(tmp_path / "whole" / "day_000" / name))
+    assert json.loads((out / "day_000" / "counts.json").read_text())["transactions"] == \
+        json.loads((tmp_path / "whole" / "day_000" / "counts.json").read_text())["transactions"]
+    assert not cache.exists()  # a whole window keeps no wallet files
