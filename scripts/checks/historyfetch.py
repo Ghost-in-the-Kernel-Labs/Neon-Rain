@@ -46,6 +46,7 @@ CAP = PAGES * launchfetch.PAGE_LIMIT  # R-045 (b): at most 200 transactions
 CURVE_USER = 57  # TradeEvent: discriminator 8, mint 32, sol 8, tokens 8, is_buy 1, then the user
 POOL_USER = 152  # Buy/SellEvent: discriminator 8, fourteen u64, the pool 32, then the user
 FILES = ("wallets.parquet", "wallet_trades.parquet", "counts.json")
+WALLET_CACHE = ".wallets"  # a window's sampled wallets, kept one file each as they land (J-168)
 WALLETS = {"wallet": pl.String, "launch_id": pl.String, "first_buy_time": pl.Int64, "history_from": pl.Int64,
            "capped": pl.Boolean, "rows": pl.Int64}
 # entry_launch_id: the sampled launch whose first buy the history counts back from; a wallet sampled in two launches
@@ -177,16 +178,36 @@ def own_trades(rows: list[dict], wallet: str, skipped: Counter | None = None) ->
     return out
 
 
+def cached_history(fetcher: launchfetch.Fetcher, entry: Wallet, cache: Path | None) -> tuple[list[dict], bool]:
+    """`history` of one sampled wallet, kept in `cache` as it lands (J-168): a free plan's budget runs out inside a
+    window, so a window is resumed wallet by wallet. A kept wallet costs no request; its rows count as transactions."""
+    if cache is None:
+        return history(fetcher, entry.wallet, entry.time)
+    path = cache / f"{entry.wallet}_{entry.launch_id}_{entry.time}.json"
+    if path.is_file():
+        kept = json.loads(path.read_text())
+        fetcher.transactions += kept["returned"]
+        return kept["rows"], kept["capped"]
+    before = fetcher.transactions
+    rows, capped = history(fetcher, entry.wallet, entry.time)
+    cache.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(path.name + ".tmp")
+    temp.write_text(json.dumps({"rows": rows, "capped": capped, "returned": fetcher.transactions - before}))
+    temp.replace(path)
+    return rows, capped
+
+
 def fetch_wallets(fetcher: launchfetch.Fetcher, wallets: list[Wallet], clock: Callable[[], float],
-                  limit: int | None = None) -> Fetched:
-    """The frames and counts of the first `limit` wallets (all when None) of a window."""
+                  limit: int | None = None, cache: Path | None = None) -> Fetched:
+    """The frames and counts of the first `limit` wallets (all when None) of a window, each wallet's history kept in
+    `cache` (when given) as it lands."""
     began = clock()
     requests, transactions = fetcher.client.requests, fetcher.transactions
     skipped: Counter = Counter()
     kept: list[dict] = []
     trades: list[dict] = []
     for entry in wallets[:limit]:
-        rows, capped = history(fetcher, entry.wallet, entry.time)
+        rows, capped = cached_history(fetcher, entry, cache)
         kept.append({"wallet": entry.wallet, "launch_id": entry.launch_id, "first_buy_time": entry.time,
                      "history_from": history_from(rows, capped, entry.time), "capped": capped, "rows": len(rows)})
         trades += [{**trade, "entry_launch_id": entry.launch_id} for trade in own_trades(rows, entry.wallet, skipped)]
@@ -253,12 +274,17 @@ def run(fetcher: launchfetch.Fetcher, table: pl.DataFrame, universe: Path, out: 
         source = launchfetch.window_folder(universe, day_index)
         if not (source / "swaps.parquet").exists():
             raise HistoryError(f"window {day_index}: no swaps.parquet in {source}")
-        window = fetch_wallets(fetcher, sampled_wallets(source), clock, limit_wallets)
+        cache = folder / WALLET_CACHE
+        window = fetch_wallets(fetcher, sampled_wallets(source), clock, limit_wallets, cache)
         write_window(folder, window)
         if store is not None:
             try:
                 store_window(store[0], store[1], folder, day_index, index_path)
             except r2store.R2Error as error:
                 raise HistoryError(f"window {day_index}: the store failed: {error}") from error
+        for kept in cache.glob("*.json"):
+            kept.unlink()  # the window is whole: its wallets' kept rows are in its frames
+        if cache.is_dir():
+            cache.rmdir()
         done.append((day_index, "fetched"))
     return done
