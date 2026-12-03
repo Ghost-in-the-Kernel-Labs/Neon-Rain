@@ -172,3 +172,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-166 | T-08 widened before its one run: every holder window, the floor read on scored rows, the phantom control | decision | `J-161-170.md:53` |
 | J-167 | The widened fetch waits for Helius; the phantom control built | deferred | `J-161-170.md:63` |
 | J-168 | The widened history fetch resumes wallet by wallet | decision | `J-161-170.md:73` |
+| J-169 | The history fetch can go by Alchemy | decision | `J-161-170.md:83` |
