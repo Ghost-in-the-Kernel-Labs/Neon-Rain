@@ -63,7 +63,7 @@ a failure, and each command resumes from its own checkpoint). **The container is
   `avax_histories.py count --census …` (R-056's rule from the holders' count) and `fetch --census … --out
   /home/user/nr-data/avax/histories --rule all`, falling back to `--rule sampled` when refused over about 40,000
   requests, `HISTORIES DONE rule=…`. Beside it `quote.sh` (log `quote.log`): `scripts/chain/avax_quote.py fetch --out
-  /home/user/nr-data/avax/quote/avax_usd.parquet`, `QUOTE DONE` (3,219 points in its checkpoint at 06:26 UTC). Every
+  /home/user/nr-data/avax/quote/avax_usd.parquet`, `QUOTE DONE` (whole 2026-12-07 08:47 UTC, J-170). Every
   Avalanche request goes through R-056's one limiter (lock files in `/home/user/nr-data/avax`). Nothing of Avalanche is
   in R2 until `frames --store`, so a replaced container restarts the census from nothing.
 - **Checking:** `ps -eo pid,etime,args | grep -E 'quote_usd|avax_'`; `wc -l` of each checkpoint; `tail` of each log for
@@ -106,21 +106,18 @@ a failure, and each command resumes from its own checkpoint). **The container is
    R-051's 80 floor (RESULTS' note of 2026-11-18) is for the coordinator to weigh before `--run`.
    **Widened before the run (the ruling tier, 2026-11-18; J-166, J-167; branch `wip-widen`):** every window is a holder
    window (R-045 as amended), `LSS_holder_own_moved` is Precision 14. **The fetch of the other 137 windows is blocked:**
-   Helius answers 429 "max usage reached" (0 windows added). To resume when it answers: in `/home/user/nr-data/sol/histories`
+   Helius answers 429 "max usage reached" (0 windows added). **Later (J-168, J-169):** the fetch resumed wallet by wallet (141 index lines, 397 wallets of the window in progress kept by 2026-12-07 21:45), then stopped again: from 2026-12-07 22:45 every history call is answered 429 (`getSlot` answers); the Alchemy route (`--route alchemy`) waits on Ghost's word about the key. To resume when it answers: in `/home/user/nr-data/sol/histories`
    `index.tsv` (a copy of `histories_index.tsv`, the 46 windows) must be there, then `setsid nohup
    /home/user/nr-data/sol/histories_fetch.sh >> /home/user/nr-data/sol/histories_fetch.log 2>&1 &` (it runs `cd
    /home/user/nr-widen; .venv/bin/python scripts/chain/histories.py fetch --universe /home/user/nr-data/sol/windows
    --windows holder --out /home/user/nr-data/sol/histories --store`; a rerun skips the stored windows). Then the new
    index copied to `histories_index.tsv`, its MANIFEST row, the dry assembly (TODO 10.4 step 9), the sweep, `--run`.
-4. **Avalanche (filler, never ahead of 3; R-058 and its three amendments):** the census, histories, label rule,
-   create-block insiders, history decoder (lower, middle, upper readings) and `scripts/t08.py real --chain avalanche`
-   are built and shipped (J-128 to J-136). **When AVAX/USD is whole** (`QUOTE DONE` in `quote.log`): `r2.py put` the
-   series; the labelling pass once (`scripts/chain/label.py --chain avalanche --index .../census/index.tsv`; it exits 3
-   on a caught mint or a launch with no USD price: both go to the ruling tier); NR-F-21's dated amendment (dead and
-   alive, the migration count, the two create-block counts, rugs "insider set by create block"); then the scored-row
-   count, no model, once per reading (the command is in TODO 10.8 (v); the floor is `market.uncapped.launches`):
-   lower and upper both under 80, "undecided, not a null" and 10.8 step 7 closes; otherwise to the ruling tier (no
-   fetch ordered). The per-group cell floor is not computed by the command; build it only if it decides something.
+4. **Avalanche (filler, never ahead of 3; R-058 and its three amendments): waiting on the ruling tier.** AVAX/USD
+   was whole 2026-12-07 and in R2; the labelling pass ran once (exit 0) and the scored rows were counted (J-170,
+   NR-F-21's amendment of 2026-12-07, the `avalanche-quote-usd` and `avalanche-labels` manifest rows): uncapped
+   launches lower 190, upper 278, both at or over 80, so by R-058's third amendment (item 5) the count is the ruling
+   tier's (no fetch ordered). Nothing more to do on Avalanche until it rules. The per-group cell floor is built only
+   if the ruling needs it.
 5. **T-07's real run on Solana**, after the truncation test is also run on a real sample; then 10.6 (what a top looked
    like, the design slice only).
 6. **The front end (Ghost's order; R-059 and its two amendments; TODO "Later: the front end"):** slices (i) to (v)

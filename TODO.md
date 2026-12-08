@@ -159,11 +159,14 @@ chain, no trial, model or score on its frames before T-08's criterion line on So
     buyer) and the Markdown says it. On the 8 stored batches: 90 of 617 launches with a create-block buy, 0 with more
     than one buyer. The exact reading waits for a batch rebuild carrying the create transaction's log range (not
     ordered).
-  - [ ] (iii) The labelling pass once, when the series covers every launch's created to observed_until (0
+  - [x] (iii) The labelling pass once, when the series covers every launch's created to observed_until (0
     `no_usd_price`, else it returns to the ruling tier); first the migration count of R-058's amendment item 1
     recorded with the pass; dead and alive counts, and `create_block`'s two counts, as a dated amendment to NR-F-21,
     rugs on Avalanche stated "insider set by create block"; the manifest rows.
     A stop in `rugs.in_place_order` (a raw time stepping back, J-132) goes to the ruling tier.
+    Run 2026-12-07 (J-170), exit 0: the mint count 6,392 / 6,382 paired / 10 exempted (5 migrations x 2) / 0
+    unpaired; 617 priced, 613 dead, 4 alive, 17 rugs (insider set by create block), create block 90 and 0; NR-F-21's
+    amendment, the `avalanche-quote-usd` and `avalanche-labels` manifest rows.
   - [x] (iv) The decoder (R-058 (4)): history rows to the wallet's trades, pure, offline, in `neonrain/chain`, fixtures
     and mutation; no refetch; a stored row lacking what a trade needs returns to the ruling tier. Ghost may rule it out.
     The rows carry no logs (J-133); built as R-058's second amendment reads it: `arena_history.decode`, a trade the
@@ -175,13 +178,15 @@ chain, no trial, model or score on its frames before T-08's criterion line on So
     (39,529 buys, 23,401 sells), 6,043 unmarked burns, the census match rerun 31,661 match, 0 differ. The readings
     lower, middle and upper (`decode`'s `reading`), and the reader: `scripts/checks/avaxt08.py` (`read_histories`
     to `t08_real.Histories`, each file against the index's hash; `entries` under the holder rule's choice).
-  - [ ] (v) The scored-row count by the committed command, no model, as a further amendment (R-058 (3): the floors
+  - [x] (v) The scored-row count by the committed command, no model, as a further amendment (R-058 (3): the floors
     read on scored rows). Under 80 launches, or a group with no cell at 10: "undecided" recorded and step 7 closes.
     On Avalanche (R-058's third amendment, item 2): the lower and upper readings are the bounds, the middle is
     reported and decides nothing; both under 80 "undecided", otherwise back to the ruling tier. The command, built
     (J-136), run once the labelling pass and the AVAX/USD series are whole, once per reading:
     `scripts/t08.py real --chain avalanche --census DIR --census-index FILE --histories DIR --quote FILE --labels
     FILE --reading lower|middle|upper` (`avaxt08.assemble`; `--run` refused on Avalanche).
+    Run 2026-12-07 (J-170): uncapped launches lower 190, middle 213, upper 278; both bounds at or over 80, so
+    returned to the ruling tier (R-058's third amendment, item 5); step 7 stays open on that ruling.
 Check: the census's counts in `docs/FINDINGS.md` (launches, dead, alive, migrated, liquidity removals, missing ids),
 the frames passing `check_token_market`, and the manifest rows with the holder rule written before the first history.
 

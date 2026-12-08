@@ -173,3 +173,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-167 | The widened fetch waits for Helius; the phantom control built | deferred | `J-161-170.md:63` |
 | J-168 | The widened history fetch resumes wallet by wallet | decision | `J-161-170.md:73` |
 | J-169 | The history fetch can go by Alchemy | decision | `J-161-170.md:83` |
+| J-170 | Avalanche's labelling pass and scored-row count: to the ruling tier | measurement | `J-161-170.md:93` |
