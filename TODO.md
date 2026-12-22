@@ -53,7 +53,7 @@ on the SOL/USD series.
 ### 10.4 Does a wallet's own history predict its selling? (T-08)
 
 Plan: `docs/ROADMAP.md` §6, 10.4; R-047, NR-F-13.
-Waits: Ghost, 2026-12-22: T-08 ran and reads "weak"; whether R-057 (2)'s second probe runs, and what follows.
+Waits: Ghost, 2026-12-22: T-08 ran and reads "weak"; the second probe gives power 7 of 10 (NR-F-23); what follows is Ghost's.
 Check: the kill criterion written before the run; the run, its
 trials lines and the expectation set against it. If (b) adds nothing, per-wallet psychology is closed as a finding.
 The real-data assembler is built (`scripts/checks/t08_real.py`, `scripts/t08.py real`, J-122); its dry assembly

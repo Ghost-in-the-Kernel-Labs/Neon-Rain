@@ -473,6 +473,10 @@ The thresholds are not moved for a near miss (short by 0.0073).
 64 and 96 days by the median count, seeds 13 to 22), which measures the power at the real wallets' history length and
 never changes this reading. Widening the holder windows is spent (all 183 are in).
 
+**2026-12-22, after the run: the second probe (NR-F-23; J-174).** At the longer synthetic histories the power is **7 of
+10** (it was 4), and none of the 10 absent seeds reads "weak" or better. The reading above stays "weak" (R-057 (2) 3).
+It leans toward a real trait, but the probe's absent arm has none of the real market's confounders, never-movers first.
+
 ## T-07: do the aggregate features add to crypto momentum on the top and bottom targets? (10.5; written 2026-11-14, before any aggregate feature exists or runs)
 
 **The question** (ROADMAP §6, phase 10's Check; R-040's O1): on held-out launches (TKH-14's group axis), does a

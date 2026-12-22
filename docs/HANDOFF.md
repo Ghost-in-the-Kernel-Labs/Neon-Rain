@@ -168,8 +168,8 @@ None of these blocks the next session's work.
    and order of work); R-057 (the `contract` label, the corrected median, the run's settings, the manifest, the sweep).
    Earlier rulings still overrulable before the real runs: R-049, R-050 (and its amendment), R-051, R-045 (b)'s
    amendment.
-2. **T-08 read "weak" on 2026-12-22 (J-172): yours to decide.** On offer: R-057 (2)'s second probe (local compute); the
-   holder windows are already all in. The rule it falls under, **any real null at low power** (R-053, R-057): a real "adds nothing" or "weak" on T-08 (power 4 of 10 on the
+2. **T-08 read "weak" on 2026-12-22 (J-172): yours to decide.** The second probe has run (power 7 of 10, NR-F-23) and the
+   holder windows are all in. Open: the refetch by token-account histories, which would settle the never-movers. The rule it falls under, **any real null at low power** (R-053, R-057): a real "adds nothing" or "weak" on T-08 (power 4 of 10 on the
    synthetic market) or on T-07's top (power 0 of 10) closes nothing by itself; it comes to you with its power, and
    R-057 (2)'s second probe and widening the holder windows as the remedies on offer.
 3. **The nightly sweep cannot reach the repository** (J-106): attach the repository, with push access, to the
