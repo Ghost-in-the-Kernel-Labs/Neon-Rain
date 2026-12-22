@@ -47,8 +47,9 @@ and a scoped run by hand needs the same line (J-125). A function only a slow tes
 which runs `-m 'not slow'`: it needs a fast test, not an explanation.
 
 **A scoped run by hand** needs every test that `scripts/mutation_sweep.sh` deselects in `PYTEST_ADDOPTS`, five since
-J-177 (four of them viewer tests that read what the sources import, and a mutated source imports mutmut): copy its
-`export` line first, then `.venv/bin/mutmut run "scripts.checks.t07*"`, in a clone so the working tree stays free.
+J-177 (four of them viewer tests that read what the sources import, and a mutated source imports mutmut): run its
+`export` statement first (five lines, not one: `eval "$(sed -n '/^export PYTEST_ADDOPTS/,/windows.$/p'
+scripts/mutation_sweep.sh)"`), then `.venv/bin/mutmut run "scripts.checks.t07*"`, in a clone so the working tree stays free.
 The stats run comes first whatever the scope: the whole fast set in one process, about three minutes with no mutant
 counted. It is not a hang.
 
