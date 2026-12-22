@@ -565,6 +565,17 @@ market's construction** (after its planted top, new money is 0 on about 0.97 of 
 never evidence that aggregates work; the synthetic market answers T-07's power only. The real run waits on the
 SOL/USD series and R-054's other waits, and the truncation test (seed 99) holds.
 
+**2026-12-22, before the run: the real inputs, assembled dry (J-175; counts only, no model fitted).** `scripts/t07.py
+real` over all 183 windows, each file checked against the index `f7178e0d…`, exits 0 with nothing refused. The market
+is T-08's: 19 launches with incomplete transfers left out whole. **36,762 cells on 2,025 launches**; 11 folds by 5
+groups, no cell of the 55 under the floor of 10 launches (the least 18), **1,689 launches scored** (the floor is 80).
+Null inputs: momentum and new money 0; holder concentration and the unknown-basis share 1,725 (0.047); supply in
+profit and cost distance 2,571 (0.070). Design-slice cells: 4,426 to 4,554 an input (100 needed). **The truncation check
+holds on the real market** (R-054 amended, 2 (i)): 200 cells spread over the sample, every input rebuilt from its
+launch alone cut at the cell's second, all identical. The labelled contract's share of swaps is 0.130, its latest age
+69,263 s. The manifest has four keys: R-057 (4)'s five less `histories_index`, since T-07 reads no history. The run
+waits for Ghost's word; nothing of its score has been seen.
+
 ## The network (phase 4)
 
 | Run | Horizon | Period | Metric | Folds | Groups | DSR | Costs | vs. tree | Findings |

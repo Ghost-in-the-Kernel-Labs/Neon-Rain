@@ -592,7 +592,8 @@ Each settles a reading the text above left open; each binds the code and the mir
     `null_momentum=N; null_aggregate=N` (test cells carrying climatology's, and (a)'s, probability), then
     `equal_labels=N`, written only when N > 0: the (fold, group) cells whose training labels were all equal, where
     both models return climatology's probability (R-054 as amended), then `undefined: <reason>` when no cell is
-    defined. The criterion is read on the line whose `trials_so_far` is 0.
+    defined. (Added 2026-12-22, before any real run, no golden moves: every note of the real run ends with
+    `incomplete_transfers=N`, the launches left out whole, before any `undefined:`, as T-08's do; J-175.) The criterion is read on the line whose `trials_so_far` is 0.
 14. **T-08's phantom control, `LSS_holder_own_moved`** (R-052 (C) 9, added 2026-11-18 before any run; no golden
     moves; the ruling names it "Precision 13", which T-07's two metrics already hold, so it is numbered 14 here):
     per (fold, group) cell, Precision 11's S on the rows `LSS_holder_own` scores (the uncapped stratum, (i) to (iv))

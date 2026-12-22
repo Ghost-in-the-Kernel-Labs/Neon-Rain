@@ -26,10 +26,12 @@ class Lines(NamedTuple):
     aggregate: list[tuple]
 
 
-def lines(found: Run, horizon: int) -> Lines:
-    """Every line of both runs, built from the grid; the two statistics carry the run's note and the null counts."""
+def lines(found: Run, horizon: int, extra: tuple[str, ...] = ()) -> Lines:
+    """Every line of both runs, built from the grid; the two statistics carry the run's note and the null counts.
+    `extra` (the real run's `incomplete_transfers=N`) ends every note, before any `undefined:`."""
     sample = tg.sample(found.tested.cells, found.tested.holders, horizon)
-    text = trials.note({**found.counts, **sample}, found.folds)
+    plain = trials.note({**found.counts, **sample}, found.folds)
+    text = "; ".join([plain, *extra])
     built = []
     for grid in (found.momentum, found.aggregate):
         spread = scoring.dispersions(grid)
@@ -38,8 +40,8 @@ def lines(found: Run, horizon: int) -> Lines:
     own = built[1][2]
     for metric in TARGETS:
         equal = found.nulls.get(f"equal_labels_{metric}", 0)  # only when N > 0 (Precision 13, R-054 as amended)
-        note = "; ".join([text, *(f"{k}={found.nulls[k]}" for k in ("null_momentum", "null_aggregate")),
-                          *([f"equal_labels={equal}"] if equal else [])])
+        note = "; ".join([plain, *(f"{k}={found.nulls[k]}" for k in ("null_momentum", "null_aggregate")),
+                          *([f"equal_labels={equal}"] if equal else []), *extra])
         spread = dispersion({cell: values[metric] for cell, values in found.statistic.items()})
         if spread.folds is None:
             own.append((metric, None, None, f"{note}; undefined: no (fold, group) cell defined (Precision 13)"))
@@ -61,11 +63,12 @@ def hashes(config: tg.TargetConfig, spans: dict, groups: int, manifest: dict[str
 
 
 # Decision: R-054 (2) 7, as R-052 (B) 2 (both runs checked on a copy first: any clash writes nothing; then once)
-def write(path: Path, found: Run, *, day: date, horizon: int, runs: tuple[str, str]) -> list[int]:
+def write(path: Path, found: Run, *, day: date, horizon: int, runs: tuple[str, str],
+          extra: tuple[str, ...] = ()) -> list[int]:
     """(a)'s lines through `write_run`, then (b)'s with `append_all`; every line is first appended to a copy, and
     a conflict on any refuses both (TrialConflict) and leaves the file byte-identical. Returns (b)'s
     `trials_so_far`; a clash on the file itself, after the copy took every line, is a broken invariant."""
-    built = lines(found, horizon)
+    built = lines(found, horizon, extra)
     with tempfile.TemporaryDirectory() as scratch:
         copy = Path(scratch) / "trials.tsv"
         if path.exists():

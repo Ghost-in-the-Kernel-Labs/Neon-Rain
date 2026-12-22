@@ -91,3 +91,17 @@ def test_the_equal_labels_count_is_said_on_its_targets_line_and_the_floor_is_has
     base = t07_lines.hashes(tg.DEFAULTS, SPANS, 5, {"synthetic": "hand"})
     assert base == t07_lines.hashes(tg.DEFAULTS, SPANS, 5, {"synthetic": "hand"}, 10)
     assert set(base).isdisjoint(t07_lines.hashes(tg.DEFAULTS, SPANS, 5, {"synthetic": "hand"}, 2))
+
+
+# The real run's key ends every note of both runs, before any `undefined:`; with none, the notes stand as before
+def test_the_real_runs_key_ends_every_note_before_undefined(tmp_path: Path) -> None:
+    found = hand_run()
+    plain, keyed = (t07_lines.lines(found, tg.DEFAULTS.H, extra) for extra in ((), ("incomplete_transfers=19",)))
+    assert keyed.text == plain.text + "; incomplete_transfers=19"
+    for before, after in zip(plain.momentum + plain.aggregate, keyed.momentum + keyed.aggregate, strict=True):
+        head, cut, reason = before[3].partition("; undefined: ")
+        assert after[:3] == before[:3] and after[3] == head + "; incomplete_transfers=19" + cut + reason
+    path = tmp_path / "trials.tsv"
+    t07_lines.write(path, found, day=DAY, horizon=tg.DEFAULTS.H, runs=("a" * 16, "b" * 16),
+                    extra=("incomplete_transfers=19",))
+    assert all("incomplete_transfers=19" in line[-1] for line in rows_of(path))

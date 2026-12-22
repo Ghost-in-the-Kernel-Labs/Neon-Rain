@@ -178,3 +178,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-172 | T-08's one real run reads "weak" | trial | `J-171-180.md:13` |
 | J-173 | The second probe's warm-up is 96 days, chosen on the count alone before its seeds run | decision | `J-171-180.md:23` |
 | J-174 | T-08's second probe: power 7 of 10, and no false "weak" in 10 | measurement | `J-171-180.md:33` |
+| J-175 | T-07's real run is built; its dry assembly passes, the leak check on real cells included | measurement | `J-171-180.md:43` |

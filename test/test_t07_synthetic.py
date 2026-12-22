@@ -15,6 +15,7 @@ from neonrain.tokenharness.market import TokenMarket
 from scripts.checks import t07
 from scripts.checks import t07_probe as tp
 from scripts.checks import t08_synthetic as ts
+from scripts.checks.t07_real import truncated
 
 pytestmark = pytest.mark.slow
 SEED = 99
@@ -47,20 +48,6 @@ def test_the_cells_frame_feeds_every_feature_on_the_synthetic_market(built: tupl
     assert found.height == labels.cells.height
     assert all(found[name].drop_nulls().len() > 0 for name in ("momentum", *FEATURES))
     assert found.filter(pl.col("momentum").is_null()).height == 0
-
-
-def truncated(market: TokenMarket, t: int) -> TokenMarket:
-    """The market as it stood at second t: the events with time ≤ t, the launches created by then, a launch's end
-    unknown before it comes, the venues started by then (R-054 amended, 2 (i))."""
-    kept = market.launches.filter(pl.col("created") <= t).with_columns(
-        pl.when(pl.col("end") <= t).then(pl.col("end")).otherwise(None).alias("end"))
-    keys = kept.select("chain", "launch_id")
-    return market._replace(
-        launches=kept, venues=market.venues.join(keys, on=["chain", "launch_id"], how="semi").filter(
-            pl.col("start") <= t),
-        swaps=market.swaps.join(keys, on=["chain", "launch_id"], how="semi").filter(pl.col("time") <= t),
-        transfers=market.transfers.join(keys, on=["chain", "launch_id"], how="semi").filter(pl.col("time") <= t),
-        quote_usd=market.quote_usd.filter(pl.col("time") <= t))
 
 
 # The truncation check (R-054 amended, 2 (i)): at a sample of cell seconds spread over the sample, every input of (b)

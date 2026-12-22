@@ -8,7 +8,8 @@ must not assume. A fresh coordinator starts here, not from the last conversation
 
 **T-08 has run, once: "weak"** (RESULTS "T-08", "The run"; J-172). It is not run again. Step 3 below is done, and so
 is the histories fetch (whole 2026-12-18, index `9b6e8abf…` in R2). Next is Ghost's answer ("For Ghost" 2). No
-detached run is going. T-07's real run has no command yet: `scripts/t07.py` has only the synthetic ones.
+detached run is going. T-07's real run is built (`scripts/t07.py real`, J-175) and its dry
+assembly exits 0; `--run` waits for Ghost's word (he asked for the build, with a stop before the run).
 
 ## Where the project stands (2026-11-16, after the session of 2026-11-15 and 16)
 
