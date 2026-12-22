@@ -46,6 +46,12 @@ whose "Copied from" line mutmut's trampolines move; `scripts/mutation_sweep.sh` 
 and a scoped run by hand needs the same line (J-125). A function only a slow test reaches is "no tests" under mutmut,
 which runs `-m 'not slow'`: it needs a fast test, not an explanation.
 
+**A scoped run by hand** needs every test that `scripts/mutation_sweep.sh` deselects in `PYTEST_ADDOPTS`, five since
+J-177 (four of them viewer tests that read what the sources import, and a mutated source imports mutmut): copy its
+`export` line first, then `.venv/bin/mutmut run "scripts.checks.t07*"`, in a clone so the working tree stays free.
+The stats run comes first whatever the scope: the whole fast set in one process, about three minutes with no mutant
+counted. It is not a hang.
+
 A mutant reported in a file nobody touched, which the next run kills with nothing changed, was a race, not a survivor
 (J-055). The four workers kept their `tmp_path` folders under one `/tmp/pytest-of-<user>`; pytest's end-of-session cleanup
 of it raised `FileNotFoundError` out of `pytest.main` when another worker, starting, had just replaced its `pytest-current`
