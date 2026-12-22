@@ -424,6 +424,19 @@ Ghost. The notes carry the never-mover share of rows and of launches and the lar
 scored rows. The refetch by token-account histories stays Ghost's, offered as the confirmation of any "adds
 something".
 
+**2026-12-22, before the run: the counts of record on all 183 holder windows (R-057 as amended twice 2026-11-18;
+J-171).** The fetch of the other 137 windows ended 2026-12-18 (index `9b6e8abf…`). The dry assembly, every file read
+checked against its index, exits 0 with nothing refused: the same **19 launches left out**, now holding **3,722
+wallet-entries** (1,318 uncapped, 2,404 capped); 1,100 entries of the labelled address left out. The market holds
+31,277 entries on 2,566 launches: uncapped 7,144 entries, **5,351 scored on 877 launches** (5,148 wallets, median past
+17.0); capped 24,133, 23,945 scored on 2,294 launches (15,547 wallets, median 44.0). **The stopping rule's count: the
+uncapped scored rows under (iv) come from 172 launches, at or over 80, so T-08 runs once.** The phantom-holder upper
+bound: **18,599 of 30,011 rows (0.620)**, on 50 of the 172 launches (0.291). The 19 launches cost 1,318 of 8,462
+uncapped entries (0.156), a far larger share than on 46 windows (20 of 2,219): the selection against bundle-and-dump
+launches is stronger than J-165 saw. The contract's swaps are unchanged (0.130, latest age 69,263 s). The ledgers:
+2,025 launches, 36,762 cells. `harness/trials.tsv` is still `051c71b2…`, 337 lines, `trials_so_far` 0; no S, LS or
+LSD has been seen.
+
 ## T-07: do the aggregate features add to crypto momentum on the top and bottom targets? (10.5; written 2026-11-14, before any aggregate feature exists or runs)
 
 **The question** (ROADMAP §6, phase 10's Check; R-040's O1): on held-out launches (TKH-14's group axis), does a
