@@ -53,6 +53,7 @@ on the SOL/USD series.
 ### 10.4 Does a wallet's own history predict its selling? (T-08)
 
 Plan: `docs/ROADMAP.md` §6, 10.4; R-047, NR-F-13.
+Waits: Ghost, 2026-12-22: T-08 ran and reads "weak"; whether R-057 (2)'s second probe runs, and what follows.
 Check: the kill criterion written before the run; the run, its
 trials lines and the expectation set against it. If (b) adds nothing, per-wallet psychology is closed as a finding.
 The real-data assembler is built (`scripts/checks/t08_real.py`, `scripts/t08.py real`, J-122); its dry assembly
@@ -87,7 +88,8 @@ R-057's order (the ruling tier, 2026-11-16):
   killed, 45 explained, 0 open, no timeout; two portability tests that fail on any mutated tree (`test_portable`'s and
   `test_pull`'s viewer-lock checks: mutmut's trampolines import `mutmut`) deselected for the run. `scripts/mutation_sweep.sh`
   deselects only J-125's case, so the nightly sweep stops at its stats run until they are added (the coordinator's call).
-- [ ] 9. `--run` once, with the five manifest keys.
+- [x] 9. `--run` once, with the five manifest keys. **Run 2026-12-22 (J-171, J-172): "weak"** (S 0.0686 ± 0.0759 over
+  groups, `LSD_holder_own` 0.1253 ± 0.0570; RESULTS "T-08", "The run"). What follows here is how it got there.
   Condition 3 (J-164): the five keys carry the new `quote_usd` (`c8bd6934…`) and `launches_labelled` (`a8f76a59…`), on a
   commit that differs from the swept commit in documents only.
   **Stopped 2026-11-18** before writing anything: TKH-04 refused a launch whose transfers are incomplete (NR-F-22). The

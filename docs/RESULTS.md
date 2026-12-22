@@ -437,6 +437,42 @@ launches is stronger than J-165 saw. The contract's swaps are unchanged (0.130, 
 2,025 launches, 36,762 cells. `harness/trials.tsv` is still `051c71b2…`, 337 lines, `trials_so_far` 0; no S, LS or
 LSD has been seen.
 
+### The run (2026-12-22, once, on cf3306f; J-172): **weak**, Ghost decides
+
+The lines are in `harness/trials.tsv` under (a) `503988e67fc610fb` and (b) `7e706d3c02d66b3e`; the criterion line's
+`trials_so_far` is 0. Mean ± sd [min, max]:
+
+| Metric | Groups (n = 5) | Folds (n = 11) | Undefined cells | Launches, wallets, rows |
+| --- | --- | --- | --- | --- |
+| `LSS_holder_own` (the criterion) | 0.0686 ± 0.0759 [−0.0187, 0.1498] | 0.0748 ± 0.1188 [−0.1232, 0.3683] | 6 | 154, 1,443, 16,137 |
+| `LSS_holder_own_capped` | 0.0229 ± 0.0366 [−0.0358, 0.0625] | 0.0251 ± 0.0746 [−0.1041, 0.1596] | 2 | 222, 4,635, 31,616 |
+| `LSS_holder_own_all` | 0.0089 ± 0.0324 [−0.0200, 0.0458] | 0.0083 ± 0.0551 [−0.1201, 0.0794] | 1 | 237, 6,056, 47,753 |
+| `LSD_holder_own` | 0.1253 ± 0.0570 [0.0481, 0.1932] | 0.1297 ± 0.1105 [−0.0758, 0.3758] | 6 | 154, 1,443, 16,137 |
+| `LSS_holder_own_moved` | 0.0605 ± 0.0887 [−0.0581, 0.1683] | 0.0736 ± 0.1486 [−0.2226, 0.3695] | 8 | 151, 1,284, 7,326 |
+
+**The reading.** Not undecided: 154 launches (80), 11 folds (4), every group defined. S's group-axis mean 0.0686 is
+over 0.02 but not over its sd 0.0759, so R-051 alone reads "adds nothing" (*fits names*, R-014). `LSD_holder_own`'s
+0.1253 is above 0 and above its sd, so R-053 (2) makes the outcome **"weak"**: patience is not closed and not shown.
+The thresholds are not moved for a near miss (short by 0.0073).
+
+**Beside it, as asked before the run:**
+- **Power** 4 of 10 on the synthetic market (NR-F-16), under item 7's 5.
+- **Against the expectation:** S inside 0.03 to 0.15 on uncapped wallets, as expected; larger on capped ones, wrong
+  (0.0229). Pooled over all scored wallets S is near 0 (0.0089).
+- **The standard line does not improve:** over every holder `LS_holder` is 0.6001 for (b) against 0.5950 for (a)
+  (lower is better). It carries rows outside the stratum and capped wallets, so it is not the criterion.
+- **The mean is not carried evenly** (R-052 (C) 6): one group is below 0 and folds run from −0.1232 to 0.3683.
+- **The phantom control** is above 0 but under its sd: it neither confirms S nor marks it as a transfer habit.
+  Never-movers are 8,811 of 16,137 rows (0.546), on 45 of 154 launches.
+- **Concentration:** the largest launch has 2,527 of 16,137 rows (0.157). The run does not write the largest wallet's
+  share (R-052 (C) 4); bounded without a fit, its rows before the stratum over the scored rows: at most 183 of 16,137
+  (0.011), under a tenth.
+- **The selection:** 19 launches and 3,722 entries left out (the note above).
+
+**On offer to Ghost:** R-057 (2) 3's second probe (local compute, its rule already written: the warm-up among 32, 48,
+64 and 96 days by the median count, seeds 13 to 22), which measures the power at the real wallets' history length and
+never changes this reading. Widening the holder windows is spent (all 183 are in).
+
 ## T-07: do the aggregate features add to crypto momentum on the top and bottom targets? (10.5; written 2026-11-14, before any aggregate feature exists or runs)
 
 **The question** (ROADMAP §6, phase 10's Check; R-040's O1): on held-out launches (TKH-14's group axis), does a

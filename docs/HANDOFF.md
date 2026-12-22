@@ -4,6 +4,12 @@ Read `CLAUDE.md` first, then this. `TODO.md` is the chain in order; `docs/DONE.m
 `docs/ROADMAP.md` (2026-11-12) is the plan. This file says what the next session should actually do, and what it
 must not assume. A fresh coordinator starts here, not from the last conversation (R-039).
 
+## Newest first: 2026-12-22
+
+**T-08 has run, once: "weak"** (RESULTS "T-08", "The run"; J-172). It is not run again. Step 3 below is done, and so
+is the histories fetch (whole 2026-12-18, index `9b6e8abf…` in R2). Next is Ghost's answer ("For Ghost" 2). No
+detached run is going. T-07's real run has no command yet: `scripts/t07.py` has only the synthetic ones.
+
 ## Where the project stands (2026-11-16, after the session of 2026-11-15 and 16)
 
 The equity direction is closed (R-041): phases 0 to 3 are the frozen record. The project is the holder-behaviour
@@ -162,7 +168,8 @@ None of these blocks the next session's work.
    and order of work); R-057 (the `contract` label, the corrected median, the run's settings, the manifest, the sweep).
    Earlier rulings still overrulable before the real runs: R-049, R-050 (and its amendment), R-051, R-045 (b)'s
    amendment.
-2. **Any real null at low power** (R-053, R-057): a real "adds nothing" or "weak" on T-08 (power 4 of 10 on the
+2. **T-08 read "weak" on 2026-12-22 (J-172): yours to decide.** On offer: R-057 (2)'s second probe (local compute); the
+   holder windows are already all in. The rule it falls under, **any real null at low power** (R-053, R-057): a real "adds nothing" or "weak" on T-08 (power 4 of 10 on the
    synthetic market) or on T-07's top (power 0 of 10) closes nothing by itself; it comes to you with its power, and
    R-057 (2)'s second probe and widening the holder windows as the remedies on offer.
 3. **The nightly sweep cannot reach the repository** (J-106): attach the repository, with push access, to the
@@ -192,11 +199,7 @@ None of these blocks the next session's work.
    public Avalanche RPC refused about 20% of its requests even with the AVAX/USD fetch paused (22:58 to 22:59 UTC,
    2026-11-17, the one pause the ruling allowed). A paid Avalanche RPC would fetch it (its first 7 days only); a
    second pause, or a whole-life route past 7 days, is yours.
-12. **Helius's credits for T-08's widened fetch (J-167):** about 151,000 credits (R-045 as amended 2026-11-18); Helius
-   answered "max usage reached" on 2026-11-18 07:06 UTC, so the 137 windows wait on a renewed or paid month. A different
-   route is the ruling tier's question (rows of the same shape). **Ghost's answer, 2026-11-18: wait for Helius's free
-   month to renew** (not his own Alchemy key, the colleague's, or a paid Helius month). When a test call answers, resume:
-   `setsid nohup /home/user/nr-data/sol/histories_fetch.sh >> /home/user/nr-data/sol/histories_fetch.log 2>&1 &`.
+12. **Helius's credits for T-08's widened fetch (J-167):** closed; the fetch ended 2026-12-18 on the free plan (J-171).
 
 ## Trials: questions settled by running something
 
