@@ -28,6 +28,8 @@ depends on it is reported (P-03), and every row of `docs/RESULTS.md` cites the f
 | NR-F-21 | Avalanche's census, descriptive counts (R-056 (1): counts, not a trial; TODO 10.8 step 7; 2026-11-16; no model, harness score, T-07 or T-08 on its frames): **617 launches**, token ids 112,884 to 113,500, none missing, none repeated (F-17), created 2026-05-06 to 2026-11-04 (by month 177, 122, 126, 84, 79, 25, 4); **5 migrated (0.8%)** (2 in July, 1 in August, 2 in September), each to a V4 WAVAX pool; **liquidity removals 0** in the 5 pools over their 7 days (2 adds besides the migrations', in one pool; every position's liquidity at `observed_until` at or above the migration's): **rugged 0 observed (5 pools, removal not excluded by construction)**. 12,337 swaps (9,288 on the curve, 3,049 in pools), 35 launches with none, median 6 a launch; 24,547 transfers. **Dead, alive and the end kinds are not counted:** R-049 (b)'s rule needs the AVAX/USD series (still running) and the labelling pass has no Avalanche path (below). **R-051's floors, counted on launches only:** 617 launches (at least 80), 11 folds (at least 4), and `min_launches` 10 reached in 34 of the 55 (fold, group) cells by launches alive in the test span (none in folds 6, 9 and 10); these are upper bounds, since the scored rows cannot be counted (the histories are not decoded into trades, and there is no quote and no labels), so **Avalanche carries no trial now: undecided, not a null (R-056 (2))**. **Amended 2026-12-07 (J-170):** the labelling pass once, 613 dead, 4 alive, 17 rugs (insider set by create block), the mint rule's 10 exempted (5 migrations x 2); scored rows at the floor, lower 190 and upper 278 uncapped launches, both at or over 80: returned to the ruling tier. | `census/summary.json`, the frames of index `16df54be…` and `wallets.parquet` (R2), read by a scratch count; `neonrain.tokenharness.split.folds` for the folds | R-056, NR-F-18, NR-F-19, TODO 10.8, any Avalanche trial |
 | NR-F-22 | **19 of the 4,664 priced Solana launches have incomplete transfers** (T-08's real run, 2026-11-18, stopped before writing anything: TKH-04 refused a balance below −1e−9 × minted; R-057's amendment of 2026-11-18). The cause: plain SPL transfers and token-account owner changes that do not name the mint, which the mint's `getTransactionsForAddress` never returns, so an address sells or sends more than the stored transfers gave it (R-045 (c)'s incompleteness, met in the harness). Deficits run up to 4.3e8 of a launch's 1e9 tokens; the refusal comes at the first cell the run builds (created + 60 s) on 14 of them, + 300 s on 2, and at + 4 h, + 7 h and + 53 h on the other three. **17 of the 19 are dead, 2 alive** (the two hold 144,244 of their 148,804 swaps; the 19 hold 148,804 of the universe's 698,642 swaps and 197,637 of its 919,086 transfers). Their wallet-entries: **52 (20 uncapped, 32 capped) on 4 launches**; uncapped scored launches 232 → 228. **The bias:** bundle-and-dump launches are under-represented in what T-08 reads (coordinated wallets moving tokens by plain transfers are what breaks the ledger), and the selection is made on the launch's whole window, before any score existed. **19 is a lower bound:** a missing transfer that never drives a balance below the tolerance at a cell the run builds is not caught; its holder looks like one who never sold (the phantom-holder bound, RESULTS "T-08"). The 19: `2ZcDVJRwur2sGrcQ3WVvwoWMzKtmtqwS3EVYYkeepump`, `2qb1s5D8BJTKeBTa5gEuvasXCNAArd4GUgkXUuQLpump`, `3bfxiKp6y8gBjqxQSMdwCtGdVj7W7QWUiynSiPCgpump`, `4rU3Cx27XHCWsMv9gLdv4gpJX34MwNH6vFjRqa1Bpump`, `5bBZu9t49i1V35at9rnBha9RRgU7NcuRJFS8zyBLpump`, `7LLy69psYme2UvGUAU7nRg1RtGBrmVHhb7QBLDJLrpcC`, `7gQxzro4q9MrcQmpkPC6sJkjYHctFCm11coCPzJnpump`, `7smPHvibmZqF9TBVNY5rx8x4HRnhXSCtAQvroEzWpump`, `7uWnj4XeLcG88rj2pzHm8W3TxhSmKp2aoBDMMppaTxci`, `9hvEqDFmuVaHMZQDyQjDGGkCT813h3jAqgSSA9rmpump`, `BcC4beDFo32VjiZQcDR8ofUjfpPpxJKpQAdT5h27R81S`, `CREz1LcDBean6YcWpfnGSFctuwadEHpJwvc7pys7pump`, `CpR19PgHdog9yVkQ7Uq8jCjRstu9n7TiPKaGE9bGpump`, `Doqpv6jVic3odZS1y73GYA6STrd6Vg5AUMurmchHpump`, `E1jJTDw6ZcPZ7KSvYUSTk7nGP2DPy6xu82porgPNpump`, `FcUACdSsokvknHekQiWY5MRQbbLUhMcnrJy5gyDspump`, `GkcwfCMwwK2yKL1HnJh57zH7sfHSoBrTYJY86ksPpump`, `H3GtwGSrYRVqp7dtjkaDfjE2inydLkHwFkFJSPzrpump`, `xHvcFrYCuQAb5jHbgqGxH6DBD7ekVguDSrJVZ8upump`. | `scripts/t08.py real` (dry, no `--run`): `left_out.incomplete_transfers` and `incomplete_transfers_entries` (`scripts/checks/t08_incomplete.py`, the harness's own `Ledger` at every kept cell); the investigation's scratch scripts (not committed); J-165 | T-08 (R-057 as amended 2026-11-18), 10.4, TKH-04, R-045 (c); any later refetch by token-account histories (waits for Ghost) |
 | NR-F-23 | T-08's second probe (R-057 (2) 3; seeds 13 to 22, a 96-day warm-up, run once 2026-12-22, **after** the real run read "weak") passes its rule and gives a **power of 7 of 10**, against 4 of 10 at the short histories of NR-F-16: of the planted seeds 4 read "adds something", 3 "weak", 3 "adds nothing"; of the absent, all 10 "adds nothing". So on the synthetic market a "weak" came only where a trait was planted. It informs Ghost and does not change J-172's reading | `scripts/t08.py probe --second` on 8d8212c; the section below; J-173, J-174 | T-08's "weak" (RESULTS "T-08", "The run"), NR-F-16 |
+| NR-F-24 | **Most "tops" and "bottoms" are a price that does not move.** On the design slice (4,554 cells, 336 launches) `y_top` is 1 on 0.875 of cells, `y_bot` on 0.807, both on 0.754: the price stays within 5% both ways for a day. 0.722 of cells had no trade in the hour before and momentum 0. A feature that tells a dead token from a live one scores on both targets without calling a turn | counts after T-07's run, no fit; the section below; J-179 | T-07's readings (RESULTS "T-07", "The run"), any later model scored on `y_top` and `y_bot` over all cells |
+| NR-F-25 | **What a top looked like (roadmap 10.6), design slice:** 575 launches, 140 with 20 prints or more in their first day. The median top comes 23 s after creation, and its holders have sold half of what they held 13 s later. But at an ordinary print of the same launches it is 14.5 s: the amount sold afterwards does not mark a top. Less selling and no more buying before it does differ, partly by the definition of a top | `scripts/probe/tops.py`; the section below; J-179 | roadmap 10.6, answer 12's "overwhelming" |
 
 ## NR-F-03 to NR-F-08: WIKI membership, 2026-10-24 (TODO 2.1 b)
 
@@ -708,3 +710,43 @@ seeds and 0 of 10 absent ones (NR-F-16: 4 and 1), so the real "weak" looks more 
 limits: the absent arm is wallets with no trait at all, and has none of the real market's confounders (never-movers,
 0.546 of the real scored rows; missing transfers; bots), any of which could also give a "weak"; the synthetic median
 is still under the real one, and its π and trait size are chosen, not measured; ten seeds are few.
+
+## NR-F-24: what the top-now and bottom-now labels hold, 2026-12-22 (TODO 10.5)
+
+The design slice alone (30 days, in no test fold), counted after T-07's run, which it does not change. Nothing fitted.
+
+| Cells | Count | Launches | `y_top` 1 | `y_bot` 1 | Both 1 |
+| --- | --- | --- | --- | --- | --- |
+| no new money in the hour, momentum 0 | 3,289 | 89 | 0.928 | 0.868 | 0.821 |
+| new money, momentum not 0 | 1,002 | 307 | 0.742 | 0.661 | 0.605 |
+| new money, momentum 0 | 138 | 65 | 0.804 | 0.870 | 0.732 |
+| no new money, momentum not 0 | 125 | 20 | 0.624 | 0.328 | 0.216 |
+| all | 4,554 | 336 | 0.875 | 0.807 | 0.754 |
+
+By holder concentration's quintiles, lowest to highest, `y_bot` is 0.430, 0.788, 0.905, 0.953, 0.933: a token held by few
+is a token nobody trades. Momentum's four quintile edges are all 0, so (a) has two bins in use, not five.
+Limits: "no new money" stands for "no trade" and is not the same; the slice is the sample's first month; how much of
+T-07's S comes from this is not measured, since that needs a refit.
+
+## NR-F-25: what a top looked like, 2026-12-22 (TODO 10.6)
+
+`scripts/probe/tops.py` on all 183 windows, design slice only; definitions in `scripts/checks/tops.py`, fixed before the run
+(J-176). Medians over launches [quartiles]; amounts are shares of the supply held at the moment.
+
+| | Top (139) | Bottom (134) | Ordinary prints (1,360 of the same launches) |
+| --- | --- | --- | --- |
+| seconds after creation | 23 [5, 74.5] | 102 [41, 434.5] | 26 [11, 55] |
+| sold within 60 s after | 0.999 [0.734, 1.000] | 0.066 [0.000, 0.993] | 0.995 [0.696, 1.000] |
+| of it in profit; at a loss | 0.410; 0.406 | 0.000; 0.000 | 0.297; 0.396 |
+| sold within 300 s after | 1.000 | 0.678 | 1.000 |
+| seconds until half is sold | 13 [5, 36] | 28.5 [6, 161] | 14.5 [7, 38] |
+| sold in the 60 s before | 0.191 | 40.7 | 0.642 |
+| bought in the 60 s before | 1.130 | 9.4 | 1.497 |
+| holders | 12 | 4 | 11 |
+
+Reading. These launches live and die in about a minute, and nearly everyone holding at any moment is out within the
+next. "Overwhelming" cannot be a share sold afterwards: at every level from 0.1 to 0.8 tops and ordinary prints are within
+0.05 of each other. The difference is before: at a top a fifth of the held supply has been sold in the last minute, at an ordinary
+print two thirds. Some of that is by definition (sales lower a curve's price, so a top has had few). The before-shares at
+a bottom are large because almost nothing is still held there.
+Limits: 435 of 575 launches had under 20 prints and are not in it; the slice is one month; no test of significance is made.

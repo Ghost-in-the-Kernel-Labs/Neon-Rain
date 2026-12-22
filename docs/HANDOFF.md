@@ -8,9 +8,10 @@ must not assume. A fresh coordinator starts here, not from the last conversation
 
 **T-08 has run, once: "weak"** (RESULTS "T-08", "The run"; J-172). It is not run again. Step 3 below is done, and so
 is the histories fetch (whole 2026-12-18, index `9b6e8abf…` in R2). Next is Ghost's answer ("For Ghost" 2). No
-detached run is going. T-07's real run is built (`scripts/t07.py real`, J-175) and its dry
-assembly exits 0; `--run` waits for Ghost's word (he asked for the build, with a stop before the run). Its scoped
-sweep passes (J-178). After it: 10.6, whose tool is built (`scripts/probe/tops.py`, J-176). Open and free: fast tests for
+detached run is going. **T-07 has run, once (J-179): the
+top "adds nothing" at power 0 of 10, the bottom "adds something" by a hair and distrusted** (RESULTS "T-07", "The run";
+NR-F-24: three cells in four are a price that does not move for a day). 10.6 has run too (NR-F-25). Neither is run again.
+Next is Ghost's answer ("For Ghost" 2a). Open and free: fast tests for
 `scripts/checks/t07_probe.py` (275 unexplained mutants, J-178), and the navigation log's review, overdue. The branch
 `wip-t08-run` passed `scripts/precommit.sh` on 2026-12-22; `main` has none of it yet.
 
@@ -176,6 +177,9 @@ None of these blocks the next session's work.
    holder windows are all in. Open: the refetch by token-account histories, which would settle the never-movers. The rule it falls under, **any real null at low power** (R-053, R-057): a real "adds nothing" or "weak" on T-08 (power 4 of 10 on the
    synthetic market) or on T-07's top (power 0 of 10) closes nothing by itself; it comes to you with its power, and
    R-057 (2)'s second probe and widening the holder windows as the remedies on offer.
+   **2a. T-07's top and what the targets measure (2026-12-22, J-179).** The top's "adds nothing" has power 0 of 10 and is
+   yours. Before more is built on `y_top` and `y_bot`: a new trial on live cells only (a trade in the last hour), its rule
+   written first, is recommended; or a target that needs the price to move, which changes the frozen harness.
 3. **The nightly sweep cannot reach the repository** (J-106): attach the repository, with push access, to the
    scheduled task's environment. R-057 (5)'s scope was swept in-session instead (J-125 to J-127).
 4. **Avalanche's direction** (R-056's For Ghost): the launchpad market is nearly gone (about 1.6 launches a day now,

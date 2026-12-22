@@ -576,6 +576,28 @@ launch alone cut at the cell's second, all identical. The labelled contract's sh
 69,263 s. The manifest has four keys: R-057 (4)'s five less `histories_index`, since T-07 reads no history. The run
 waits for Ghost's word; nothing of its score has been seen.
 
+**The run (Ghost's word, 2026-12-22; once, on f3c5483, exit 0; J-179).** 44 lines in `harness/trials.tsv`, (a) under
+`140a59fb492800c5`, (b) under `8cfb323cb204a604`, the criterion's `trials_so_far` 0. 1,689 launches, 2,559 episodes,
+31,976 cells, 11 folds by 5 groups, none undefined; 2,423 test cells (0.076) carry (a)'s probability for a null input.
+
+| Statistic | Mean | sd, groups | [min, max] groups | sd, folds | [min, max] folds | Reading |
+| --- | --- | --- | --- | --- | --- | --- |
+| `BSS_top_agg` | 0.0414 | 0.0454 | [−0.0345, 0.0802] | 0.1178 | [−0.1538, 0.2119] | adds nothing (under its sd); power 0 of 10: closes nothing, to Ghost |
+| `BSS_bot_agg` | 0.16955 | 0.16953 | [−0.0172, 0.3152] | 0.1223 | [−0.0415, 0.3427] | adds something, by 0.00001 over its sd |
+
+REL beside them, (a) then (b): top 0.0056 and 0.0147, bottom 0.0077 and 0.0259: (b) is the worse calibrated on both.
+Against the expectation (weak or null, −0.01 to 0.03, the top above the bottom): both means are above it, and the
+bottom is above the top. Momentum alone is no better than climatology (top 0.0058, bottom −0.0005).
+
+**The bottom is above 0.15, so it is distrusted first, as said above.** The stamps hold: over all 36,762 cells no
+feature, price or USD stamp is after its cell, and the truncation check repeated on 1,201 cells finds no leak. **What the
+label holds is the problem (NR-F-24, design slice only, after the run, no refit):** 0.754 of cells are top now *and*
+bottom now, the price staying within 5% both ways for a day, and 0.722 had no trade in the hour before. Most of the two
+targets is "is this token dead", which the holder features can tell and momentum, 0 on a quiet token of any kind, tells
+badly. So the bottom's "adds something" is by the letter of the rule; it is **not evidence that holders' state calls a
+turning point**, and this run cannot say how much of S is which. A test on live cells alone would, as a new trial
+written before it runs.
+
 ## The network (phase 4)
 
 | Run | Horizon | Period | Metric | Folds | Groups | DSR | Costs | vs. tree | Findings |
