@@ -33,7 +33,7 @@ def stand_ins(rows: pl.DataFrame, arm: str, seed: int, sd: float) -> pl.DataFram
     columns = {name: noise[:, i] for i, name in enumerate(FEATURES)}
     if arm != "absent":
         columns[PLANTED_INPUT] = rows[TARGETS[arm]].to_numpy() + sd * columns[PLANTED_INPUT]
-    return rows.with_columns([pl.Series(name, values, pl.Float64) for name, values in columns.items()])
+    return rows.with_columns([pl.Series(name, values) for name, values in columns.items()])
 
 
 def measured(rows: pl.DataFrame, launches: pl.DataFrame, horizon: int, spans: dict, arm: str, seed: int,

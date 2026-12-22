@@ -15,7 +15,7 @@ import polars as pl
 from neonrain.harness.trials import HEADER, TrialConflict
 from neonrain.tokenharness import scoring, split, trials
 from neonrain.tokenharness import targets as tg
-from neonrain.tokenharness.market import QUOTE_USD, TokenMarket
+from neonrain.tokenharness.market import TokenMarket
 from scripts.checks import labelpass, launchfetch, t07, t07_real, t08_real, t15
 from scripts.checks.t08_real import REAL_SPANS
 
@@ -30,19 +30,15 @@ class Base(NamedTuple):
 
 
 def base(windows_dir: Path, quote_path: Path, labels_path: Path, index: Path | None = None) -> Base:
-    """What the probe and the run both read; NotReady when a file is missing, changed or not ready."""
+    """What the probe and the run both read; NotReady when a window changed, or the labels or the series fall short."""
     if index is not None:
         t08_real.verify(windows_dir, index, launchfetch.FILES)
     frames = labelpass.read_windows(windows_dir)
-    quote = labelpass.read_quote(quote_path) if quote_path.exists() else pl.DataFrame(schema=QUOTE_USD)
     labelled = pl.read_parquet(labels_path) if labels_path.exists() else None
-    refused = t08_real.readiness(frames, labelled, quote)
-    if refused or labelled is None:
-        raise t08_real.NotReady("; ".join(refused))
-    market = t08_real.market(frames, labelled, quote)
-    cells = tg.labels(market, tg.TargetConfig()).cells
+    market = t08_real.market(frames, labelled, labelpass.read_quote(quote_path))  # refuses labels that are not there
+    cells = tg.labels(market).cells
     return Base(market, cells, t15.live_rows(cells, t15.activity(market, cells)),
-                len(t08_real.left_out_launches(labelled, market.launches)))
+                len(t08_real.left_out_launches(labelled, market.launches)))  # type: ignore[arg-type]
 
 
 def inputs_of(market: TokenMarket, cells: pl.DataFrame) -> pl.DataFrame:
@@ -76,7 +72,7 @@ def counts(rows: pl.DataFrame, launches: pl.DataFrame, spans: dict = REAL_SPANS,
             "nulls": {n: rows[n].null_count() for n in names},
             "design_cells": {n: design.height - design[n].null_count() for n in names}, "grid_cells": len(sizes),
             "grid_cells_under_floor": sum(n < t07.MIN_CELL_LAUNCHES for n in sizes),
-            "least_launches": min(sizes, default=0)}
+            "least_launches": min(sizes)}
 
 
 def assemble(given: Base) -> tuple[dict, pl.DataFrame | None]:
@@ -102,10 +98,11 @@ def lines(found: t15.Run, incomplete: int) -> list[tuple]:
     out: list[tuple] = []
     for metric in t15.TARGETS:
         cells, own = list(found.grid[metric].values()), t15.spread(found, metric, "skill_a").folds
+        skill = "undefined" if own is None else f"{own.mean:.4f}"
         note = (f"folds={found.folds}; live_cells={found.scored.height}; "
                 f"launches={scoring.launches_in(found.scored)}; positive_launches={t15.positives(found, metric)}; "
                 f"largest_launch_share={largest_share(found.scored):.4f}; "
-                f"skill_a={'undefined' if own is None else format(own.mean, '.4f')}; "
+                f"skill_a={skill}; "
                 f"null_holders={sum(c.null_holders for c in cells)}; equal_labels={sum(c.equal_labels for c in cells)}; "
                 f"incomplete_transfers={incomplete}")
         s = t15.spread(found, metric)

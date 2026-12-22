@@ -83,11 +83,12 @@ def test_the_probe_calibrates_then_reads_each_arm_on_its_own_target(monkeypatch:
     calls: list = []
 
     def fake(rows: str, launches: str, horizon: int, spans: dict, arm: str, seed: int, sd: float) -> dict:
+        assert (rows, launches, horizon, spans) == ("rows", "launches", 1, {"design": 2})
         calls.append((arm, seed, sd))
         top = 0.1 / sd if arm != "absent" else -0.01  # at or below 0.04 from sd 3 on
         return {m: GOOD._replace(s=top if m == arm or arm == "absent" else 9.0) for m in (TOP, BOT)}
     monkeypatch.setattr(t15_probe, "measured", fake)
-    found = t15_probe.probe("rows", "launches", 1, {})  # type: ignore[arg-type]
+    found = t15_probe.probe("rows", "launches", 1, {"design": 2})  # type: ignore[arg-type]
     assert [found["calibration"][m]["sd"] for m in (TOP, BOT)] == [3.0, 3.0]
     assert found["calibration"][TOP]["means"][1.0] == pytest.approx(0.1)
     assert {c[1] for c in calls[:36]} == {0, 1, 2} and len(calls) == 36 + 30
@@ -95,6 +96,7 @@ def test_the_probe_calibrates_then_reads_each_arm_on_its_own_target(monkeypatch:
                                        for s in range(3, 13)]
     assert found["passes"] and found["power"] == {TOP: 10, BOT: 10} and found["run_allowed"]
     assert found["seeds"][TOP]["planted"][0]["s"] == pytest.approx(0.1 / 3)
+    assert found["targets"][BOT]["readings"]["planted"]["adds something"] == 10
     assert found["seeds"][BOT]["absent"][9]["s"] == -0.01
 
 

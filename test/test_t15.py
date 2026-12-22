@@ -37,7 +37,12 @@ def test_activity_counts_the_prints_of_the_last_hour(market: TokenMarket) -> Non
                     ("L1", 3_630): [1.0, pytest.approx(30_000.0), 3_570.0, 3_630.0],
                     ("L1", 4_000): [1.0, pytest.approx(45_000.0), 0.0, 4_000.0],
                     ("L2", 3_629): [1.0, pytest.approx(15_000.0), 3_599.0, 3_629.0]}
+    assert found.dtypes == [pl.String, pl.String, pl.Int64] + [pl.Float64] * 5
     assert found["momentum"].to_list() == pytest.approx([np.log(2), np.log(2), np.log(1.5), 0.0])
+
+
+def test_a_launch_with_no_cell_asked_for_has_no_row(market: TokenMarket) -> None:
+    assert t15.activity(market, at({"L1": [100]}))["launch_id"].to_list() == ["L1"]
 
 
 def test_a_cell_with_no_print_in_the_hour_is_not_live(market: TokenMarket) -> None:
@@ -101,6 +106,8 @@ def test_the_statistic_is_bs_of_b_over_bs_of_a_on_the_same_cells() -> None:
     assert found.rel_a == pytest.approx(scoring.reliability(a, y).rel)  # type: ignore[union-attr]
     assert found.rel_b == pytest.approx(scoring.reliability(b, y).rel)  # type: ignore[union-attr]
     assert (found.null_holders, found.equal_labels) == (0, 0)
+    beside = train.with_columns(other=pl.lit(None, pl.Float64))  # a null in no input leaves no training cell out
+    assert t15.grid_cell(beside, test, EDGES, "y_turn_top", 6) == found
 
 
 def test_a_null_holder_input_takes_as_probability_and_its_training_cells_are_left_out_of_both() -> None:
@@ -127,7 +134,7 @@ def test_equal_training_labels_give_the_whole_training_rate_in_both(changes: dic
 
 def test_a_cell_under_the_launch_floor_is_undefined() -> None:
     train = rows(60, 6, dict.fromkeys(t15.ACTIVITY, [float((i * i) % 5) for i in range(60)]))
-    assert t15.grid_cell(train, train.head(5), EDGES, "y_turn_top", 6)[:4] == (None,) * 4
+    assert t15.grid_cell(train, train.head(5), EDGES, "y_turn_top", 6) == (None, None, None, None, 0, 0)
     assert t15.grid_cell(train, train.head(5), EDGES, "y_turn_top", 5).s is not None
 
 
@@ -163,9 +170,21 @@ def test_the_run_fills_the_grid_and_reads_a_planted_input(ran: tuple[pl.DataFram
         assert set(cells) == {(f, g) for f in range(found.folds) for g in (0, 1)}
     top, bot = t15.numbers(found, "BSS_turn_top"), t15.numbers(found, "BSS_turn_bot")
     assert top.s is not None and top.s > 0.3 and bot.s is not None and bot.s < 0.05
-    assert found.scored.select(scoring.CELL_KEY).is_unique().all() and found.scored.height < held.height
+    assert found.scored.select(scoring.CELL_KEY).is_unique().all() and 0 < found.scored.height < held.height
+    folds = t15.split.folds(0, 20 * DAY, DAY, **SPANS)
+    assert found.scored.height == sum(t15.split.testing(held, fold).height for fold in folds)  # both groups of each
     assert top.launches == found.scored.height  # one cell a launch
     assert top.positive == found.scored["y_turn_top"].sum() and bot.positive == found.scored["y_turn_bot"].sum()
+
+
+def test_a_cell_at_the_floor_is_scored() -> None:
+    launches, held = universe()
+    keys = t15.split.launch_groups(launches, 2)
+    fold = t15.split.folds(0, 20 * DAY, DAY, **SPANS)[0]
+    sizes = [t15.split.cell(held, fold, DAY, keys, g)[1].height for g in (0, 1)]
+    found = t15.run(held, launches, DAY, SPANS, groups=2, floor=max(sizes))
+    at_floor = held.join(t15.split.cell(held, fold, DAY, keys, sizes.index(max(sizes)))[1], on=scoring.CELL_KEY, how="semi")
+    assert found.scored.join(at_floor, on=scoring.CELL_KEY, how="semi").height == max(sizes)
 
 
 def test_a_run_under_the_floor_scores_nothing() -> None:
@@ -184,6 +203,8 @@ def test_the_numbers_are_over_the_groups_means() -> None:
     assert n.s == pytest.approx(0.0) and n.s_sd == pytest.approx(0.4 / 2**0.5)
     assert n.s_folds == pytest.approx((-0.05 + 0.3) / 2) and (n.groups, n.above, n.folds, n.launches) == (2, 1, 2, 5)
     assert n.positive == 2  # launches 3 and 4 hold every 1
+    level = t15.Run({"BSS_turn_top": {(0, 0): cells[(0, 0)], (0, 1): cells[(0, 0)]._replace(s=0.0)}}, rows(10, 5), 1, 2)
+    assert t15.numbers(level, "BSS_turn_top").above == 1  # a group at 0 is not above it
 
 
 GOOD = t15.Numbers(0.02, 0.019, 0.001, 5, 4, 4, 80, 30)

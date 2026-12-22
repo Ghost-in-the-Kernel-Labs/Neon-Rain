@@ -141,7 +141,8 @@ def grid_cell(train: pl.DataFrame, test: pl.DataFrame, edges: dict[str, list[flo
 def run(rows: pl.DataFrame, launches: pl.DataFrame, horizon: int, spans: dict, groups: int = split.GROUPS,
         floor: int = t07.MIN_CELL_LAUNCHES) -> Run:
     """Both models on every (fold, group) cell (TKH-13, TKH-14). `rows` holds the live cells, their turns and every
-    input of (b): the real ones, or the probe's stand-ins. The groups are the whole universe's, so they are T-07's."""
+    input of (b): the real ones, or the probe's stand-ins. The groups are the whole universe's, so they are T-07's. The folds' test
+    spans do not meet, so no cell is scored twice."""
     first, keys = split.first_created(launches), split.launch_groups(launches, groups)
     edges = edges_of(rows, first, spans["design"])
     folds = split.folds(first, split.last_observed(launches), horizon, **spans)
@@ -153,7 +154,7 @@ def run(rows: pl.DataFrame, launches: pl.DataFrame, horizon: int, spans: dict, g
             for metric, target in TARGETS.items():
                 grid[metric][(fold.number, group)] = grid_cell(train, test, edges, target, floor)
             tested += [test] if scoring.launches_in(test) >= floor else []
-    return Run(grid, pl.concat(tested).unique(scoring.CELL_KEY, maintain_order=True), len(folds), groups)
+    return Run(grid, pl.concat(tested), len(folds), groups)
 
 
 def spread(found: Run, metric: str, field: str = "s") -> Dispersion:

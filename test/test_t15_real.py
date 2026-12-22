@@ -12,6 +12,7 @@ import pytest
 from neonrain.actors.aggregates import FEATURES
 from neonrain.harness.trials import TrialConflict
 from neonrain.tokenharness import scoring
+from neonrain.tokenharness import targets as tg
 from neonrain.tokenharness.market import TokenMarket
 from scripts.checks import launchfetch, t07, t07_real, t08_real, t15, t15_real
 from test_t08_real import CREATED, ROOT, index_of
@@ -41,7 +42,8 @@ def test_a_planted_leak_in_either_kind_of_input_is_named_by_its_cell(market: Tok
     assert t15_real.leaks(market, ahead.filter(~here), 2) == []
 
 
-def test_the_counts_are_the_runs_own_grid() -> None:
+def test_the_counts_are_the_runs_own_grid(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(t07, "MIN_CELL_LAUNCHES", 9)  # two of the grid's cells have exactly nine launches
     launches, held = universe()
     held = held.with_columns(pl.when(pl.col("t") > DAY).then(pl.col("new_money")).alias("new_money"))
     found = t15_real.counts(held, launches, SPANS, 2)
@@ -50,7 +52,11 @@ def test_the_counts_are_the_runs_own_grid() -> None:
     assert found["grid_cells"] == 2 * ran.folds
     assert found["nulls"] == {n: 12 if n == "new_money" else 0 for n in t15.INPUTS["holders"]}
     assert found["design_cells"] == {n: 108 if n == "new_money" else 120 for n in t15.INPUTS["holders"]}
-    assert 0 < found["least_launches"] <= 24 and 0 <= found["grid_cells_under_floor"] < found["grid_cells"]
+    keys = t15.split.launch_groups(launches, 2)
+    folds = t15.split.folds(0, 20 * DAY, DAY, **SPANS)
+    sizes = [t15.split.cell(held, f, DAY, keys, g)[1].height for f in folds for g in (0, 1)]  # one cell a launch
+    assert found["least_launches"] == min(sizes) and found["grid_cells_under_floor"] == sizes.count(8) == 1
+    assert sizes.count(9) == 2
 
 
 COUNTED = {"design_cells": {"momentum": 100}, "live_cells": 5}
@@ -64,11 +70,12 @@ def given(market: TokenMarket) -> t15_real.Base:
 def test_the_assembly_adds_the_holder_inputs_and_refuses_a_leak_or_a_short_input(
         market: TokenMarket, monkeypatch: pytest.MonkeyPatch) -> None:
     base = given(market)
-    monkeypatch.setattr(t15_real, "counts", lambda rows, launches: COUNTED)
+    asked: list = []
+    monkeypatch.setattr(t15_real, "counts", lambda rows, launches: asked.append((rows, launches)) or COUNTED)
     report, found = t15_real.assemble(base)
     assert report == {**COUNTED, "incomplete_transfers": 19, "refused": [], "truncation_cells": 5}
     assert found is not None and found.columns == [*base.rows.columns, *FEATURES]
-    assert found.drop(FEATURES).equals(base.rows)
+    assert found.drop(FEATURES).equals(base.rows) and asked[0][0] is found and asked[0][1] is market.launches
     monkeypatch.setattr(t15_real, "leaks", lambda market, held: ["a leak"])
     monkeypatch.setattr(t15_real, "counts", lambda rows, launches: {"design_cells": {"age": 99}})
     report, found = t15_real.assemble(base)
@@ -84,8 +91,10 @@ def test_the_base_reads_the_stored_windows_or_is_not_ready(tmp_path: Path) -> No
     assert 0 < found.rows.height <= found.cells.height
     with pytest.raises(t08_real.NotReady, match="labelling pass"):
         t15_real.base(windows, quote_path, tmp_path / "none.parquet")
+    short = tmp_path / "short.parquet"
+    pl.read_parquet(quote_path).head(1).write_parquet(short)
     with pytest.raises(t08_real.NotReady, match="SOL/USD series"):
-        t15_real.base(windows, tmp_path / "none.parquet", labels_path)
+        t15_real.base(windows, short, labels_path)
     (launchfetch.window_folder(windows, 0) / "swaps.parquet").write_bytes(b"changed")
     with pytest.raises(t08_real.NotReady, match="day_000/swaps.parquet.*index"):
         t15_real.base(windows, quote_path, labels_path, index)
@@ -107,6 +116,7 @@ def test_the_lines_carry_precision_15s_note_in_its_order() -> None:
     assert "skill_a=undefined; " in note
     assert note.endswith("incomplete_transfers=0; undefined: no (fold, group) cell defined (Precision 15)")
     assert t15_real.largest_share(rows(10, 4).clear()) == 0.0
+    assert t15_real.largest_share(rows(10, 1, {"chain": ["sol"] * 6 + ["avax"] * 4})) == 0.6  # an id is a chain's own
 
 
 def test_the_lines_are_written_once_and_a_clash_writes_nothing(tmp_path: Path) -> None:
@@ -120,11 +130,19 @@ def test_the_lines_are_written_once_and_a_clash_writes_nothing(tmp_path: Path) -
     assert path.read_bytes() == before
 
 
-def test_the_hash_moves_with_the_manifest_and_the_baseline(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_hash_moves_with_the_manifest_and_holds_every_constant(monkeypatch: pytest.MonkeyPatch) -> None:
     first = t15_real.config_hash({"a": "1"})
     assert first == t15_real.config_hash({"a": "1"}) != t15_real.config_hash({"a": "2"})
-    monkeypatch.setattr(t15, "LIVE", 60)
-    assert t15_real.config_hash({"a": "1"}) != first
+    asked: list = []
+    monkeypatch.setattr(t15_real.trials, "config_hash", lambda **given: asked.append(given) or "h")
+    assert t15_real.config_hash({"a": "1"}) == "h"
+    assert asked == [{
+        "inputs": ["momentum", "prints", "volume", "since", "age", *FEATURES], "model_name": "holders",
+        "target": tg.TargetConfig()._asdict(), "split": {"groups": 5, **t08_real.REAL_SPANS}, "data_manifest": {"a": "1"},
+        "hyperparameters": {
+            "live": 3600, "lookback": 3600, "window": 3600, "penalty": 1.0, "iterations": 50, "tolerance": 1e-10,
+            "quantiles": [0.2, 0.4, 0.6, 0.8], "min_edge_cells": 100, "min_cell_launches": 10,
+            "targets": ["y_turn_top", "y_turn_bot"], "against": ["momentum", "prints", "volume", "since", "age"]}}]
 
 
 def test_a_result_says_the_reading_and_what_stands_beside_it() -> None:
@@ -145,8 +163,8 @@ def test_the_run_uses_the_harness_defaults_and_the_whole_manifest(market: TokenM
     base, calls = given(market), []
     monkeypatch.setattr(t15, "run", lambda *a: calls.append(a) or ran())
     path = tmp_path / "t.tsv"
-    with pytest.raises(ValueError, match="^T-15: missing manifest key quote_usd$"):
-        t15_real.run_once(base.rows, base, {k: v for k, v in MANIFEST.items() if k != "quote_usd"}, path, date(2026, 1, 1))
+    with pytest.raises(ValueError, match="^T-15: missing manifest key quote_usd; missing manifest key launches_labelled$"):
+        t15_real.run_once(base.rows, base, {"universe_index": "u"}, path, date(2026, 1, 1))
     assert calls == [] and not path.exists()
     found = t15_real.run_once(base.rows, base, MANIFEST, path, date(2026, 1, 1))
     assert calls[0][0] is base.rows and calls[0][1] is market.launches
@@ -155,7 +173,7 @@ def test_the_run_uses_the_harness_defaults_and_the_whole_manifest(market: TokenM
     whole = {**MANIFEST, "address_labels": t08_real.labels_hash(market.labels)}
     assert list(whole) == list(t07_real.MANIFEST_KEYS)
     lines = path.read_text().splitlines()
-    assert lines[1].startswith(t15_real.config_hash(whole)) and "incomplete_transfers=19" in lines[1]
+    assert lines[1].startswith(t15_real.config_hash(whole)) and lines[1].split("\t")[2] == "86400"
 
 
 def cli() -> ModuleType:
