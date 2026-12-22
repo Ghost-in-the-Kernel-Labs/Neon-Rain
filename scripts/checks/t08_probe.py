@@ -20,6 +20,7 @@ from scripts.checks.t08 import LSD, Run
 
 # Decision: R-053 as amended, item 5 (the probe's rule, final; fixed before seeds 3 to 12 were measured)
 PROBE_SEEDS = tuple(range(3, 13))  # seeds 0 to 2 are spent (the slow test's)
+SECOND_SEEDS = tuple(range(13, 23))  # Decision: R-057 (2) 3 (the second probe, after the real run; the same rule)
 ARMS = {"planted": 0.5, "absent": 0.0}  # π, the stable share
 P1_AT_LEAST = 8  # planted seeds with L̄ > 0
 A1_AT_MOST = 2  # absent seeds with S̄ > its sd
@@ -138,14 +139,14 @@ def scratch(path: Path, root: Path) -> Path:
     return resolved
 
 
-def measured(seed: int, pi: float) -> tuple[Run, dict[str, str]]:
+def measured(seed: int, pi: float, warmup_days: int = ts.WARMUP_DAYS) -> tuple[Run, dict[str, str]]:
     """One seed's run on the synthetic market (R-053 (4)'s setup), and its manifest."""
-    inputs = ts.synthetic(seed, pi_stable=pi)
+    inputs = ts.synthetic(seed, warmup_days, pi)
     return t08.run(inputs, ts.SYNTHETIC_TARGET, ts.SYNTHETIC_SPANS), inputs.manifest
 
 
-def measured_all(pairs: list[tuple[int, float]], workers: int) -> list[tuple[Run, dict[str, str]]]:
-    """`measured` for each (seed, π), side by side in fresh processes (polars's pool does not survive a fork)."""
+def measured_all(pairs: list[tuple[int, float, int]], workers: int) -> list[tuple[Run, dict[str, str]]]:
+    """`measured` for each (seed, π, warm-up days), side by side in fresh processes (polars's pool does not survive a fork)."""
     if workers <= 1:
         return [measured(*pair) for pair in pairs]
     with ProcessPoolExecutor(workers, mp_context=multiprocessing.get_context("spawn")) as pool:
@@ -158,13 +159,14 @@ def write_seed(path: Path, found: Run, manifest: dict[str, str], day: date) -> l
     return t08_lines.write(path, found, day=day, horizon=ts.SYNTHETIC_TARGET.H, runs=runs)
 
 
-def probe(trials: Path, out: Path, day: date, workers: int) -> dict:
-    """Seeds 3 to 12 in both arms: each seed's lines to `trials`, then the rule evaluated and written to `out`."""
-    pairs = [(seed, pi) for pi in ARMS.values() for seed in PROBE_SEEDS]
+def probe(trials: Path, out: Path, day: date, workers: int, second: bool = False) -> dict:
+    """Seeds 3 to 12 in both arms (`second`: seeds 13 to 22 at the longer warm-up, R-057 (2) 3): each seed's lines to `trials`, then the rule evaluated and written to `out`."""
+    seeds, warmup = (SECOND_SEEDS, ts.SECOND_WARMUP_DAYS) if second else (PROBE_SEEDS, ts.WARMUP_DAYS)
+    pairs = [(seed, pi, warmup) for pi in ARMS.values() for seed in seeds]
     arms: dict[float, list[Seed]] = {pi: [] for pi in ARMS.values()}
-    for (_, pi), (found, manifest) in zip(pairs, measured_all(pairs, workers)):
+    for (_, pi, _), (found, manifest) in zip(pairs, measured_all(pairs, workers)):
         write_seed(trials, found, manifest, day)
         arms[pi].append(numbers(found, split.GROUPS))
     result = evaluate(arms[ARMS["planted"]], arms[ARMS["absent"]], split.GROUPS)
-    out.write_text(json.dumps({"seeds": list(PROBE_SEEDS), "arms": ARMS, **result}, indent=1) + "\n")
+    out.write_text(json.dumps({"seeds": list(seeds), "warmup_days": warmup, "arms": ARMS, **result}, indent=1) + "\n")
     return result

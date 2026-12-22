@@ -176,3 +176,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-170 | Avalanche's labelling pass and scored-row count: to the ruling tier | measurement | `J-161-170.md:93` |
 | J-171 | The widened histories are whole; T-08's counts of record before its one run | measurement | `J-171-180.md:3` |
 | J-172 | T-08's one real run reads "weak" | trial | `J-171-180.md:13` |
+| J-173 | The second probe's warm-up is 96 days, chosen on the count alone before its seeds run | decision | `J-171-180.md:23` |

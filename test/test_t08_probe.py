@@ -1,7 +1,13 @@
 """The seeds 3 to 12 probe's rule (R-053 as amended, items 1 and 5 to 7; scripts/checks/t08_probe.py), on hand-made
 per-seed numbers: P1, P2, A1, A2, G, the undefined-seed rule, the one-sided sd, the readings and their counts."""
+import json
+from datetime import date
+from pathlib import Path
+from types import SimpleNamespace
+
 import pytest
 
+from scripts.checks import t08_probe
 from scripts.checks.t08_probe import Seed, beyond, evaluate, reading
 
 
@@ -181,3 +187,29 @@ def test_the_result_carries_each_seeds_numbers_by_arm() -> None:
     found = evaluate(good_planted(), good_absent(), 5)
     assert found["seeds"] == {"planted": [x._asdict() for x in good_planted()],
                               "absent": [x._asdict() for x in good_absent()]}
+
+
+@pytest.mark.parametrize(("second", "seeds", "warmup"), [(False, range(3, 13), 24), (True, range(13, 23), 96)])
+def test_the_second_probe_changes_the_seeds_and_the_warm_up_alone(
+        second: bool, seeds: range, warmup: int, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    asked: list = []
+
+    def faked(pairs: list, workers: int) -> list:
+        asked.extend(pairs)
+        return [(pair[1], {}) for pair in pairs]
+    monkeypatch.setattr(t08_probe, "measured_all", faked)
+    monkeypatch.setattr(t08_probe, "write_seed", lambda path, found, manifest, day: [])
+    monkeypatch.setattr(t08_probe, "numbers", lambda pi, groups: seed(s=pi, d=pi))
+    found = t08_probe.probe(tmp_path / "t.tsv", tmp_path / "o.json", date(2026, 1, 1), 1, second)
+    assert asked == [(s, pi, warmup) for pi in (0.5, 0.0) for s in seeds]
+    assert found["mean_s"] == {"planted": 0.5, "absent": 0.0}
+    written = json.loads((tmp_path / "o.json").read_text())
+    assert written["warmup_days"] == warmup and len(written["seeds"]["planted"]) == 10
+
+
+@pytest.mark.parametrize(("asked", "warmup"), [((), 24), ((96,), 96)])
+def test_a_seed_is_measured_at_the_warm_up_asked(asked: tuple, warmup: int, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(t08_probe.t08, "run", lambda inputs, target, spans: inputs.entries.height)
+    monkeypatch.setattr(t08_probe.ts, "synthetic",
+                        lambda s, days, pi: SimpleNamespace(entries=SimpleNamespace(height=(s, days, pi)), manifest={}))
+    assert t08_probe.measured(4, 0.5, *asked) == ((4, warmup, 0.5), {})

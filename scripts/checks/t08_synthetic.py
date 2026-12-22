@@ -23,6 +23,11 @@ WARMUPS = (8, 16, 24)  # the warm-up lengths measured, in days (R-053 (4))
 # Corrected 2026-11-16 (R-057 (2)): the 7 was a scratch count of 2026-11-13 with no command; the rule as built
 # gives 20 (quartiles 9 and 27): synthetic 5 against real 20. The warm-up stands, frozen; the probe is not rerun.
 WARMUP_DAYS = 24
+# Decision: R-057 (2) 3 (the second probe's warm-up, by the median count alone, the nearest to the real median, ties
+# to the shorter): seeds 0, 1, 2 give 5, 6, 6 at 32 days; 7, 8, 8 at 48; 9, 10, 10 at 64; 13, 14, 15 at 96. The real
+# uncapped median of record is 17 (20 when the rule was written): 96 is the nearest to either (2026-12-22, J-173).
+SECOND_WARMUPS = (32, 48, 64, 96)
+SECOND_WARMUP_DAYS = 96
 
 
 def market(warmup_days: int = WARMUP_DAYS, pi_stable: float = 0.5) -> sy.TokenMarketConfig:

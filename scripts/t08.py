@@ -1,12 +1,13 @@
 """T-08's CLI (TODO 10.4 (b)); the logic is in scripts/checks/t08*.py.
 
     PYTHONPATH=. .venv/bin/python scripts/t08.py synthetic --seed N --pi P --trials PATH [--day YYYY-MM-DD]
-    PYTHONPATH=. .venv/bin/python scripts/t08.py probe --trials PATH --out JSON [--day YYYY-MM-DD] [--workers N]
+    PYTHONPATH=. .venv/bin/python scripts/t08.py probe --trials PATH --out JSON [--day YYYY-MM-DD] [--workers N] [--second]
 
 `synthetic` runs one seed of the synthetic market (π the stable share; 0 is the absent arm), writes its trials lines
 to PATH and prints the seed's numbers. `probe` runs seeds 3 to 12 for π 0.5 and 0.0 (R-053 as amended, item 5),
 writes every seed's lines to PATH, and the rule's result (P1, P2, A1, A2, G, undefined seeds, item 6's counts) to
-JSON. PATH is a scratch trials file: one under the repository's harness/ is refused (R-052 (C) 8). The day is the
+JSON; `--second` runs R-057 (2) 3's second probe instead (seeds 13 to 22, the 96-day warm-up, the same rule).
+PATH is a scratch trials file: one under the repository's harness/ is refused (R-052 (C) 8). The day is the
 lines' date, today by default.
 
     PYTHONPATH=. .venv/bin/python scripts/t08.py real --windows DIR --histories DIR --quote FILE [--labels FILE]
@@ -55,6 +56,7 @@ def main(argv: list[str]) -> int:
     every = commands.add_parser("probe")
     every.add_argument("--out", type=Path, required=True)
     every.add_argument("--workers", type=int, default=4)
+    every.add_argument("--second", action="store_true")
     real = commands.add_parser("real")
     for name in ("--histories", "--quote"):
         real.add_argument(name, type=Path, required=True)
@@ -76,7 +78,7 @@ def main(argv: list[str]) -> int:
         t08_probe.write_seed(trials, found, manifest, args.day)
         print(json.dumps(t08_probe.numbers(found, split.GROUPS)._asdict()))
         return 0
-    result = t08_probe.probe(trials, args.out, args.day, args.workers)
+    result = t08_probe.probe(trials, args.out, args.day, args.workers, args.second)
     print(json.dumps({k: result[k] for k in ("checks", "passes", "guard_dropped", "undefined_seeds",
                                                "returns_to_ruling_tier", "counts", "power")}))
     return 0 if result["passes"] and not result["returns_to_ruling_tier"] else 1

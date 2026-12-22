@@ -86,37 +86,37 @@ def test_the_probe_runs_each_seed_in_both_arms_and_writes_its_rule(monkeypatch: 
     _, found = ran
     asked, written = [], []
     monkeypatch.setattr(t08_probe, "measured_all", lambda pairs, workers: asked.append((pairs, workers)) or
-                        [(found, {"synthetic": f"seed={s}; pi={p}"}) for s, p in pairs])
+                        [(found, {"synthetic": f"seed={s}; pi={p}"}) for s, p, _ in pairs])
     monkeypatch.setattr(t08_probe, "write_seed", lambda *a: written.append(a) or [1])
     one = t08_probe.Seed(0.05, 0.01, 0.05, 0.01, 0.05, 5, 8, 100)  # enough folds that the groups are compared
     groups = []
     monkeypatch.setattr(t08_probe, "numbers", lambda run, g: groups.append((run, g)) or one)
     result = t08_probe.probe(tmp_path / "t.tsv", tmp_path / "out.json", DAY, 3)
-    pairs = [(s, p) for p in (0.5, 0.0) for s in range(3, 13)]
+    pairs = [(s, p, 24) for p in (0.5, 0.0) for s in range(3, 13)]
     assert asked == [(pairs, 3)]
     assert all(w[1] is found for w in written)
     assert [(w[0], w[2], w[3]) for w in written] == [(tmp_path / "t.tsv", {"synthetic": f"seed={s}; pi={p}"}, DAY)
-                                                    for s, p in pairs]
+                                                    for s, p, _ in pairs]
     assert groups == [(found, 5)] * 20
     assert result == t08_probe.evaluate([one] * 10, [one] * 10, 5)
     saved = json.loads((tmp_path / "out.json").read_text())
     assert saved["arms"] == {"planted": 0.5, "absent": 0.0} and len(saved["seeds"]["planted"]) == 10
     assert saved["checks"] == result["checks"]
-    assert (tmp_path / "out.json").read_text() == json.dumps({"seeds": list(range(3, 13)), "arms": t08_probe.ARMS,
-                                                              **result}, indent=1) + "\n"
+    assert (tmp_path / "out.json").read_text() == json.dumps({"seeds": list(range(3, 13)), "warmup_days": 24,
+                                                              "arms": t08_probe.ARMS, **result}, indent=1) + "\n"
 
 
 def test_measured_and_write_seed_hand_on_the_rehearsals_settings(monkeypatch: pytest.MonkeyPatch,
                                                                  tmp_path: Path) -> None:
     calls = []
-    monkeypatch.setattr(ts, "synthetic", lambda seed, pi_stable: calls.append(("synthetic", seed, pi_stable)) or
+    monkeypatch.setattr(ts, "synthetic", lambda seed, days, pi: calls.append(("synthetic", seed, days, pi)) or
                         t08.Inputs(None, None, None, {"m": "1"}))  # type: ignore[arg-type]
     monkeypatch.setattr(t08, "run", lambda *a, **k: calls.append(("run", a[1:], k)) or (a[0].manifest and "grid"))
     assert t08_probe.measured(4, 0.0) == ("grid", {"m": "1"})
     monkeypatch.setattr(t08_probe, "ProcessPoolExecutor", lambda *a, **k: pytest.fail("one worker needs no pool"))
-    assert t08_probe.measured_all([(4, 0.0), (5, 0.5)], 1) == [("grid", {"m": "1"})] * 2
-    assert calls[:2] == [("synthetic", 4, 0.0), ("run", (ts.SYNTHETIC_TARGET, ts.SYNTHETIC_SPANS), {})]
-    assert [c[1:] for c in calls if c[0] == "synthetic"] == [(4, 0.0), (4, 0.0), (5, 0.5)]
+    assert t08_probe.measured_all([(4, 0.0, 24), (5, 0.5, 96)], 1) == [("grid", {"m": "1"})] * 2
+    assert calls[:2] == [("synthetic", 4, 24, 0.0), ("run", (ts.SYNTHETIC_TARGET, ts.SYNTHETIC_SPANS), {})]
+    assert [c[1:] for c in calls if c[0] == "synthetic"] == [(4, 24, 0.0), (4, 24, 0.0), (5, 96, 0.5)]
     monkeypatch.setattr(t08_lines, "hashes", lambda *a: calls.append(("hashes", a)) or ("a", "b"))
     monkeypatch.setattr(t08_lines, "write", lambda *a, **k: calls.append(("write", a, k)) or [9])
     assert t08_probe.write_seed(tmp_path / "t.tsv", "grid", {"m": "1"}, DAY) == [9]  # type: ignore[arg-type]
