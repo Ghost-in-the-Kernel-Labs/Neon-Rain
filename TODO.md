@@ -113,6 +113,8 @@ R-057's order (the ruling tier, 2026-11-16):
 ### 10.6 What a top looked like
 
 Plan: `docs/ROADMAP.md` §6, 10.6.
+The tool is built (2026-12-22, J-176): `scripts/checks/tops.py`, its definitions fixed in its docstring, and
+`scripts/probe/tops.py`, tried on the synthetic market only. Its real run waits for T-07's (HANDOFF, step 5).
 Check: a measurement on the design slice only, written as a finding.
 
 ### 10.7 Tithe pass 10
