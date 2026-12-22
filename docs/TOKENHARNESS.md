@@ -491,6 +491,8 @@ generator's exact constants (TKH-25 fixes its structure and planted truths; its 
 
 ## Precisions (2026-11-12, from the builders' and the mirror's questions)
 
+Whose the later ones are: 11, 12 and 14 are T-08's, 13 is T-07's.
+
 Each settles a reading the text above left open; each binds the code and the mirror alike.
 
 1. **TKH-02:** `running_time(heights: list[int], times: list[int | None]) -> tuple[list[int], int]`.
