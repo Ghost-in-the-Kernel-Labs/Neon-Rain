@@ -724,6 +724,7 @@ are closed with phases 5 and 6. Each new trial gets a journal entry of class `tr
 - **T-12 (14)** Does threshold mass predict realized selling beyond the pooled hazard and supply in profit?
 - **T-13 (15)** Is the network calibrated on held-out tokens, and does it beat the best baseline?
 - **T-14 (16)** Does the forward study agree with the backtest?
+- **T-15 (10.9)** On a live token, do the aggregate features tell a turn beyond the token's activity? (R-066)
 
 ### What can sink it, each to be measured rather than argued
 

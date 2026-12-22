@@ -2039,3 +2039,21 @@ it is `in force`.
 - **Status:** in force
 - **See also:** R-011, R-016, R-041, R-064
 - **subject:** data
+
+### R-066: T-15: a live token's turns, scored beyond its activity
+- **Decision:** a new trial, T-15 (TODO 10.9), its rule in `docs/RESULTS.md`'s "T-15", fixed before any code: (1) rows are
+  **live cells** (a qualifying print in the last hour); (2) the targets are **turn top** and **turn bottom**, top now and not
+  bottom now and the reverse, computed from the frozen labels, no harness change; (3) the baseline (a) holds the token's
+  activity (momentum, prints, volume, seconds since the last print, age), and the holder features must add to it; (4) T-07's
+  model, folds and thresholds stand, with one clause added to "adds something": at least 4 of the 5 groups above 0; (5) a power
+  probe on real cells with stand-in features runs first, and under 5 of 10 on both targets there is no run; (6) a pass is a
+  candidate only, to be confirmed on launches no trial has seen. T-07's readings stand as written.
+- **Why:** three cells in four of T-07's targets are a price that does not move for a day (NR-F-24), and asking for a recent
+  trade alone leaves 0.581 of cells so. Without (3) a holder feature could win again by telling busy from quiet. The clause in
+  (4) is there because T-07's bottom passed by 0.00001. (6) because the same test folds are looked at a second time.
+- **Held by:** `docs/RESULTS.md` "T-15"; `docs/TOKENHARNESS.md` Precision 15; its tests come with its code.
+- **Source:** Ghost, 2026-12-22, in chat: "Write the live test"; its settings chosen by the coordinator (Claude), which Ghost
+  may overrule before the run (J-180).
+- **Status:** in force
+- **See also:** R-002, R-051, R-054, R-057
+- **subject:** method

@@ -194,6 +194,15 @@ chain, no trial, model or score on its frames before T-08's criterion line on So
 Check: the census's counts in `docs/FINDINGS.md` (launches, dead, alive, migrated, liquidity removals, missing ids),
 the frames passing `check_token_market`, and the manifest rows with the holder rule written before the first history.
 
+### 10.9 On a live token, do its holders tell a turn beyond how busy it is? (T-15, R-066)
+
+Plan: `docs/RESULTS.md` "T-15", its rule written 2026-12-22 before any code; before 10.7.
+1. The code beside T-07's (`scripts/checks/t07*.py` is the model, its functions imported, none changed): the live cells, the
+   two turn targets, (a)'s five inputs, the truncation check over them, the dry assembly. 2. The scoped mutation sweep.
+3. The power probe, seeds 0 to 2 then 3 to 12, once. 4. **Stop: Ghost's word for the run**; no run when the power is
+   under 5 of 10 on both targets. 5. The run, once.
+Check: the reading as "T-15" words it; the probe's power written beside it.
+
 ## Later: the front end (Ghost's order, 2026-11-16)
 
 - [ ] 1. A UI front end. A dropdown selects the network and its RPC; then a token is entered by name or address,

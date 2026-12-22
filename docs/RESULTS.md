@@ -598,6 +598,78 @@ badly. So the bottom's "adds something" is by the letter of the rule; it is **no
 turning point**, and this run cannot say how much of S is which. A test on live cells alone would, as a new trial
 written before it runs.
 
+## T-15: on a live token, does what its holders hold tell a turn, beyond how busy the token is? (10.9; R-066; written 2026-12-22, before any code for it exists or runs)
+
+**Why** (NR-F-24): T-07's targets are 1 on most cells of a dead token, so its S mixes "is this token dead" with "does
+the price turn here". Leaving out quiet tokens is not enough: on the design slice the share of cells that are top and
+bottom at once falls only from 0.754 to 0.581 when a trade in the last hour is asked for, and to 0.516 when twenty are. So
+T-15 changes three things, and nothing in the frozen harness.
+
+**1. The rows: live cells.** A label cell with at least one qualifying print (TKH-06) in (t − 3600, t], known at t.
+Training, quintile edges and scoring all use live cells only.
+
+**2. The targets: a price that moves.** From the frozen labels (TKH-08; ε = 0.05, H = 86,400 s), no new label code:
+- **turn top** `y_turn_top = y_top × (1 − y_bot)`: in the next day the price falls more than 5% and never rises more than 5%;
+- **turn bottom** `y_turn_bot = y_bot × (1 − y_top)`: it rises more than 5% and never falls more than 5%.
+A price that stays flat is 0 on both; so is one that goes both ways.
+
+**3. The baseline: what the chart and the tape already say.** (a) `activity`: crypto momentum, the count of qualifying
+prints in (t − 3600, t], their USD volume, the seconds since the last print, and the launch's age `t − created`. (b)
+`holders`: (a)'s five and T-07's five (supply in profit, cost distance, holder concentration, new money, the unknown-basis
+share). New money must beat plain volume, and concentration must beat age, to count.
+
+**The model, the folds, the null rules** are T-07's unchanged (R-054): one ridge logistic a target on quintile
+indicators, λ = 1, both models fitted on the training cells with every input of (b) non-null, a null input of (b) taking
+(a)'s probability, training labels all equal taking the training rate in both; the spans are T-07's, the launches with incomplete transfers left out
+whole, the stamps and the truncation check blocking the run as before, now over (a)'s inputs too.
+
+**The statistic:** per (fold, group) cell and target, `S = 1 − BS(b) / BS(a)` on the live test cells: `BSS_turn_top` and
+`BSS_turn_bot`. Beside each, never read as the result: (a)'s own skill over the training rate, both models' REL, the
+target's rate, the launches on which the target is ever 1, and the largest launch's share of the scored cells.
+
+**The reading, per target, in this order:**
+- **Undecided:** fewer than 4 folds; a group with no defined cell (a cell needs 10 launches and BS(a) above 0); fewer
+  than 80 launches scored; or the target 1 on fewer than **30** scored launches.
+- **Adds something:** the group-axis mean is at least θ = 0.02 and exceeds its group-axis sd, the fold-axis mean is above 0,
+  **and at least 4 of the 5 groups are above 0**. The last clause is new: T-07's bottom passed by 0.00001 with a group below 0.
+- **Adds nothing:** the group-axis mean at or below 0, or at or below its sd. **Weak:** anything else; Ghost decides.
+The two targets are read apart. A mean above 0.15 is distrusted first, as in T-07. If one launch holds over 0.10 of a target's
+scored cells it is said beside the reading.
+
+**A second look, said plainly.** These are T-07's launches and test folds, and T-15 was designed after T-07's result was
+seen. So "adds something" here is a **candidate**: it needs launches no trial has seen (the forward study, or a newly fetched
+sample) before it supports a claim or a chart. An "adds nothing" with power is worth more than a pass.
+
+**What is known before it runs** (counts; labels read on the design slice only):
+
+| | Live cells | Launches | Turn top | Turn bottom |
+| --- | --- | --- | --- | --- |
+| design slice | 1,224 | 336 | 0.154 (84 launches) | 0.069 (35 launches) |
+| whole sample | 7,323 | 2,025 | not read | not read |
+
+11 folds by 5 groups; the least test cell has 16 launches (the median 30), none is under 10, and the least training set 828 cells.
+Few launches live long: 23 of the 336 give every design-slice live cell older than three hours (260 of 1,224), and the turn
+rates there differ (top 0.331, bottom 0.092). **The bottom is thin:** about two launches with a turn bottom in a median test cell.
+
+**The power probe, run before the real run** (its rule fixed here). On the real market's live cells, labels and (a)'s real
+inputs; **no real holder feature is read**, only stand-ins, so the probe says nothing of the answer. Per target: **absent**, the five
+holder inputs are seeded standard normal noise; **planted**, supply in profit is the target's label plus normal noise, the
+other four noise. The noise's sd is the smallest of 1.0, 1.5, 2.0, 3.0, 4.0, 6.0 whose mean S over seeds 0 to 2 is at
+or below 0.04 (none: 6.0), set once per target. Then seeds 3 to 12, once. It passes when, on both targets, at most 2 of 10 absent seeds
+have a mean above their sd and the planted mean is above the absent one; a failure returns to Ghost and nothing is tuned.
+**The power** is the planted seeds that read "adds something" or "weak". **Under 5 of 10 on both targets, T-15 is not run**
+and the finding is that this sample cannot answer; under 5 on one, that target's "adds nothing" closes nothing.
+
+**Expectation:** turn top weak or null, S between −0.01 and 0.02; turn bottom null or undecided, its power under 5. Most of
+T-07's 0.17 should vanish. If it does not, holder concentration is the likeliest carrier.
+
+**What each outcome means:** the top adds: fetch unseen launches and confirm before phase 14 is built on it. Nothing, with
+power: holders in aggregate do not call turns within a day on launchpad tokens; what is left is T-08's individual habits
+or another horizon, since these tokens turn in seconds (NR-F-25). No power: a larger sample or a different kind of token.
+
+**The trials:** two lines under (b)'s config hash, `BSS_turn_top` then `BSS_turn_bot` (Precision 15 of
+`docs/TOKENHARNESS.md`), written once, as T-07's; the probe writes to a scratch path.
+
 ## The network (phase 4)
 
 | Run | Horizon | Period | Metric | Folds | Groups | DSR | Costs | vs. tree | Findings |

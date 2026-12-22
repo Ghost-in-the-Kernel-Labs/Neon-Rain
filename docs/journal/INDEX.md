@@ -183,3 +183,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-177 | The nightly mutation sweep could not start: four viewer tests fail on any mutated tree | failure-caught | `J-171-180.md:63` |
 | J-178 | T-07's scoped sweep passes before its real run | failure-caught | `J-171-180.md:72` |
 | J-179 | T-07's one real run: top "adds nothing", bottom "adds something" by a hair, and distrusted; 10.6 measured | trial | `J-171-180.md:81` |
+| J-180 | T-15's rule is written; "live tokens only" was not enough | decision | `J-171-180.md:91` |

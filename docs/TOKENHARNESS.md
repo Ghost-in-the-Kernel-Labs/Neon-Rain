@@ -491,7 +491,7 @@ generator's exact constants (TKH-25 fixes its structure and planted truths; its 
 
 ## Precisions (2026-11-12, from the builders' and the mirror's questions)
 
-Whose the later ones are: 11, 12 and 14 are T-08's, 13 is T-07's.
+Whose the later ones are: 11, 12 and 14 are T-08's, 13 is T-07's, 15 is T-15's.
 
 Each settles a reading the text above left open; each binds the code and the mirror alike.
 
@@ -609,3 +609,11 @@ Each settles a reading the text above left open; each binds the code and the mir
     over the rows or their launches), then the real run's two keys of R-057's amendment, then `undefined: <reason>`
     when no cell is defined. "Adds something" with it at or below 0 or undefined is distrusted first (a transfer
     habit, not patience) and goes to Ghost; it is never the criterion.
+15. **T-15's statistic as two trials metrics, `BSS_turn_top` and `BSS_turn_bot`** (R-066; `docs/RESULTS.md`'s "T-15",
+    before any run; no golden moves). Per (fold, group) cell and target, `S = 1 − BS(b) / BS(a)`, the Brier score over
+    the cell's **live** test cells (a qualifying print in (t − 3600, t]) of a probability of `y_top × (1 − y_bot)` or
+    `y_bot × (1 − y_top)`, both from TKH-08's labels; (a) is `activity`, (b) `holders`, as "T-15" defines them. Undefined
+    from fewer than `min_launches` (10) launches or when BS(a) is 0. The targets are not TKH-23's, so neither model writes
+    TKH-23 lines; the two lines go under (b)'s config hash, in the order above, checked on a copy first. Each `note` is
+    `folds=N; live_cells=N; launches=N; positive_launches=N; largest_launch_share=X; skill_a=X; null_holders=N;
+    equal_labels=N; incomplete_transfers=N`, then `undefined: <reason>` when no cell is defined.
