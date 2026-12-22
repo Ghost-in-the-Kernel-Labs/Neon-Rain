@@ -660,7 +660,20 @@ have a mean above their sd and the planted mean is above the absent one; a failu
 **The power** is the planted seeds that read "adds something" or "weak". **Under 5 of 10 on both targets, T-15 is not run**
 and the finding is that this sample cannot answer; under 5 on one, that target's "adds nothing" closes nothing.
 
-**Expectation:** turn top weak or null, S between −0.01 and 0.02; turn bottom null or undecided, its power under 5. Most of
+**The probe ran, once (2026-12-22, J-181): it passes, and the run is allowed.** On 1,684 scored launches (turn top ever 1 on
+499, turn bottom on 164):
+
+| Target | Noise sd | Planted mean S | Absent mean S | Absent beyond its sd | Power |
+| --- | --- | --- | --- | --- | --- |
+| turn top | 2.0 | 0.0235 | −0.0110 | 0 of 10 | **8 of 10** (6 "adds something", 2 "weak") |
+| turn bottom | 1.0 | 0.0056 | −0.0227 | 0 of 10 | **0 of 10** |
+
+So the top's "adds nothing" would count. **The bottom's closes nothing:** at the ladder's strongest rung (sd 1.0) its mean S over seeds
+0 to 2 was 0.0038, and its sd over the groups (0.032 to 0.091) swamps it. Useless inputs cost (b) about 0.011 on the top and 0.023
+on the bottom, so a small real effect can read as nothing. The dry assembly (counts, no fit): 7,323 live cells on 2,025
+launches, 55 grid cells, the least 16 launches, no leak on 200 cells; 452 cells have a null supply in profit.
+
+**Expectation (written before the probe):** turn top weak or null, S between −0.01 and 0.02; turn bottom null or undecided, its power under 5. Most of
 T-07's 0.17 should vanish. If it does not, holder concentration is the likeliest carrier.
 
 **What each outcome means:** the top adds: fetch unseen launches and confirm before phase 14 is built on it. Nothing, with

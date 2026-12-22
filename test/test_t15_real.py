@@ -174,6 +174,7 @@ def test_the_run_uses_the_harness_defaults_and_the_whole_manifest(market: TokenM
     assert list(whole) == list(t07_real.MANIFEST_KEYS)
     lines = path.read_text().splitlines()
     assert lines[1].startswith(t15_real.config_hash(whole)) and lines[1].split("\t")[2] == "86400"
+    assert "incomplete_transfers=19" in lines[1]
 
 
 def cli() -> ModuleType:
