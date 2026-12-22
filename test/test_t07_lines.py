@@ -49,7 +49,7 @@ def test_a_written_file_passes_check_file_with_the_two_metrics_last_under_bs_has
     a, b = t07_lines.hashes(tg.DEFAULTS, SPANS, 5, {"synthetic": "hand"})
     assert a != b and [line[0] for line in lines] == [a] * len(scoring.METRICS) + [b] * (len(scoring.METRICS) + 2)
     assert [line[3] for line in lines[-2:]] == ["BSS_top_agg", "BSS_bot_agg"]
-    assert "null_momentum=1; null_aggregate=2" in lines[-2][-1]
+    assert "null_momentum=1; null_aggregate=2" in lines[-2][-1] and "equal_labels" not in path.read_text()
     assert "undefined: no (fold, group) cell defined (Precision 13)" in lines[-1][-1]
     assert counted == [1] * len(scoring.METRICS) + [0, 0]  # (a) wrote each TKH-23 metric first; the criterion is at 0
 

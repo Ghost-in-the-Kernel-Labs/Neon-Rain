@@ -181,3 +181,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-175 | T-07's real run is built; its dry assembly passes, the leak check on real cells included | measurement | `J-171-180.md:43` |
 | J-176 | The tool for "what a top looked like" is built; no real number read | decision | `J-171-180.md:53` |
 | J-177 | The nightly mutation sweep could not start: four viewer tests fail on any mutated tree | failure-caught | `J-171-180.md:63` |
+| J-178 | T-07's scoped sweep passes before its real run | failure-caught | `J-171-180.md:72` |

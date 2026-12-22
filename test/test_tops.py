@@ -150,6 +150,14 @@ def test_a_moment_in_small_amounts_reads_seconds_not_heights() -> None:
     assert tops.after(found, (30, 5_030, 0), {"a": 0.1}, 100) == [pytest.approx((20, 0.0, 0.05, 0.0))]  # its own print is not after it
 
 
+def test_the_seconds_before_a_moment_are_read_not_the_heights() -> None:
+    one = tops.Move((10, 9_000, 0), "a", "buy", 5.0, 0.0, 0.0, 0.0)
+    held = pl.DataFrame({"time": [200], "height": [9_100], "index": [0], "holder_id": ["a"], "known_qty": [5.0],
+                         "unknown_qty": [0.0]})
+    got = tops.moment([one], held, (200, 9_100, 0), 300)
+    assert got is not None and got["bought_before_60"] == 0 and got["bought_before_300"] == 1.0
+
+
 def test_a_capped_sale_keeps_its_split() -> None:
     sale = tops.Move((50, 50, 0), "a", "sell", 10.0, 2.0, 3.0, 5.0)
     assert tops.after([sale], (20, 20, 0), {"a": 5.0}, 100) == [(30, 1.0, 1.5, 2.5)]
