@@ -57,6 +57,10 @@ def test_the_market_cut_at_a_second_holds_what_was_known_then(market: TokenMarke
     assert cut.launches["end"].to_list() == [None, None]
     assert cut.swaps["time"].max() == at and cut.swaps.height == 4  # an event at the cell's second is known
     assert cut.quote_usd["time"].max() <= at
+    row = market.quote_usd["time"].min()
+    assert t07_real.truncated(market, row).quote_usd["time"].to_list() == [row]  # type: ignore[arg-type]
+    for name in ("venues", "swaps", "transfers"):
+        assert getattr(cut, name).columns == getattr(market, name).columns
     assert t07_real.truncated(market, CREATED + 20_000).launches["end"].to_list() == [None, CREATED + 20_000]
     assert t07_real.truncated(market, CREATED - 1).launches.height == 0
     later = market._replace(venues=market.venues.with_columns(start=pl.Series([CREATED, at + 1])),
@@ -83,6 +87,16 @@ def test_the_sampled_cells_are_even_in_time_order_with_both_ends() -> None:
     assert [k[2] for k in t07_real.spread(cells, 11)] == list(range(11))
     assert [k[2] for k in t07_real.spread(cells, 50)] == list(range(11))
     assert t07_real.TRUNCATION_CELLS == 200
+    tied = pl.DataFrame([("sol", ln, 5) for ln in ("C", "A", "B")], schema=CELLS.schema, orient="row")
+    assert [k[1] for k in t07_real.spread(tied, 3)] == ["A", "B", "C"]
+
+
+def test_with_no_fold_the_counts_are_empty(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(t07_real.split, "folds", lambda *a, **k: [])
+    monkeypatch.setattr(t07_real.split, "launch_groups", lambda launches, groups: {})
+    rows = pl.DataFrame({"chain": ["sol"], "launch_id": ["x"], "t": [0], **{n: [1.0] for n in t07.INPUTS["aggregate"]}})
+    found = t07_real.counts(t07_real.Inputs(SimpleNamespace(launches=frames().launches), None, rows, {}))  # type: ignore[arg-type]
+    assert (found["scored_launches"], found["grid_cells"], found["least_launches"]) == (0, 0, 0)
 
 
 # Worked by hand: H is a day; design and least training two days, steps of two days, two groups. Four launches every half
@@ -126,12 +140,15 @@ COUNTED = {"scored_launches": 80, "design_cells": {"momentum": 100}}
 
 def test_the_dry_assembly_reports_and_hands_the_inputs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     windows, _, quote_path, labels_path = stored(tmp_path)
-    monkeypatch.setattr(t07_real, "counts", lambda inputs: COUNTED)
-    monkeypatch.setattr(t07_real, "leaks", lambda market, found, cells: [])
+    asked: list = []
+    monkeypatch.setattr(t07_real, "counts", lambda given: asked.append(given) or COUNTED)
+    monkeypatch.setattr(t07_real, "leaks", lambda *given: asked.append(given) or [])
     report, inputs = t07_real.assemble(windows, quote_path, labels_path, {"a": "1"},
                                        index_of(windows, [0], launchfetch.FILES))
     assert inputs is not None and inputs.market.launches["launch_id"].to_list() == ["L1"]
     assert inputs.manifest == {"a": "1", "address_labels": t08_real.labels_hash(inputs.market.labels)}
+    assert asked[0] is inputs and asked[1][0] is inputs.market
+    assert asked[1][1] is inputs.features and asked[1][2] is inputs.labels.cells
     assert inputs.features.height == inputs.labels.cells.height
     assert report == {"windows": 1, "all_launches": 2, "refused": [], "incomplete_transfers": 0, "market": COUNTED,
                       "undecided_by_count": False, "truncation_cells": min(200, inputs.labels.cells.height),

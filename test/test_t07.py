@@ -106,7 +106,7 @@ def test_a_null_momentum_takes_climatology_and_a_null_feature_takes_a_in_both() 
     a, b, nulls = t07.probabilities(cells(50, 5), test, EDGES, "y_top", 0.3)
     assert a[2] == b[2] == 0.3
     assert b[3] == a[3] != 0.3
-    assert a[4] > a[0] and nulls == {"null_momentum": 1, "null_aggregate": 1, "equal_labels": 0}
+    assert a[4] > a[0] and b[4] != a[4] and nulls == {"null_momentum": 1, "null_aggregate": 1, "equal_labels": 0}
 
 
 # Training cells with a null input of (b) are left out of both fits: the same rows for (a) and (b).
@@ -116,6 +116,9 @@ def test_both_models_fit_on_the_cells_with_every_input_of_b() -> None:
                                               "unknown_basis_share": [None] * 50})])
     assert t07.probabilities(flipped, cells(5, 1), EDGES, "y_top", 0.3)[:2] == \
         t07.probabilities(train, cells(5, 1), EDGES, "y_top", 0.3)[:2]
+    other = train.with_columns(S_top=pl.lit(None))  # a null label column drops no cell
+    assert t07.probabilities(other, cells(5, 1), EDGES, "y_top", 0.3) == \
+        t07.probabilities(train, cells(5, 1), EDGES, "y_top", 0.3)
 
 
 # TKH-21's min_launches (10) per cell, not T-08's 2: 9 launches leave the cell undefined; a perfect (a) too.

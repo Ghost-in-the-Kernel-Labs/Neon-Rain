@@ -128,3 +128,56 @@ def test_the_summary_takes_one_number_a_launch() -> None:
     assert found["control"]["after_60"] == [0.2, 0.2, 0.2] and found["control"]["half"] is None
     assert found["bottom"] == {"moments": 0, "half_reached": None}
     assert found["levels"][60][0.1] == [1.0, 1.0] and found["levels"][60][0.5] == [0.5, 0.0]
+
+
+# Heights far from seconds, supplies under one token, a holder the moment does not know and one with received tokens
+def test_a_moment_in_small_amounts_reads_seconds_not_heights() -> None:
+    def at(t: int, who: str, side: str, tokens: float, quote: float) -> tuple:
+        return ("sol", "L", t, t + 5_000, 0, who, side, tokens, quote, "L-curve")
+    swaps = pl.DataFrame([at(10, "a", "buy", 0.2, 0.2), at(30, "a", "sell", 0.1, 0.2), at(40, "late", "buy", 9, 9),
+                          at(45, "late", "sell", 9, 9), at(50, "a", "sell", 0.05, 0.01), at(60, "g", "sell", 0.1, 0.1)],
+                         schema=SWAPS, orient="row")
+    gift = pl.DataFrame([("sol", "L", 20, 5_020, 0, "x", "g", 0.2)], schema=TRANSFERS, orient="row")
+    held = costbasis.positions(swaps, gift, pl.DataFrame(schema=LABELS))
+    found = tops.moves(swaps, held)
+    own = tops.balances(held, (20, 5_020, 0))
+    assert own == {"a": 0.2, "g": 0.2}
+    assert [pytest.approx(row) for row in tops.after(found, (20, 5_020, 0), own, 100)] == [
+        (10, 0.1, 0.0, 0.0), (30, 0.0, 0.05, 0.0), (40, 0.0, 0.0, 0.1)]
+    got = tops.moment(found, held, (20, 5_020, 0), 100)
+    assert got is not None and got["half"] == 40 and got["bought_before_60"] == pytest.approx(0.5)
+    assert tops.balances(held, (45, 5_045, 0)) == {"a": pytest.approx(0.1), "g": 0.2}  # one that sold out is no holder
+    assert tops.after(found, (30, 5_030, 0), {"a": 0.1}, 100) == [pytest.approx((20, 0.0, 0.05, 0.0))]  # its own print is not after it
+
+
+def test_a_capped_sale_keeps_its_split() -> None:
+    sale = tops.Move((50, 50, 0), "a", "sell", 10.0, 2.0, 3.0, 5.0)
+    assert tops.after([sale], (20, 20, 0), {"a": 5.0}, 100) == [(30, 1.0, 1.5, 2.5)]
+
+
+def test_a_launch_s_age_and_its_last_second_are_read() -> None:
+    rows, _ = tops.measure(market([1_000]), 200, 3 * DAY)  # the sale is at the last second of the horizon
+    top = next(r for r in rows if r["kind"] == "top")
+    assert top["age"] == 190 and top["after_60"] == 0.05
+
+
+def test_a_swap_at_the_slice_s_end_is_not_read(monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list = []
+    real = costbasis.positions
+    monkeypatch.setattr(tops.costbasis, "positions", lambda s, t, labels: seen.append((s, t)) or real(s, t, labels))
+    one = market([0])
+    one = one._replace(transfers=pl.DataFrame([("sol", "L0", t, t, 5, "x", "y", 1.0) for t in (199, 200)],
+                                              schema=TRANSFERS, orient="row"))
+    tops.measure(one, 150, 200)
+    assert seen[0][0]["time"].max() == 190 and seen[0][1]["time"].to_list() == [199]
+
+
+def test_the_summary_rounds_and_leaves_an_empty_kind_blank() -> None:
+    row = {"launch_id": "A", "kind": "top", "half": 1.0, **{f"after_{w}": 0.123456 for w in tops.WINDOWS}}
+    rows = [row, {**row, "launch_id": "B"}, {**row, "launch_id": "C", "half": None}]
+    found = tops.summary(rows, 3)
+    assert found["top"]["after_60"] == [0.1235] * 3 and found["top"]["half_reached"] == 0.6667
+    assert found["levels"][60][0.1] == [1.0, None]
+    mixed = [{**row, "after_60": v, "launch_id": n} for n, v in (("A", 0.9), ("B", 0.0), ("C", 0.0))]
+    assert tops.summary(mixed, 3)["levels"][60][0.5] == [0.3333, None]
+    assert tops.summary(rows[:1], 1)["top"]["half_reached"] == 1.0
