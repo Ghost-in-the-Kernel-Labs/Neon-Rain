@@ -9,7 +9,10 @@ must not assume. A fresh coordinator starts here, not from the last conversation
 **T-08 has run, once: "weak"** (RESULTS "T-08", "The run"; J-172). It is not run again. Step 3 below is done, and so
 is the histories fetch (whole 2026-12-18, index `9b6e8abf…` in R2). Next is Ghost's answer ("For Ghost" 2). No
 detached run is going. T-07's real run is built (`scripts/t07.py real`, J-175) and its dry
-assembly exits 0; `--run` waits for Ghost's word (he asked for the build, with a stop before the run).
+assembly exits 0; `--run` waits for Ghost's word (he asked for the build, with a stop before the run). Its scoped
+sweep passes (J-178). After it: 10.6, whose tool is built (`scripts/probe/tops.py`, J-176). Open and free: fast tests for
+`scripts/checks/t07_probe.py` (275 unexplained mutants, J-178), and the navigation log's review, overdue. The branch
+`wip-t08-run` passed `scripts/precommit.sh` on 2026-12-22; `main` has none of it yet.
 
 ## Where the project stands (2026-11-16, after the session of 2026-11-15 and 16)
 
