@@ -736,6 +736,13 @@ It replaces the plan's scratch emulation (fitted on 135 days; at 1,400: 0, 35, 3
 1,400 scored launches, at the 13.5 a window of the old sample's last 48 days. A true gain of 0.03, two thirds of what T-15
 read, would then be confirmed between 8 and 9 times in 10.
 
+**The dry assembly (2026-12-23, J-186; nothing fitted or scored):** 3,046 launches, all priced; 1 left out for incomplete transfers; 3,812 live
+cells on **1,099 launches** (the plan said about 1,400; the floor is 700), all 25 week-by-group cells at 10 launches or more; no launch of the
+old sample among them, no leak found. 1,590 cells are within 20% of the earlier high. Missing inputs: 356 cells without supply in profit, 361
+without cost distance, 311 without concentration and unknown basis. The rate of the target is not looked at.
+**The power at that size:** the probe at 1,099 launches, 40 seeds: no signal 0 confirmed, S about 0.03 37, 0.04 40, 0.055 40.
+**A caution:** SOL's price has a gap of 16,801 s on 2026-12-12 (the old series' largest is 14,100 s).
+
 **The cost, corrected 2026-12-23 before any fetch (the plan said 160,000):** Helius bills 10 credits per 100 transactions returned, **rounded up on
 each request** (its billing page), and most launches are far smaller than a page. From the old windows' own request counts: **about 240,000 credits**
 (191,000 to 296,000 is the middle 80%), drawn from the last 60 windows; drawn from all 183, which hold one token of 2.2 million
