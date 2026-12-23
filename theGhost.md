@@ -2065,7 +2065,7 @@ it is `in force`.
   asks; (6) **no fetch before Ghost's word.** R-045's sample and T-15's reading stand as written.
 - **Why:** T-15's pass came from test folds seen twice, with a baseline blind to age past three hours (NR-F-26). A frozen fit on a later sample is
   the plainest test there is: nothing can be tuned on it. The size comes from the power table, the price from the old windows' counts.
-- **Held by:** `docs/RESULTS.md` "T-16"; `docs/TOKENHARNESS.md` Precision 16; its tests come with its code.
+- **Held by:** `docs/RESULTS.md` "T-16"; `docs/TOKENHARNESS.md` Precision 16; `test/test_t16.py`, `test/test_t16_real.py`.
 - **Source:** Ghost, 2026-12-23, in chat: "Plan the confirmation"; its settings chosen by the coordinator (Claude), which Ghost may overrule before the
   fetch (J-183).
 - **Status:** in force

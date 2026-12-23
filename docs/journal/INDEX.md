@@ -187,3 +187,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-181 | T-15 is built; its power probe allows the run: the top can be answered, the bottom cannot | measurement | `J-181-190.md:3` |
 | J-182 | T-15's one real run: the holders add on the turn top, a candidate; nothing on the bottom, without power | trial | `J-181-190.md:13` |
 | J-183 | T-16's rule and price: T-15's turn top on launches no trial has seen | decision | `J-181-190.md:23` |
+| J-184 | T-16's code, and its price corrected: Helius rounds every request up | failure-caught | `J-181-190.md:33` |

@@ -200,9 +200,9 @@ Plan: `docs/RESULTS.md` "T-15", its rule written 2026-12-22 before any code; bef
 1. Done 2026-12-22 (J-181): the code (`scripts/checks/t15*.py`, `scripts/t15.py`), its mutation sweep, the dry assembly, the
    power probe (top 8 of 10, bottom 0 of 10; it allows the run).
 2. Done 2026-12-23 (J-182): the run, once. Turn top "adds something" (a candidate), turn bottom "adds nothing" with no power.
-3. T-16, the confirmation (R-067; RESULTS "T-16", its rule and cost written 2026-12-23): (a) the code: the frozen fit, age in twenty bins, the new
-   windows' command with its credit stop, the power emulation rebuilt as a tested probe; the sweep. (b) **Ghost's word for the fetch.**
-   (c) The fetch, the quote, the labels, the dry assembly. (d) The run, once.
+3. T-16, the confirmation (R-067; RESULTS "T-16", its rule and cost written 2026-12-23): (a) done 2026-12-23 (J-184): the code: the frozen fit, age in twenty bins, the new
+   windows' command with its credit stop, the power emulation rebuilt as a tested probe; the sweep. (b) **Ghost's word for the fetch** (about 240,000 credits).
+   (c) The fetch, the quote (`--route public`), the labels, the dry assembly (`scripts/t16.py`). (d) The run, once.
 Check: the readings as "T-15" and "T-16" word them; the probe's power written beside it.
 
 ## Later: the front end (Ghost's order, 2026-11-16)

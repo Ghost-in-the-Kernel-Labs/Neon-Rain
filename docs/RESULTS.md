@@ -724,26 +724,29 @@ A mean above 0.15 is distrusted first.
 
 **One number beside it, never the verdict:** S on the cells within 20% of the launch's earlier high, the nearest to "the top of the chart".
 
-**The power** (2026-12-23, an emulation: both models fitted on the old sample's first 135 days, scored on later launches drawn with replacement;
-real labels and activity, stand-in holder inputs, no real holder feature read; 40 seeds; passes of the "confirmed" rule):
+**The power** (2026-12-23, `scripts/t16.py probe`, T-16's own code: both models frozen on the old sample's first 148 days, read on later launches
+drawn with replacement; real labels and activity, stand-in holder inputs, no real holder feature read; 40 seeds; passes of the "confirmed" rule):
 
-| Scored launches | No signal | S about 0.03 | S about 0.04 | S about 0.05 |
+| Scored launches | No signal | S about 0.03 | S about 0.04 | S about 0.055 |
 | --- | --- | --- | --- | --- |
-| 350 | 0 of 40 | 13 | 17 | 22 |
-| 700 | 0 of 40 | 25 | 30 | 35 |
-| 1,400 | 0 of 40 | 35 | 39 | 40 |
+| 700 | 0 of 40 | 31 | 34 | 39 |
+| 1,400 | 0 of 40 | 34 | 39 | 40 |
 
-105 windows should give about 1,400 scored launches, at the 13.5 a window of the old sample's last 48 days. A true gain of 0.03, two thirds of what T-15
-read, would then be confirmed about 9 times in 10.
+It replaces the plan's scratch emulation (fitted on 135 days; at 1,400: 0, 35, 39, 40), and agrees with it. 105 windows should give about
+1,400 scored launches, at the 13.5 a window of the old sample's last 48 days. A true gain of 0.03, two thirds of what T-15
+read, would then be confirmed between 8 and 9 times in 10.
 
-**The cost, estimated from the old windows' own counts (0.1 Helius credit a transaction), nothing fetched:** **about 160,000
-credits** (113,000 to 215,000 is the middle 80%), drawn from the last 60 windows; drawn from all 183, which hold one token of 2.2 million
-transactions, about one chance in eight of passing 400,000. Not counted: any new surge in activity since November. A free month is 1 million credits;
-how much of this month's is left was not looked up.
-SOL's USD price for 2026-11-11 to 2026-12-17 is about 10,100 more grid points, about 5,000 credits by Helius's route. No holder histories are needed.
+**The cost, corrected 2026-12-23 before any fetch (the plan said 160,000):** Helius bills 10 credits per 100 transactions returned, **rounded up on
+each request** (its billing page), and most launches are far smaller than a page. From the old windows' own request counts: **about 240,000 credits**
+(191,000 to 296,000 is the middle 80%), drawn from the last 60 windows; drawn from all 183, which hold one token of 2.2 million
+transactions, a median of 207,000 and about one chance in four of passing 400,000. Not counted: any new surge in activity since November. A free
+month is 1 million credits; how much of this month's is left was not looked up.
+SOL's USD price for 2026-11-11 to 2026-12-17 is about 10,100 more grid points: about 101,000 credits by Helius's route, none by the public one
+(`quote_usd.py --route public`), which is the one to use. No holder histories are needed.
 
 **The stop:** at 400,000 credits the fetch stops and Ghost is asked. No launch is skipped for its size: that would drop the hottest ones. Windows are fetched seed by
 seed (every day's first, then every day's second, then the third), so a stopped fetch is still an even sample.
+The credits are counted page by page in `credits.txt` beside the windows, so the stop holds across restarts.
 
 **Expectation:** S about 0.02 to 0.03, lower than T-15's 0.047: part of that was a finer clock, part luck. About even odds of "confirmed".
 

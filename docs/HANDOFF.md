@@ -12,7 +12,7 @@ detached run is going. **T-07 has run, once (J-179): the
 top "adds nothing" at power 0 of 10, the bottom "adds something" by a hair and distrusted** (RESULTS "T-07", "The run";
 NR-F-24: three cells in four are a price that does not move for a day). 10.6 has run too (NR-F-25). Neither is run again.
 **T-15 has run, once (J-182): the turn top "adds something"**, a candidate only; the turn bottom nothing, without power. Next is
-T-16, its confirmation on unseen launches: the rule and the cost are written (R-067, TODO 10.9 (3)); its code is next, its fetch waits on Ghost. Open and free: fast tests for
+T-16, its confirmation on unseen launches: the rule, the cost and the code are written (R-067, TODO 10.9 (3), J-184; `scripts/t16.py`); its fetch waits on Ghost. Open and free: fast tests for
 `scripts/checks/t07_probe.py` (275 unexplained mutants, J-178), and the navigation log's review, overdue. The branch
 `wip-t08-run` passed `scripts/precommit.sh` on 2026-12-22; `main` has none of it yet.
 
@@ -155,7 +155,7 @@ What this environment is, each measured (NR-F-01, NR-F-12, NR-F-14):
 1. **No CI and no local machine** (R-003). `scripts/precommit.sh` in the session is the only gate. A
    `.github/workflows/` file appearing is an intrusion: change nothing and report it.
 2. **What answers from a session:** Solana's public RPC, and Helius with its key injected by the proxy as a header
-   (`mainnet.helius-rpc.com`; `getTransactionsForAddress`, 0.1 credit a transaction; the free month is spent);
+   (`mainnet.helius-rpc.com`; `getTransactionsForAddress`, 10 credits per 100 transactions, rounded up on each request; the free month is spent);
    Avalanche's public RPC and its Data API, history included, no key; Ethereum's public RPC for recent blocks only
    (history needs BigQuery or a token, NR-F-14); the Cloudflare API, its token injected (R2). `GCP_SA_KEY_JSON` was
    added as an environment variable on 2026-11-12, after this session began: test it with a free BigQuery dry run.
