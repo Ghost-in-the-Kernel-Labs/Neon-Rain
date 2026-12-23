@@ -12,7 +12,7 @@ detached run is going. **T-07 has run, once (J-179): the
 top "adds nothing" at power 0 of 10, the bottom "adds something" by a hair and distrusted** (RESULTS "T-07", "The run";
 NR-F-24: three cells in four are a price that does not move for a day). 10.6 has run too (NR-F-25). Neither is run again.
 **T-15 has run, once (J-182): the turn top "adds something"**, a candidate only; the turn bottom nothing, without power. Next is
-T-16, its confirmation on unseen launches: the rule, the cost and the code are written (R-067, TODO 10.9 (3), J-184; `scripts/t16.py`); its fetch waits on Ghost. Open and free: fast tests for
+T-16, its confirmation on unseen launches: the rule, the cost and the code are written (R-067, TODO 10.9 (3), J-184; `scripts/t16.py`); its launches are fetched (J-185), SOL's price is on its way by the public route, then `prepare`, the dry assembly, and a stop for Ghost's word on the run. Open and free: fast tests for
 `scripts/checks/t07_probe.py` (275 unexplained mutants, J-178), and the navigation log's review, overdue. The branch
 `wip-t08-run` passed `scripts/precommit.sh` on 2026-12-22; `main` has none of it yet.
 
@@ -180,7 +180,7 @@ None of these blocks the next session's work.
    R-057 (2)'s second probe and widening the holder windows as the remedies on offer.
    **2a. T-07's top and what the targets measure (2026-12-22, J-179).** The top's "adds nothing" has power 0 of 10 and is
    yours. Before more is built on `y_top` and `y_bot`:
-   **T-15** (R-066, RESULTS "T-15", J-180), run once (J-182): the turn top is a candidate; **its confirmation, T-16, waits on your word for the fetch** (R-067; the credits in RESULTS "T-16").
+   **T-15** (R-066, RESULTS "T-15", J-180), run once (J-182): the turn top is a candidate; **its confirmation, T-16, is fetched on your word (J-185) and waits on your word for its one run** once the prices are in (R-067).
 3. **The nightly sweep cannot reach the repository** (J-106): attach the repository, with push access, to the
    scheduled task's environment. R-057 (5)'s scope was swept in-session instead (J-125 to J-127).
 4. **Avalanche's direction** (R-056's For Ghost): the launchpad market is nearly gone (about 1.6 launches a day now,

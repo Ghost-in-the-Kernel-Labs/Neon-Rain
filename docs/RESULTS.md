@@ -741,6 +741,7 @@ each request** (its billing page), and most launches are far smaller than a page
 (191,000 to 296,000 is the middle 80%), drawn from the last 60 windows; drawn from all 183, which hold one token of 2.2 million
 transactions, a median of 207,000 and about one chance in four of passing 400,000. Not counted: any new surge in activity since November. A free
 month is 1 million credits; how much of this month's is left was not looked up.
+**Spent, 2026-12-23:** 228,350 credits for all 105 windows (J-185); the stop was not reached.
 SOL's USD price for 2026-11-11 to 2026-12-17 is about 10,100 more grid points: about 101,000 credits by Helius's route, none by the public one
 (`quote_usd.py --route public`), which is the one to use. No holder histories are needed.
 
