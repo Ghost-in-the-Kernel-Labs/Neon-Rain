@@ -190,3 +190,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-184 | T-16's code, and its price corrected: Helius rounds every request up | failure-caught | `J-181-190.md:33` |
 | J-185 | T-16's launches fetched: 105 windows, 3,046 launches, 228,350 credits | decision | `J-181-190.md:43` |
 | J-186 | T-16 ready to run: SOL's price whole, 1,099 launches to score, nothing scored | decision | `J-181-190.md:53` |
+| J-187 | T-16's one real run: confirmed, the holders' exit warning holds on 1,099 unseen launches | trial | `J-181-190.md:63` |

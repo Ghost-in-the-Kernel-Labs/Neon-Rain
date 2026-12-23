@@ -31,6 +31,7 @@ depends on it is reported (P-03), and every row of `docs/RESULTS.md` cites the f
 | NR-F-24 | **Most "tops" and "bottoms" are a price that does not move.** On the design slice (4,554 cells, 336 launches) `y_top` is 1 on 0.875 of cells, `y_bot` on 0.807, both on 0.754: the price stays within 5% both ways for a day. 0.722 of cells had no trade in the hour before and momentum 0. A feature that tells a dead token from a live one scores on both targets without calling a turn | counts after T-07's run, no fit; the section below; J-179 | T-07's readings (RESULTS "T-07", "The run"), any later model scored on `y_top` and `y_bot` over all cells |
 | NR-F-25 | **What a top looked like (roadmap 10.6), design slice:** 575 launches, 140 with 20 prints or more in their first day. The median top comes 23 s after creation, and its holders have sold half of what they held 13 s later. But at an ordinary print of the same launches it is 14.5 s: the amount sold afterwards does not mark a top. Less selling and no more buying before it does differ, partly by the definition of a top | `scripts/probe/tops.py`; the section below; J-179 | roadmap 10.6, answer 12's "overwhelming" |
 | NR-F-26 | **T-15's "turn top" is mostly the start of another fall, not the peak, and its rate rests on age.** On the design slice's 188 turn-top cells (84 launches) the price stands at 0.54 of its earlier high at the median; 0.30 of them are within 20% of that high. Turn tops are 0.332 of the cells in the oldest age bin and 0.060 to 0.146 in the others, and that one bin holds every launch older than about three hours | counts after T-15's run, no fit; the section below; J-182 | T-15's reading (RESULTS "T-15", "The run"), its confirmation's rule (TODO 10.9), any chart that would call these tops |
+| NR-F-27 | **The confirmed exit warning is right a little under half the time at its strongest, and on tokens that barely trade.** In T-16's new sample the tenth of the live cells the holder model rates highest are turn tops 0.445 of the time (0.344 for the activity model's highest tenth, 0.155 of all cells); 0.285 of them rise over 5% within the day instead. The median live cell has no qualifying print in the next day, a flagged one 4 | T-16's frozen models, described after its run, no fit; the section below; J-187 | T-16's reading (RESULTS "T-16", "The run"), the exit warning's wording in the viewer, any trading rule built on it |
 
 ## NR-F-03 to NR-F-08: WIKI membership, 2026-10-24 (TODO 2.1 b)
 
@@ -771,3 +772,19 @@ Reading. A turn top says "from here it falls, and does not first rise": useful t
 modest at the median (19%) and comes in a handful of prints, so a sale at the shown price may not be possible. Tokens held by
 many, and with part of their supply in profit, fall more often than those held by a few.
 Limits: one month; one-way tables, so nothing here says which feature adds beyond (a), or how much of T-15's S is a finer age.
+
+## NR-F-27: what T-16's exit warning is worth, 2026-12-23 (TODO 10.9)
+
+T-16's 3,812 scored live cells, its frozen models, no refit; medians over cells. "Rises" and "flat" are the day after t: the price goes over 5%
+above, or never leaves 5% either way.
+
+| Cells | Turn tops | Rises | Flat | Lowest price of the day | Last price of the day | Prints in the day | Price over its earlier high |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| all (1,099 launches) | 0.155 | 0.176 | 0.670 | 1.000 | 1.000 | 0 | 0.698 |
+| highest fifth by (b) (385) | 0.365 | 0.294 | 0.341 | 0.913 | 0.926 | 4 | 0.652 |
+| highest tenth by (b) (231) | 0.445 | 0.285 | 0.270 | 0.878 | 0.889 | 4 | 0.676 |
+| highest tenth by (a) (268) | 0.344 | 0.419 | 0.242 | 0.766 | 0.802 | 9 | 0.839 |
+
+(b)'s probabilities are honest: in its ten equal parts, the mean said and the rate seen are within 0.045 of each other (the highest says 0.448, sees
+0.446). (a)'s highest tenth falls further at the median (0.766) but rises far more often: the holders mostly take out the tokens that
+still jump. Four prints a day may not let a holder out at the price seen; no fill was simulated.

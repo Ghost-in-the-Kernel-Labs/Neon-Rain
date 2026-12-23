@@ -202,7 +202,7 @@ Plan: `docs/RESULTS.md` "T-15", its rule written 2026-12-22 before any code; bef
 2. Done 2026-12-23 (J-182): the run, once. Turn top "adds something" (a candidate), turn bottom "adds nothing" with no power.
 3. T-16, the confirmation (R-067; RESULTS "T-16", its rule and cost written 2026-12-23): (a) done 2026-12-23 (J-184): the code: the frozen fit, age in twenty bins, the new
    windows' command with its credit stop, the power emulation rebuilt as a tested probe; the sweep. (b) Done: Ghost's word for the fetch (228,350 credits, J-185).
-   (c) Done 2026-12-23 (J-186): the fetch, the quote, the labels, the dry assembly (1,099 launches). (d) **The run, once, on Ghost's word.**
+   (c) Done 2026-12-23 (J-186): the fetch, the quote, the labels, the dry assembly (1,099 launches). (d) Done 2026-12-23 (J-187): the run, once: **confirmed** (S 0.048; NR-F-27). (e) **Ghost's: what is built on it** (the exit warning in the viewer; which feature carries it; whether it can be traded).
 Check: the readings as "T-15" and "T-16" word them; the probe's power written beside it.
 
 ## Later: the front end (Ghost's order, 2026-11-16)

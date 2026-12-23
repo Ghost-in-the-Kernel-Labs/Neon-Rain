@@ -764,6 +764,22 @@ launchpad tokens, and what is left is T-08's individual habits or tokens that li
 
 **The trials:** two lines, `BSS_turn_top_new` then `BSS_turn_top_high` (Precision 16), written once.
 
+**The run, once (2026-12-23, on c640137, J-187).** Both models fitted on 6,802 old cells, read on 3,812 new live cells of 1,099 launches, 312 of
+them with a turn top; config `1e17eaa728d633f0`. **Confirmed.**
+
+| Cells | S, group axis | Groups above 0 | S over weeks | (a)'s own skill |
+| --- | --- | --- | --- | --- |
+| all live (the verdict) | 0.0482 ± 0.0286 (0.0032 to 0.0803) | 5 of 5 | 0.0482 ± 0.0365, 4 of 5 above 0, the last −0.0015 | 0.0887 |
+| within 20% of the earlier high (beside it) | 0.0231 ± 0.0452 | 4 of 5 | 0.0231 ± 0.0734 | 0.0574 |
+
+It is T-15's size (0.0472), above the 0.02 to 0.03 expected, so it was distrusted first; nothing broke (checks after the run, no refit):
+no leak on 1,000 new cells cut at their second; the holder inputs swapped between cells of the same age twentieth give S −0.071 (20 draws, the
+best −0.057); S pooled over cells is 0.049, 0.030 to 0.068 at 5% and 95% when launches are redrawn. So it is not a finer clock.
+
+**What it is worth, and what it does not show** (NR-F-27): of the tenth of the cells (b) rates highest, 0.445 are turn tops, against 0.344 for (a)'s
+highest tenth and 0.155 of all cells. Near the earlier high the gain is not shown. No cost, no fill and no trading rule was tested.
+Group 1's gain is almost nothing, and so is the last week's. This sample is now seen: it confirms nothing further.
+
 ## The network (phase 4)
 
 | Run | Horizon | Period | Metric | Folds | Groups | DSR | Costs | vs. tree | Findings |
