@@ -699,6 +699,60 @@ the median the price already stands at 0.54 of its earlier high. And (a) puts ev
 bin, where turn tops are commonest (0.332), while the unknown-basis share and concentration move with age (rank correlations 0.61, −0.38):
 part of the gain may be a finer clock. No model was refitted to split it: that is a new trial. Which feature carries it is not known.
 
+## T-16: does T-15's turn top hold on launches no trial has seen, beyond a finer clock? (10.9; R-067; written 2026-12-23, before any launch of it is fetched)
+
+**Why:** T-15's turn top is a candidate from test folds looked at twice, and its baseline kept every launch older than about three hours in one
+age bin (NR-F-26). T-16 answers one question, once: **does the gain survive on new launches, against a baseline that knows the age?**
+
+**The launches.** Created 2026-11-05 to 2026-12-09, after T-15's sample ends: 35 days, three creation windows of 64 s a day, 105 in all,
+each launch read to its fixed age of 7 days. The starts are `neonrain.chain.windows.windows(seed, "2026-11-05", 35)` for the
+seeds `neon-rain-T-16-1`, `-2` and `-3`; a launch in two windows counts once. Prepared, labelled and left out by T-15's rules.
+
+**The models are fitted once, on the old sample, and frozen before a new launch is scored:** T-15's (a) and (b), its live cells, its form, λ and null
+rules, on every old live cell with t + H before 2026-11-05 00:00 UTC. The edges are T-15's (the design slice), but for **age, which
+takes twenty bins** (the training cells' 5% quantiles) in both models. No refit, no edge moved, on anything new.
+
+**The target** is the turn top alone. The turn bottom is not scored: T-15 had no power on it.
+
+**The statistic:** `S = 1 − BS(b) / BS(a)` in each (creation week, launch group) cell, five weeks by five hashed groups, a cell needing 10 launches.
+
+**The reading, in this order:**
+- **Undecided:** fewer than 700 scored launches, under 100 with a turn top, fewer than 4 weeks, or a group with no defined cell.
+- **Confirmed:** the group-axis mean at least 0.02 and above its group-axis sd, at least 4 of 5 groups above 0, the week-axis mean above 0.
+- **Not confirmed:** anything else. There is no "weak" here: a candidate that does not pass is dropped, not tried again on another sample.
+A mean above 0.15 is distrusted first.
+
+**One number beside it, never the verdict:** S on the cells within 20% of the launch's earlier high, the nearest to "the top of the chart".
+
+**The power** (2026-12-23, an emulation: both models fitted on the old sample's first 135 days, scored on later launches drawn with replacement;
+real labels and activity, stand-in holder inputs, no real holder feature read; 40 seeds; passes of the "confirmed" rule):
+
+| Scored launches | No signal | S about 0.03 | S about 0.04 | S about 0.05 |
+| --- | --- | --- | --- | --- |
+| 350 | 0 of 40 | 13 | 17 | 22 |
+| 700 | 0 of 40 | 25 | 30 | 35 |
+| 1,400 | 0 of 40 | 35 | 39 | 40 |
+
+105 windows should give about 1,400 scored launches, at the 13.5 a window of the old sample's last 48 days. A true gain of 0.03, two thirds of what T-15
+read, would then be confirmed about 9 times in 10.
+
+**The cost, estimated from the old windows' own counts (0.1 Helius credit a transaction), nothing fetched:** **about 160,000
+credits** (113,000 to 215,000 is the middle 80%), drawn from the last 60 windows; drawn from all 183, which hold one token of 2.2 million
+transactions, about one chance in eight of passing 400,000. Not counted: any new surge in activity since November. A free month is 1 million credits;
+how much of this month's is left was not looked up.
+SOL's USD price for 2026-11-11 to 2026-12-17 is about 10,100 more grid points, about 5,000 credits by Helius's route. No holder histories are needed.
+
+**The stop:** at 400,000 credits the fetch stops and Ghost is asked. No launch is skipped for its size: that would drop the hottest ones. Windows are fetched seed by
+seed (every day's first, then every day's second, then the third), so a stopped fetch is still an even sample.
+
+**Expectation:** S about 0.02 to 0.03, lower than T-15's 0.047: part of that was a finer clock, part luck. About even odds of "confirmed".
+
+**What each outcome means.** Confirmed: holders in aggregate warn of the next fall on live launchpad tokens; the viewer may show it as an
+**exit warning**, not as the top, and which feature carries it is the next trial. Not confirmed: the aggregate holder features are closed on
+launchpad tokens, and what is left is T-08's individual habits or tokens that live longer.
+
+**The trials:** two lines, `BSS_turn_top_new` then `BSS_turn_top_high` (Precision 16), written once.
+
 ## The network (phase 4)
 
 | Run | Horizon | Period | Metric | Folds | Groups | DSR | Costs | vs. tree | Findings |

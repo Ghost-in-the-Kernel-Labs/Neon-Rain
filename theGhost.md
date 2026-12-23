@@ -2057,3 +2057,17 @@ it is `in force`.
 - **Status:** in force
 - **See also:** R-002, R-051, R-054, R-057
 - **subject:** method
+
+### R-067: T-16: T-15's turn top confirmed or dropped, once, on launches no trial has seen
+- **Decision:** a new trial, T-16 (TODO 10.9), its rule in `docs/RESULTS.md`'s "T-16", fixed before any launch of it is fetched: (1) launches
+  created 2026-11-05 to 2026-12-09, three windows a day; (2) both models fitted once on the old sample and frozen; (3) age in twenty bins
+  in both; (4) the turn top alone, "confirmed" or "not confirmed", with no "weak" and no second sample; (5) the fetch stops at 400,000 Helius credits and
+  asks; (6) **no fetch before Ghost's word.** R-045's sample and T-15's reading stand as written.
+- **Why:** T-15's pass came from test folds seen twice, with a baseline blind to age past three hours (NR-F-26). A frozen fit on a later sample is
+  the plainest test there is: nothing can be tuned on it. The size comes from the power table, the price from the old windows' counts.
+- **Held by:** `docs/RESULTS.md` "T-16"; `docs/TOKENHARNESS.md` Precision 16; its tests come with its code.
+- **Source:** Ghost, 2026-12-23, in chat: "Plan the confirmation"; its settings chosen by the coordinator (Claude), which Ghost may overrule before the
+  fetch (J-183).
+- **Status:** in force
+- **See also:** R-044, R-045, R-050, R-066
+- **subject:** method

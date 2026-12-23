@@ -491,7 +491,7 @@ generator's exact constants (TKH-25 fixes its structure and planted truths; its 
 
 ## Precisions (2026-11-12, from the builders' and the mirror's questions)
 
-Whose the later ones are: 11, 12 and 14 are T-08's, 13 is T-07's, 15 is T-15's.
+Whose the later ones are: 11, 12 and 14 are T-08's, 13 is T-07's, 15 is T-15's, 16 is T-16's.
 
 Each settles a reading the text above left open; each binds the code and the mirror alike.
 
@@ -617,3 +617,7 @@ Each settles a reading the text above left open; each binds the code and the mir
     TKH-23 lines; the two lines go under (b)'s config hash, in the order above, checked on a copy first. Each `note` is
     `folds=N; live_cells=N; launches=N; positive_launches=N; largest_launch_share=X; skill_a=X; null_holders=N;
     equal_labels=N; incomplete_transfers=N`, then `undefined: <reason>` when no cell is defined.
+16. **T-16's statistic, `BSS_turn_top_new` and `BSS_turn_top_high`** (R-067; `docs/RESULTS.md`'s "T-16", before any run; no golden moves).
+    Precision 15's S for the turn top, both models fitted once on the old sample and scored on the new launches: the "folds" of the dispersion are the
+    creation weeks, the groups TKH-14's hash over the new launches. `_high` is the same on the cells with P_t at least 0.8 of the launch's highest
+    qualifying print up to t. Undefined as in Precision 15, whose note they carry, in its order.

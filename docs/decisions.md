@@ -70,3 +70,4 @@ Written by `python3 -I scripts/decisions_index.py` from `theGhost.md`; do not ed
 | R-064 | Inputs in Neon-Rain-Data, outputs in Neon-Rain-Artifacts; the viewer's chain data mirrored there and pulled from a clone | in force | data |
 | R-065 | The WIKI prices and their feature tables removed; the equity metrics kept | in force | data |
 | R-066 | T-15: a live token's turns, scored beyond its activity | in force | method |
+| R-067 | T-16: T-15's turn top confirmed or dropped, once, on launches no trial has seen | in force | method |
