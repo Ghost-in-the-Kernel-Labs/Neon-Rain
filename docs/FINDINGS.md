@@ -30,6 +30,7 @@ depends on it is reported (P-03), and every row of `docs/RESULTS.md` cites the f
 | NR-F-23 | T-08's second probe (R-057 (2) 3; seeds 13 to 22, a 96-day warm-up, run once 2026-12-22, **after** the real run read "weak") passes its rule and gives a **power of 7 of 10**, against 4 of 10 at the short histories of NR-F-16: of the planted seeds 4 read "adds something", 3 "weak", 3 "adds nothing"; of the absent, all 10 "adds nothing". So on the synthetic market a "weak" came only where a trait was planted. It informs Ghost and does not change J-172's reading | `scripts/t08.py probe --second` on 8d8212c; the section below; J-173, J-174 | T-08's "weak" (RESULTS "T-08", "The run"), NR-F-16 |
 | NR-F-24 | **Most "tops" and "bottoms" are a price that does not move.** On the design slice (4,554 cells, 336 launches) `y_top` is 1 on 0.875 of cells, `y_bot` on 0.807, both on 0.754: the price stays within 5% both ways for a day. 0.722 of cells had no trade in the hour before and momentum 0. A feature that tells a dead token from a live one scores on both targets without calling a turn | counts after T-07's run, no fit; the section below; J-179 | T-07's readings (RESULTS "T-07", "The run"), any later model scored on `y_top` and `y_bot` over all cells |
 | NR-F-25 | **What a top looked like (roadmap 10.6), design slice:** 575 launches, 140 with 20 prints or more in their first day. The median top comes 23 s after creation, and its holders have sold half of what they held 13 s later. But at an ordinary print of the same launches it is 14.5 s: the amount sold afterwards does not mark a top. Less selling and no more buying before it does differ, partly by the definition of a top | `scripts/probe/tops.py`; the section below; J-179 | roadmap 10.6, answer 12's "overwhelming" |
+| NR-F-26 | **T-15's "turn top" is mostly the start of another fall, not the peak, and its rate rests on age.** On the design slice's 188 turn-top cells (84 launches) the price stands at 0.54 of its earlier high at the median; 0.30 of them are within 20% of that high. Turn tops are 0.332 of the cells in the oldest age bin and 0.060 to 0.146 in the others, and that one bin holds every launch older than about three hours | counts after T-15's run, no fit; the section below; J-182 | T-15's reading (RESULTS "T-15", "The run"), its confirmation's rule (TODO 10.9), any chart that would call these tops |
 
 ## NR-F-03 to NR-F-08: WIKI membership, 2026-10-24 (TODO 2.1 b)
 
@@ -750,3 +751,23 @@ next. "Overwhelming" cannot be a share sold afterwards: at every level from 0.1 
 print two thirds. Some of that is by definition (sales lower a curve's price, so a top has had few). The before-shares at
 a bottom are large because almost nothing is still held there.
 Limits: 435 of 575 launches had under 20 prints and are not in it; the slice is one month; no test of significance is made.
+
+## NR-F-26: what T-15's turn tops are, 2026-12-23 (TODO 10.9)
+
+The live design-slice cells (1,224), described after the run with no model fitted. Medians [quartiles].
+
+| | Turn top (188) | Turn bottom (85) | Neither (951) |
+| --- | --- | --- | --- |
+| price over its earlier high | 0.54 [0.21, 0.86] | 0.51 [0.29, 1.00] | 0.64 [0.34, 0.95] |
+| within 20% of that high | 0.303 | 0.294 | 0.402 |
+| lowest price of the next day over the price now | 0.81 [0.59, 0.91] | 1.01 [0.99, 1.07] | 1.00 [0.95, 1.00] |
+| prints in the next day | 6 [2, 12] | 10 [4, 17] | 0 [0, 5] |
+
+Turn-top rate by quintile, lowest first: age 0.146, 0.120, 0.096, 0.060, 0.332; holder concentration 0.240, 0.308, 0.128, 0.058,
+0.070; supply in profit 0.073, 0.316, 0.253, 0.272, 0.098; new money 0.279, 0.127, 0.065, 0.143, 0.155. Rank correlation
+with age: new money −0.77, unknown-basis share 0.61, concentration −0.38, supply in profit −0.12.
+
+Reading. A turn top says "from here it falls, and does not first rise": useful to a holder, but not the top of the chart. The fall is
+modest at the median (19%) and comes in a handful of prints, so a sale at the shown price may not be possible. Tokens held by
+many, and with part of their supply in profit, fall more often than those held by a few.
+Limits: one month; one-way tables, so nothing here says which feature adds beyond (a), or how much of T-15's S is a finer age.

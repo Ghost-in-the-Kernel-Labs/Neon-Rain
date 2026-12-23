@@ -199,8 +199,9 @@ the frames passing `check_token_market`, and the manifest rows with the holder r
 Plan: `docs/RESULTS.md` "T-15", its rule written 2026-12-22 before any code; before 10.7.
 1. Done 2026-12-22 (J-181): the code (`scripts/checks/t15*.py`, `scripts/t15.py`), its mutation sweep, the dry assembly, the
    power probe (top 8 of 10, bottom 0 of 10; it allows the run).
-2. **Waiting on Ghost's word: the run, once.** `scripts/t15.py real --run` needs the probe's JSON: when the container is new,
-   the same `probe` command writes the same file (seeded, about four minutes). 3. The run, its reading, RESULTS and FINDINGS.
+2. Done 2026-12-23 (J-182): the run, once. Turn top "adds something" (a candidate), turn bottom "adds nothing" with no power.
+3. Open, Ghost's: the confirmation on launches no trial has seen, its rule written first, with a finer age in (a) (NR-F-26) and
+   the cost of the fetch measured before any is made.
 Check: the reading as "T-15" words it; the probe's power written beside it.
 
 ## Later: the front end (Ghost's order, 2026-11-16)

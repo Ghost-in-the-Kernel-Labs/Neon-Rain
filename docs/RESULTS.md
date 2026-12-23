@@ -683,6 +683,22 @@ or another horizon, since these tokens turn in seconds (NR-F-25). No power: a la
 **The trials:** two lines under (b)'s config hash, `BSS_turn_top` then `BSS_turn_bot` (Precision 15 of
 `docs/TOKENHARNESS.md`), written once, as T-07's; the probe writes to a scratch path.
 
+**The run, once (2026-12-23, on 8f5e381, J-182).** 6,058 live test cells on 1,684 launches; two lines, config `7ab3860f9c7fb68a`.
+
+| Target | S, group axis | Groups above 0 | S over folds | (a)'s own skill | Reading |
+| --- | --- | --- | --- | --- | --- |
+| turn top | 0.0472 ± 0.0277 (0.0127 to 0.0793) | 5 of 5 | 0.0472 ± 0.0335, all 11 above 0 | 0.0625 | **adds something** |
+| turn bottom | −0.0102 ± 0.0218 | 2 of 5 | −0.0102 ± 0.0226 | 0.0183 | **adds nothing**, and closes nothing (power 0 of 10) |
+
+The top is a **candidate** (the rule above), and better than the expectation written for it (−0.01 to 0.02). REL is 0.0182 for (a)
+and 0.0193 for (b): the gain is in telling cells apart, not in calibration. The largest launch holds 0.021 of the cells. No leak on 1,000
+more live cells cut at their second.
+
+**What it does not show** (NR-F-26, the design slice): a turn top is mostly not the peak. It is a moment before a fall of over 5%, and at
+the median the price already stands at 0.54 of its earlier high. And (a) puts every launch older than about three hours in one age
+bin, where turn tops are commonest (0.332), while the unknown-basis share and concentration move with age (rank correlations 0.61, −0.38):
+part of the gain may be a finer clock. No model was refitted to split it: that is a new trial. Which feature carries it is not known.
+
 ## The network (phase 4)
 
 | Run | Horizon | Period | Metric | Folds | Groups | DSR | Costs | vs. tree | Findings |

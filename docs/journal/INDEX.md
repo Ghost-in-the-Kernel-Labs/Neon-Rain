@@ -185,3 +185,4 @@ Written by `python3 -I scripts/journal_index.py` from `docs/journal/`; do not ed
 | J-179 | T-07's one real run: top "adds nothing", bottom "adds something" by a hair, and distrusted; 10.6 measured | trial | `J-171-180.md:81` |
 | J-180 | T-15's rule is written; "live tokens only" was not enough | decision | `J-171-180.md:91` |
 | J-181 | T-15 is built; its power probe allows the run: the top can be answered, the bottom cannot | measurement | `J-181-190.md:3` |
+| J-182 | T-15's one real run: the holders add on the turn top, a candidate; nothing on the bottom, without power | trial | `J-181-190.md:13` |
